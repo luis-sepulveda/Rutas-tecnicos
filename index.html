@@ -25065,5 +25065,59 @@ function qgdDetalle(L, iso, hoyIso){
 }
 </script>
 
+<style>
+/* ===== (30-11-2026) SIN PANTALLA 1 ===== la portada queda escondida; la pagina vive en la Pantalla 2 */
+body.p1-fuera #portada:has(.inf-b) { visibility:hidden; }   /* solo la pagina de inicio; los informes que se dibujan en la portada (Direcciones ya visitadas...) se ven */
+body.p1-fuera #anPage .an-x { display:none !important; }
+</style>
+<script>
+/* ===== (30-11-2026) SIN PANTALLA 1 =====
+   Luis: "solo yo puedo ver la pagina asi que borra pantalla 1".
+   - La pagina abre directo en Analisis de gestion (Pantalla 2).
+   - Se sacan el boton "Pantalla 1" y el "✕ Cerrar"; Esc y Ctrl+Alt+A ya no la cierran.
+   - La portada sigue en el codigo (escondida) porque varias ventanas viven ahi:
+     el mapa (Dia en curso -> Rutas), Direcciones ya visitadas, etc. Siguen funcionando;
+     al volver de ellas se abre sola la Pantalla 2.
+   - Para volver a tener la Pantalla 1: PANT1_FUERA = false (o borrar este bloque). */
+var PANT1_FUERA = true;
+(function(){
+  if(!PANT1_FUERA) return;
+  document.documentElement.classList.add('p1-fuera');
+  function marcar(){ if(document.body) document.body.classList.add('p1-fuera'); }
+  if(document.body) marcar(); else document.addEventListener('DOMContentLoaded', marcar);
+  /* sin boton Pantalla 1 */
+  const _pz = pzPantHtml;
+  pzPantHtml = function(){ return String(_pz.apply(this, arguments)).replace(/<button[^>]*irPantalla\(1\)[^>]*>[^<]*<\/button>/g, ''); };
+  const _ir = irPantalla;
+  irPantalla = function(n){ if(n === 1) return; return _ir.apply(this, arguments); };
+  /* Esc y Ctrl+Alt+A no cierran la Pantalla 2 (las demas ventanas siguen cerrando con Esc) */
+  let tecla = false;
+  window.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' || (e.ctrlKey && e.altKey && (e.code === 'KeyA' || (e.key || '').toLowerCase() === 'a'))){
+      tecla = true; setTimeout(function(){ tecla = false; }, 0);
+    }
+  }, true);
+  const _cerrar = anCerrar;
+  anCerrar = function(){
+    if(tecla){ try { anDetCerrar(); } catch(x){} return; }
+    return _cerrar.apply(this, arguments);
+  };
+  /* si queda a la vista la portada (al partir o al volver del mapa / Pantalla 3), abre la Pantalla 2 */
+  function vigilar(){
+    try {
+      if(typeof PZ_ACTIVA !== 'undefined' && PZ_ACTIVA && typeof pzAbierta === 'function' && !pzAbierta()) return;
+      if(document.documentElement.classList.contains('pz-cerrada')) return;
+      const p = document.getElementById('portada'); if(!p || p.style.display === 'none') return;   /* esta en el mapa */
+      if(!p.querySelector('.inf-b')) return;                                                    /* muestra un informe (Direcciones ya visitadas...), no el inicio */
+      const a = document.getElementById('anPage'); if(a && a.classList.contains('abierto')) return;
+      if(typeof mdAbierta === 'function' && mdAbierta()) return;                               /* Pantalla 3 */
+      anAbrir();
+    } catch(x){}
+  }
+  setInterval(vigilar, 400);
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(vigilar, 50); }); else setTimeout(vigilar, 50);
+})();
+</script>
+
 </body>
 </html>
