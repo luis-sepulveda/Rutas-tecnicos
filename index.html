@@ -5369,6 +5369,37 @@ function tjDibujar(spec){
         y += h;
       });
       y += 18;
+    } else if(b.tipo === 'matriz'){
+      /* (01-12-2026) Inicio de jornada: tabla compacta tipo x Play. Filas = tipo (Altas, Migraciones,
+         Altas traslado, Reparación, Otras) y una fila final "Total por Play"; columnas 1, 2, 3 Play, Total y %. */
+      const cx = { p1: W - P - 300, p2: W - P - 236, p3: W - P - 172, tot: W - P - 96, pct: W - P - 14 };
+      ctx.font = F(14, 700); ctx.fillStyle = TJ.suave; ctx.textAlign = 'right';
+      ctx.fillText('1 Play', cx.p1, y + 12); ctx.fillText('2 Play', cx.p2, y + 12); ctx.fillText('3 Play', cx.p3, y + 12);
+      ctx.fillText('Total', cx.tot, y + 12); ctx.fillText('%', cx.pct, y + 12);
+      ctx.textAlign = 'left';
+      y += 22;
+      const celda = function(v, x, peso, tam){
+        ctx.textAlign = 'right';
+        if(v === null || v === undefined){ /* sin Play: celda vacia */ }
+        else if(!v){ ctx.fillStyle = '#CBD5E1'; ctx.font = F(tam, 600); ctx.fillText('–', x, y + 31); }
+        else { ctx.fillStyle = TJ.texto; ctx.font = F(tam, peso); ctx.fillText(String(v), x, y + 32); }
+        ctx.textAlign = 'left';
+      };
+      b.items.forEach(function(it, i){
+        const h = 46;
+        if(it.total){ ctx.fillStyle = '#CBD5E1'; ctx.fillRect(P, y + 3, W - 2 * P, 1.5); y += 6; }
+        else if(i % 2 === 0) tjRect(ctx, P, y, W - 2 * P, h, 8, '#F6F8FA');
+        if(it.color) tjRect(ctx, P + 12, y + 14, 18, 18, 5, it.color);
+        ctx.fillStyle = TJ.texto; ctx.font = F(it.total ? 19 : 20, it.total ? 700 : 600); ctx.fillText(it.txt, P + (it.color ? 42 : 12), y + 31);
+        const pl = it.pl || [null, null, null];
+        celda(pl[0], cx.p1, 700, 22); celda(pl[1], cx.p2, 700, 22); celda(pl[2], cx.p3, 700, 22);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = TJ.texto; ctx.font = F(26, 800); ctx.fillText(String(it.n), cx.tot, y + 33);
+        ctx.fillStyle = TJ.suave; ctx.font = F(16, 600); ctx.fillText(it.pct, cx.pct, y + 31);
+        ctx.textAlign = 'left';
+        y += h;
+      });
+      y += 10;
     } else if(b.tipo === 'nota'){
       ctx.font = F(15); ctx.fillStyle = TJ.suave;
       ctx.fillText(b.txt, P, y + 16); y += 30;
@@ -5657,6 +5688,39 @@ function ijDatos(){
 const IJ_ORD = ['1 Play', '2 Play', '3 Play', 'Reparación', 'Otras'];
 const IJ_COL = { '1 Play':'#9FE1CB', '2 Play':'#1D9E75', '3 Play':'#085041', 'Reparación':'#BA7517', 'Otras':'#B4B2A9' };
 const IJ_COM = { 'Quilpué':['#E6F0FA','#185FA5'], 'Villa Alemana':['#F1EAFE','#6D28D9'] };
+/* (01-12-2026) tipo y Play de cada actividad para la tabla del Inicio de jornada */
+const IJ_TIPOS = ['Altas', 'Migraciones', 'Altas traslado', 'Reparación', 'Otras'];
+const IJ_TCOL = { 'Altas':'#16A34A', 'Migraciones':'#2563EB', 'Altas traslado':'#86EFAC', 'Reparación':'#BA7517', 'Otras':'#B4B2A9' };
+function ijTipo(x){
+  const T = String(x.p.cat || x.p.t || '').toUpperCase();
+  if(T.indexOf('REPARAC') === 0) return 'Reparación';
+  if(T.indexOf('ALTA TRASLADO') === 0) return 'Altas traslado';
+  if(T.indexOf('ALTA') === 0) return 'Altas';
+  if(T.indexOf('MIGRAC') === 0) return 'Migraciones';
+  return 'Otras';
+}
+function ijPlay(x){
+  const m = String(x.p.cat || '').toUpperCase().match(/(\d)\s*PLAY/);
+  return m ? +m[1] : 0;
+}
+function ijMatriz(D){
+  const tot = { n: 0, pl: [0, 0, 0] }, filas = [];
+  let trasSinPlay = 0;
+  IJ_TIPOS.forEach(function(k){
+    const l = D.l.filter(function(x){ return ijTipo(x) === k; });
+    const conPlay = (k === 'Altas' || k === 'Migraciones' || k === 'Altas traslado');
+    let pl = null;
+    if(conPlay){
+      pl = [0, 0, 0];
+      l.forEach(function(x){ const p = ijPlay(x); if(p >= 1 && p <= 3){ pl[p - 1]++; tot.pl[p - 1]++; } else if(k === 'Altas traslado') trasSinPlay++; });
+      if(k === 'Altas traslado' && !pl[0] && !pl[1] && !pl[2]) pl = null;   /* todas sin Play: celdas vacias */
+    }
+    if(k === 'Altas traslado' && !l.length) return;                       /* sin traslados ese dia: no sale la fila */
+    filas.push({ txt: k, color: IJ_TCOL[k], n: l.length, pct: D.pc(l.length, D.n), pl: pl });
+  });
+  filas.push({ txt: 'Total', total: true, n: D.n, pct: '100,00%', pl: tot.pl });
+  return { filas: filas, trasSinPlay: trasSinPlay };
+}
 function ijFecha(){
   const f = (ALERTAS && ALERTAS.fecha) ? String(ALERTAS.fecha).replace(/-\d{4}$/, '') : new Date().toLocaleDateString('es-CL');
   return f;
@@ -5676,9 +5740,13 @@ function tarjetaInicio(){
       const lf = D.l.filter(function(x){ return x.p.f === f; }), cc = D.cnt(lf, ijComuna);
       return { n: lf.length, txt: f + ' hrs', pct: D.pc(lf.length, D.n),
                com: D.com.map(function(c){ return { nom: c, n: cc[c] || 0, col: (IJ_COM[c] || ['', '#888780'])[1] }; }) }; }) });
-    const pp = D.cnt(D.l, ijGrupo);
-    b.push({ tipo:'sec', txt:'Por tipo de actividad', color:'#0F766E' });
-    b.push({ tipo:'filas', items: IJ_ORD.map(function(k){ return { color: IJ_COL[k], txt: k, n: pp[k] || 0, pct: D.pc(pp[k] || 0, D.n) }; }) });
+    /* (01-12-2026) Luis: "que muestre de alguna manera compacta la cantidad de actividades por play,
+       pero altas, altas traslado y migraciones por separado". Antes: una linea por 1/2/3 Play
+       (altas + migraciones juntas), y las altas traslado iban a "Otras". */
+    const M = ijMatriz(D);
+    b.push({ tipo:'sec', txt:'Por tipo de actividad y Play', color:'#0F766E' });
+    b.push({ tipo:'matriz', items: M.filas });
+    if(M.trasSinPlay) b.push({ tipo:'nota', txt:'Altas traslado: el Excel no trae el Play (' + M.trasSinPlay + ' sin Play).' });
   }
   return tjDibujar({ color:'#0F766E', titulo:'Inicio de jornada',
                      sub:'Quilpué y Villa Alemana · ' + ijFecha() + (D.hora ? ' · Excel de las ' + D.hora : ''),
@@ -5692,8 +5760,14 @@ function textoWspInicio(){
              '*' + D.n + ' actividades* · ' + D.com.map(function(c){ return c + ' ' + (pcom[c] || 0) + ' (' + D.pc(pcom[c] || 0, D.n) + ')'; }).join(' · '), ''];
   D.fr.forEach(function(f){ const n = D.l.filter(function(x){ return x.p.f === f; }).length;
     l.push('🕒 ' + f + ' hrs: *' + n + '* (' + D.pc(n, D.n) + ')'); });
-  l.push('', '*Por tipo:*');
-  IJ_ORD.forEach(function(k){ if(pp[k]) l.push('• ' + k + ': ' + pp[k] + ' (' + D.pc(pp[k], D.n) + ')'); });
+  /* (01-12-2026) por tipo, con el Play de altas, migraciones y altas traslado por separado */
+  const M = ijMatriz(D);
+  l.push('', '*Por tipo* (1P / 2P / 3P):');
+  M.filas.forEach(function(f){
+    if(f.total) { l.push('• *Total por Play* (altas + migraciones + traslados): ' + f.pl.join(' / ')); return; }
+    if(!f.n) return;
+    l.push('• ' + f.txt + ': *' + f.n + '* (' + f.pct + ')' + (f.pl ? ' · ' + f.pl.join(' / ') : ''));
+  });
   return l.join('\n');
 }
 function pintarWspInicio(){
@@ -9932,7 +10006,7 @@ function abrirFaltaCompleto(){
       : '<p class="exp">No hay días pendientes.</p>')
     + '<div class="que"><b>Qué hacer</b><ol><li>Si alguno estuvo ese día en otra comuna: pedirle al jefe el export completo de ese día.</li>'
     + '<li>Dejarlo, sin cambiarle el nombre, en <code>Dashboard-actividades\\completos_seguimiento</code>.</li>'
-    + '<li>Correr <code>seguimiento.bat</code> y subir <code>seguimiento_autonomia.html</code> y <code>migraciones_semanas.json</code>. El aviso se va solo.</li>'
+    + '<li>Correr <code>seguimiento.bat</code> y subir solo <code>migraciones_semanas.json</code> a Actividades-diario. El aviso se va solo. <span style="opacity:.75">(No subir <code>seguimiento_autonomia.html</code>: trae nombres sin cifrar; 01-12-2026)</span></li>'
     + '<li>Si estaban con licencia, permiso o día libre: tocar "Ya lo revisé".</li></ol>'
     + '<p class="exp">No aparecer no prueba que estuvieron en otra comuna: es la lista de quienes trabajaron los días de alrededor y ese día no tienen órdenes.</p></div></div>';
   m.classList.add('abierto');
