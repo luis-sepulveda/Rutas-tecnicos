@@ -23756,6 +23756,11 @@ var XH_ACTIVO = true;
 #anPage.hcC.k4 .an-ordb small { background:#38bdf8; color:#0c2340; font-weight:800; font-size:11px; }
 #anPage.hcC.k4 .hA .an-fil .an-chip.on { background:#38bdf8; color:#0c2340; border-color:#38bdf8; font-weight:700; }
 #anPage.hcC.k4 .hA .an-fil .an-chip.sup.on { background:#c4b5fd; color:#2e1065; border-color:#c4b5fd; }
+/* (02-12-2026, 07:50) Luis: "cuando presiono alguno de estos botones no se en cual estoy, que queden de otro color".
+   Los temas (hcC.k2/k3/k4, pc2, pc3...) pintaban encima del .on y el boton presionado se veia igual que los otros.
+   Con !important el presionado queda AMARILLO (como el chip de "Pantalla 2") en cualquier tema. */
+#anPage .an-ordb.on { background:#fbbf24 !important; color:#1c1917 !important; border-color:#fde68a !important; font-weight:800 !important; box-shadow:0 0 0 2px rgba(251,191,36,.45), 0 3px 10px rgba(0,0,0,.35) !important; }
+#anPage .an-ordb.on small { background:#1c1917 !important; color:#fbbf24 !important; }
 /* ---- (14-11-2026) PASO 2: tarjetas de los relojes, para que combinen con la cabecera azul marino ---- */
 /* franja azul marino con el titulo (R1, R3, R4) */
 #anPage:is(.rv1,.rv3,.rv4) .an-g3 > .an-card { border-top:0; padding-top:0; overflow:hidden; border:1px solid #c7d2e3; }
