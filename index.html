@@ -19490,6 +19490,13 @@ document.addEventListener('keydown', function(e){ if(e.key === 'Escape') cerrarM
   #anPage .an-sem .d.sgsa small.sg.dif { color:#4c1d95; }
   /* (06-11-2026, 19:50) tarjeta Migraciones en otras comunas */
   #anPage .an-otras .an-sem .d { height:40px; }
+  /* (03-12-2026, 11:10) otras comunas con altas y reparaciones: casilla con %, visitadas y puntos */
+  #anPage .an-otras .an-sem .d.ao { height:auto; min-height:54px; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.15; cursor:pointer; }
+  #anPage .an-otras .an-sem .d.ao small { display:block; }
+  #anPage .an-otras .an-sem .d.ao small.ef { font-weight:800; font-size:10.5px; margin-top:1px; padding:0 5px; border-radius:6px; background:rgba(15,23,42,.55); }
+  #anPage .an-otras .an-sem .d.ao small.ef.neg { color:#fca5a5; } #anPage .an-otras .an-sem .d.ao small.ef.pos { color:#86efac; }
+  #anPage .an-otras .ao-pt { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; vertical-align:middle; }
+  #anPage .an-otras .ao-l { display:block; } #anPage .an-otras .ao-l i { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; vertical-align:middle; }
   #anPage .an-otras .an-sem .d.ot { background:rgba(20,184,166,.14); cursor:default; }
   #anPage .an-par .an-col > .an-card:first-child .an-sem { flex:1; grid-template-rows:auto repeat(3, 1fr); }
   #anPage .an-par .an-col > .an-card:first-child .an-sem .d { height:auto !important; min-height:44px; align-self:stretch; font-size:16px; }
@@ -20316,43 +20323,59 @@ function anAjustarPantalla(){
 }
 window.addEventListener('resize', function(){ try { anAjustarPantalla(); } catch(e){} });
 
-function anOtrasIr(per){ AN_LISTA_Q = 'otra comuna'; anDetAbrir('Migraciones', per); }
+/* ==== (03-12-2026, 11:10) Luis: "aca tambien necesito ver las altas y las repas". La tarjeta de otras comunas ahora
+   muestra Migraciones, Altas y Reparaciones. Una fila por actividad y semana: % de completitud (GSA como quiebre, como
+   VTR/CLARO), cuantas visitadas y cuantos puntos le restan (o suman) a la completitud total de ESA actividad esa semana.
+   Las altas y reparaciones traen el nombre de la comuna (act_completos del export completo): es "otra comuna" todo lo
+   que no es Quilpue ni Villa Alemana (Penablanca y El Belloto cuentan como de la zona). Sin comuna = de la zona. ==== */
+function anEsOtra(x){
+  if(x.ciu === 'Otra comuna') return true;
+  const k = mpNorm(x.ciu); if(!k) return false;
+  return !/QUILPUE|VILLA ALEMANA|PENABLANCA|BELLOTO/.test(k);
+}
+function anOtrasIr(per, fam){ AN_LISTA_Q = 'otra comuna'; anDetAbrir(fam || 'Migraciones', per); }
 function anOtrasCardHtml(D, SEMS){
-  const esOtra = function(x){ return x.ciu === 'Otra comuna'; }, MINV = 5;
-  let h = '<div class="an-card an-otras' + (AN_V2 && !AN_OTRAS_AB ? ' cerr' : '') + '"><h3><i class="pt" style="background:#14b8a6"></i>Migraciones en otras comunas <small style="font-size:12px;color:#94a3b8;font-weight:400">cuentan igual en la completitud de VTR/CLARO</small>'
+  const esOtra = anEsOtra;
+  const FAMS = [{ f:'Migraciones', c:'#e2e8f0', n:'Migraciones' }, { f:'Altas', c:'#3b82f6', n:'Altas' }, { f:'Reparaciones', c:'#fb923c', n:'Reparaciones' }];
+  let h = '<div class="an-card an-otras' + (AN_V2 && !AN_OTRAS_AB ? ' cerr' : '') + '"><h3><i class="pt" style="background:#14b8a6"></i>Otras comunas <small style="font-size:12px;color:#94a3b8;font-weight:400">migraciones, altas y reparaciones · cuentan igual en la completitud de VTR/CLARO</small>'
     + (AN_V2 ? '<button class="an-plg" onclick="AN_OTRAS_AB = !AN_OTRAS_AB; anPintar()">' + (AN_OTRAS_AB ? 'Ocultar semanas ▴' : 'Ver semana a semana ▾') + '</button>' : '') + '</h3>';
   if(AN_COM !== 'Todo') return h + '<p class="s keep">Con el filtro de comuna en ' + (AN_COM === 'QUILPUE' ? 'Quilpué' : 'Villa Alemana') + ' no entran las de otras comunas. Elige "Todas" para verlas.</p></div>';
-  /* resumen del mes */
-  const Lm = anPer(D, 'Migraciones', { t:'mes', k:D.mesHoy }), Om = Lm.filter(esOtra), sm = mpSt(Om);
-  const Zm = mpSt(Lm.filter(function(x){ return !esOtra(x); })), Tm = mpSt(Lm);
-  const ciu = {}, tec = {};
-  Om.forEach(function(x){ if(x.e !== 'Completado' && x.e !== 'No Realizada') return;   /* (11-11-2026) solo las visitadas, para que sumen lo mismo que "N visitadas" */
-    const d = (typeof AN_OTRAS_OT === 'object' && AN_OTRAS_OT[x.ot]) || '';
-    /* (11-11-2026) la comuna sale primero de la columna Ciudad del export (anComReal), con su nombre bien escrito (anComNom):
-       antes se sacaba de la direccion y salia "Vina Del Mar" o "sin dirección" */
-    let c = ''; try { const r = anComReal(x); if(r && r !== 'Otra comuna') c = anComNom(r); } catch(_){}
-    if(!c) c = d.indexOf(',') >= 0 ? anComNom(d.slice(d.lastIndexOf(',') + 1).trim()) : 'sin dirección';
-    ciu[c] = (ciu[c] || 0) + 1; const t = anTec(x.tec); tec[t] = (tec[t] || 0) + 1; });
   const top = function(o, n){ return Object.keys(o).sort(function(a, b){ return o[b] - o[a]; }).slice(0, n).map(function(k){ return escR(k.replace(/\b([A-ZÁÉÍÓÚÑ])([A-ZÁÉÍÓÚÑ]+)/g, function(_, a, b){ return a + b.toLowerCase(); })) + ' ' + o[k]; }).join(' · '); };
-  if(sm.vis){
+  /* resumen del mes: una linea por actividad */
+  const ciu = {}, tec = {}, mesN = AN_NOMMES[+D.mesHoy.slice(4) - 1];
+  let res = '', hay = 0;
+  FAMS.forEach(function(F){
+    const Lm = anPer(D, F.f, { t:'mes', k:D.mesHoy }), Om = Lm.filter(esOtra), sm = mpSt(Om);
+    const Zm = mpSt(Lm.filter(function(x){ return !esOtra(x); })), Tm = mpSt(Lm);
+    Om.forEach(function(x){ if(x.e !== 'Completado' && x.e !== 'No Realizada') return;   /* (11-11-2026) solo las visitadas */
+      const d = (F.f === 'Migraciones' && typeof AN_OTRAS_OT === 'object' && AN_OTRAS_OT[x.ot]) || '';
+      let c = ''; try { const r = anComReal(x); if(r && r !== 'Otra comuna') c = anComNom(r); } catch(_){}
+      if(!c) c = d.indexOf(',') >= 0 ? anComNom(d.slice(d.lastIndexOf(',') + 1).trim()) : 'sin dirección';
+      ciu[c] = (ciu[c] || 0) + 1; const t = anTec(x.tec); tec[t] = (tec[t] || 0) + 1; });
+    if(!sm.vis){ res += '<span class="ao-l"><i style="background:' + F.c + '"></i>' + F.n + ': <span style="color:#94a3b8">sin visitas en otras comunas</span></span>'; return; }
+    hay++;
     const resta = (Zm.comp !== null && Tm.comp !== null) ? Tm.comp - Zm.comp : null;
-    h += '<p class="an-gsa-res" style="cursor:pointer" onclick="anOtrasIr({t:\'mes\', k:\'' + D.mesHoy + '\'})" title="Toca para ver las no realizadas del mes en otras comunas">'
-      + AN_NOMMES[+D.mesHoy.slice(4) - 1] + ': <b>' + sm.vis + '</b> visitadas · <b style="color:' + anCol(sm.comp) + '">' + mpPc(sm.comp) + '</b> completitud (Quilpué + V. Alemana ' + mpPc(Zm.comp) + ')'
-      + (resta !== null ? ' · al total le ' + (resta < 0 ? 'restan <b style="color:#f87171">' + P2(-resta) + ' pts</b>' : 'suman <b style="color:#4ade80">' + P2(resta) + ' pts</b>') : '')
-      + '<br><span style="color:#94a3b8">' + top(ciu, 3) + ' · técnicos: ' + top(tec, 4) + '</span></p>';
-  } else h += '<p class="an-gsa-res">' + AN_NOMMES[+D.mesHoy.slice(4) - 1] + ': sin migraciones en otras comunas todavía (o falta el export completo).</p>';
-  /* fila por semana, alineada con el semaforo */
+    res += '<span class="ao-l" style="cursor:pointer" onclick="anOtrasIr({t:\'mes\', k:\'' + D.mesHoy + '\'}, \'' + F.f + '\')" title="Toca para ver el detalle del mes en otras comunas">'
+      + '<i style="background:' + F.c + '"></i>' + F.n + ': <b>' + sm.vis + '</b> visitadas · <b style="color:' + anCol(sm.comp) + '">' + mpPc(sm.comp) + '</b>'
+      + ' (Quilpué + V. Alemana ' + mpPc(Zm.comp) + ')' + (resta !== null ? ' · al total le ' + (resta < -0.005 ? 'restan <b style="color:#f87171">' : 'suman <b style="color:#4ade80">') + P2(Math.abs(resta)) + ' pts</b>' : '') + '</span>';
+  });
+  h += '<p class="an-gsa-res">' + mesN + ':<br>' + res
+    + (hay ? '<span style="color:#94a3b8">' + top(ciu, 3) + ' · técnicos: ' + top(tec, 4) + '</span>' : '<span style="color:#94a3b8">(o falta el export completo)</span>') + '</p>';
+  /* filas por semana, alineadas con el semaforo: una por actividad */
   h += '<div class="an-sem"><div></div>' + SEMS.map(function(k){ return '<div class="h">S' + derNumSemana(k) + '</div>'; }).join('');
-  const W = SEMS.map(function(k){ const L = anPer(D, 'Migraciones', { t:'sem', k:k }); return { k:k, o:mpSt(L.filter(esOtra)), z:mpSt(L.filter(function(x){ return !esOtra(x); })), t:mpSt(L) }; });
-  h += '<div title="Completitud de las migraciones hechas en otras comunas (GSA como quiebre)">Otras comunas</div>';
-  W.forEach(function(w){ /* (09-11-2026) Luis: "cambia todo": sin gris por pocas visitas */ const s = w.o, poca = false;
-    h += !s.vis ? '<div class="d vac" title="Sin migraciones en otras comunas esa semana">–</div>'
-      : '<div class="d' + (w.k === D.semHoy ? ' act' : '') + '" style="background:' + (poca ? '#64748b' : anCol(s.comp)) + (poca ? ';color:#f1f5f9' : '') + '" title="Semana ' + derNumSemana(w.k) + ' en otras comunas: ' + s.co + ' de ' + s.vis + (poca ? ' (pocas visitas, dice poco)' : '') + '" onclick="anOtrasIr({t:\'sem\', k:\'' + w.k + '\'})">' + P2(s.comp) + '%<small>' + s.vis + ' vis.</small></div>'; });
-  h += '<div style="color:#5eead4" title="Puntos que las de otras comunas le restan (−) o suman (+) a la completitud total de la semana">Efecto en el total</div>';
-  W.forEach(function(w){ const d = (w.o.vis && w.t.comp !== null && w.z.comp !== null) ? w.t.comp - w.z.comp : null;
-    h += d === null ? '<div class="d vac">–</div>'
-      : '<div class="d ot' + (w.k === D.semHoy ? ' act' : '') + '" style="color:' + (d < -0.005 ? '#fca5a5' : '#86efac') + '" title="Total ' + P2(w.t.comp) + '% · solo Quilpué + V. Alemana ' + P2(w.z.comp) + '%">' + (d > 0 ? '+' : d < 0 ? '−' : '') + anF1(Math.abs(d)) + ' pts<small>total ' + P2(w.t.comp) + '%</small></div>'; });
-  h += '</div><p class="s" style="margin:6px 0 0">Solo los días con export completo (cuenta del jefe). El color va siempre por el %, aunque tenga pocas visitas.</p></div>';
+  FAMS.forEach(function(F){
+    h += '<div title="' + F.n + ' hechas en otras comunas: % de completitud (GSA como quiebre), visitadas y puntos que le restan o suman al total de ' + F.n.toLowerCase() + ' de la semana"><i class="ao-pt" style="background:' + F.c + '"></i>' + F.n + '</div>';
+    SEMS.forEach(function(k){
+      const L = anPer(D, F.f, { t:'sem', k:k }), s = mpSt(L.filter(esOtra)), z = mpSt(L.filter(function(x){ return !esOtra(x); })), t = mpSt(L);
+      if(!s.vis){ h += '<div class="d vac" title="Sin ' + F.n.toLowerCase() + ' en otras comunas esa semana">–</div>'; return; }
+      const d = (t.comp !== null && z.comp !== null) ? t.comp - z.comp : null;
+      h += '<div class="d ao' + (k === D.semHoy ? ' act' : '') + '" style="background:' + anCol(s.comp) + '" title="Semana ' + derNumSemana(k) + ' · ' + F.n.toLowerCase() + ' en otras comunas: ' + s.co + ' de ' + s.vis
+        + (d !== null ? ' · total ' + P2(t.comp) + '% · solo Quilpué + V. Alemana ' + P2(z.comp) + '%' : '') + '" onclick="anOtrasIr({t:\'sem\', k:\'' + k + '\'}, \'' + F.f + '\')">'
+        + P2(s.comp) + '%<small>' + s.vis + ' vis.</small>'
+        + (d !== null ? '<small class="ef ' + (d < -0.005 ? 'neg' : 'pos') + '">' + (d > 0 ? '+' : d < 0 ? '−' : '') + anF1(Math.abs(d)) + ' pts</small>' : '') + '</div>';
+    });
+  });
+  h += '</div><p class="s" style="margin:6px 0 0">Cada casilla: % en otras comunas · visitadas · puntos que le restan (−) o suman (+) a la completitud total de esa actividad en la semana. Solo los días con export completo (cuenta del jefe). Toca una casilla para ver el detalle.</p></div>';
   return h;
 }
 /* (04-11-2026, 16:00) Luis: "ajusta el gráfico para que quede en línea al finalizar con cuánto nos cuesta la GSA".
@@ -21226,7 +21249,7 @@ function anDetPintar(){
       const V = VD[i], ab = V && AN_DIR_AB[AN_DIR_KEYS[i]];
       const mHoy = V ? anHoyMarca(V.k, x.ot, i) : '';   /* (09-11-2026) */
       if(mHoy) nHoy++;
-      const dataB = anNormQ([x.ot, anTec(x.tec), DIRS[i], anComReal(x), motDe(x), respDe(x), x.iso.slice(6, 8) + '-' + x.iso.slice(4, 6), x.fr, mHoy ? 'hoy' : ''].join(' '));
+      const dataB = anNormQ([x.ot, anTec(x.tec), DIRS[i], anComReal(x), anEsOtra(x) ? 'otra comuna' : '', motDe(x), respDe(x), x.iso.slice(6, 8) + '-' + x.iso.slice(4, 6), x.fr, mHoy ? 'hoy' : ''].join(' '));
       /* (06-11-2026) la direccion se toca y lleva sus marcas (Hoy, Semana y Mes) */
       const celDir = V
         ? '<span class="an-dir' + (ab ? ' ab' : '') + '" onclick="anDirToggle(' + i + ')">' + (ab ? '▾ ' : '▸ ') + escR(DIRS[i]) + '</span>' + anDirMarcas(V, i) + mHoy
@@ -25354,5 +25377,11 @@ function mdAmHtml(){
 })();
 </script>
 
+<style>/* (03-12-2026, 11:10) otras comunas con altas y reparaciones: en los estilos claros la casilla crece para el % + visitadas + pts */
+#anPage.rv3:is(.ov1,.ov2,.ov3) .an-otras .an-sem .d.ao { height:auto; min-height:58px; }
+#anPage.rv3:is(.ov1,.ov2,.ov3) .an-otras .an-sem .d.ao small.ef { background:#fff; box-shadow:inset 0 0 0 1px #e2e8f0; }
+#anPage.rv3:is(.ov1,.ov2,.ov3) .an-otras .an-sem .d.ao small.ef.neg { color:#b91c1c; }
+#anPage.rv3:is(.ov1,.ov2,.ov3) .an-otras .an-sem .d.ao small.ef.pos { color:#15803d; }
+</style>
 </body>
 </html>
