@@ -25198,5 +25198,160 @@ var PANT1_FUERA = true;
 })();
 </script>
 
+<style>
+/* ===== (03-12-2026) PANTALLA 3 · ALTAS Y MIGRACIONES DIA A DIA (quiebre por RGU) ===== */
+#mdPage details.md-am { margin:0 0 22px; }
+#mdPage details.md-am > summary { cursor:pointer; font-size:16px; font-weight:700; margin:0 0 8px; }
+#mdPage details.md-am > summary small { font-weight:400; color:#64748b; font-size:12.5px; margin-left:6px; }
+#mdPage .am-cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; margin:0 0 14px; }
+#mdPage .am-card { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:14px 16px; border-top:5px solid #64748b; }
+#mdPage .am-card.alt { border-top-color:#c2541f; } #mdPage .am-card.mig { border-top-color:#2f6fb0; } #mdPage .am-card.tq { border-top-color:#0f1d33; }
+#mdPage .am-card .t { font-size:13px; color:#475569; font-weight:700; }
+#mdPage .am-card .n { font-size:28px; font-weight:800; line-height:1.15; margin-top:2px; }
+#mdPage .am-card .p { font-size:12.5px; color:#64748b; margin-top:2px; }
+#mdPage .am-card .p b.cl { cursor:pointer; color:#1d4ed8; } #mdPage .am-card .p b.cl:hover { text-decoration:underline; }
+#mdPage .am-bar { margin-top:8px; font-size:11.5px; color:#475569; }
+#mdPage .am-bar div { display:flex; align-items:center; gap:6px; margin-top:3px; }
+#mdPage .am-bar span { width:92px; flex:none; }
+#mdPage .am-bar i { display:block; height:8px; border-radius:4px; }
+#mdPage .am-bar em { font-style:normal; font-weight:700; }
+#mdPage .md-tabla.am th.g { text-align:center; border-left:2px solid #e2e8f0; }
+#mdPage .md-tabla.am th.g.alt { color:#c2541f; } #mdPage .md-tabla.am th.g.mig { color:#2f6fb0; }
+#mdPage .md-tabla.am td.bl, #mdPage .md-tabla.am th.bl { border-left:2px solid #e2e8f0; }
+#mdPage .md-tabla.am td.dia { cursor:pointer; color:#1d4ed8; white-space:nowrap; } #mdPage .md-tabla.am td.dia:hover { text-decoration:underline; }
+#mdPage .md-tabla.am td.q { font-weight:800; } #mdPage .md-tabla.am td.q.mal { color:#b91c1c; } #mdPage .md-tabla.am td.q.ok { color:#15803d; }
+#mdPage .md-tabla.am td.pa { color:#c2541f; font-weight:700; } #mdPage .md-tabla.am td.pm { color:#2f6fb0; font-weight:700; }
+#mdPage .md-tabla.am .am-e { font-size:11px; border-radius:6px; padding:1px 6px; margin-left:4px; white-space:nowrap; }
+#mdPage .md-tabla.am .am-e.hoy { background:#dbeafe; color:#1e40af; } #mdPage .md-tabla.am .am-e.inc { background:#fef3c7; color:#92400e; }
+#mdPage .am-wrap { overflow-x:auto; margin-bottom:8px; }
+#mdPage h3.am-h { font-size:14.5px; margin:16px 0 8px; }
+</style>
+<script>
+/* ===== (03-12-2026) PANTALLA 3 · ALTAS Y MIGRACIONES DIA A DIA =====
+   Luis (captura de Mi despacho con Altas): "en esta pantalla necesito tener este detalle porfa, el de las altas y las migraciones por dia"
+   (el detalle del analisis de diciembre: asignadas, completadas, no realizadas, motivos, % de carga y % de quiebre por RGU).
+   - Seccion nueva "Altas y migraciones · día a día" debajo de "Detalle por actividad" (desplegable, abierta).
+   - Sigue los filtros de la pantalla: periodo, dia, comuna, supervisor, tecnico y franja. NO el de actividad: siempre muestra
+     altas (con altas traslado) y migraciones, y el quiebre del dia se calcula sobre TODAS las actividades (como el BI).
+   - Mismos datos y la misma regla que "Quiebre por RGU · Día a día": mdFilas + valor por play (qgdValor: alta y migracion = su play,
+     sin play = 1; reparacion 1; otras 0 o 1 segun el boton de esa ventana). GSA completada va aparte (como el BI).
+   - Asignadas = todas las ordenes del dia (completadas, no realizadas, canceladas, suspendidas y, hoy, en curso).
+   - Carga = RGU cerrados (completados + no realizados) de la actividad / RGU cerrados de todo el periodo.
+     Quiebre propio = RGU no realizados / RGU cerrados de la actividad. Pts = RGU no realizados / RGU cerrados de todo el dia o periodo.
+   - Tocar un dia = la pantalla pasa a ese dia. Tocar un numero de las tarjetas = la lista de esas ordenes (si el filtro de actividad lo permite).
+   - Para quitarlo: borrar este bloque (style + script). */
+var MD_AM_ABIERTO = true;
+function mdAmGrupo(f){ return (f === 'Altas' || f === 'Altas traslado') ? 'A' : f === 'Migraciones' ? 'M' : 'R'; }
+function mdAmDatos(){
+  const X = mdDatos(), D = X.D;
+  /* misma base que la pantalla (periodo + comuna + supervisor/tecnico/franja), SIN el filtro de actividad */
+  const B = D.R.filter(function(x){
+    if(!X.per.f(x)) return false;
+    if(MD_COM !== 'Todas' && mpNorm(x.ciu || x.cx || '').indexOf(MD_COM) < 0) return false;
+    if(x._t === undefined){ x._t = mdTec(x.tec); x._s = mdSup(x._t); }
+    if(MD_SUP !== 'Todos' && (MD_SUP === '-' ? !!x._s : x._s !== MD_SUP)) return false;
+    if(MD_TEC !== 'Todos' && x._t !== MD_TEC) return false;
+    if(MD_FR !== 'Todas' && (x.fr || '(sin franja)') !== MD_FR) return false;
+    return true; });
+  /* play de cada orden (igual que qgdFilas) */
+  const play = {}, catHoy = {};
+  if(Array.isArray(window.ACT_FILAS)) window.ACT_FILAS.forEach(function(r){ const ot = String(r['Orden de Trabajo'] || ''), n = parseInt(r['Play'], 10); if(ot && n >= 1 && n <= 3) play[ot] = n; });
+  Object.keys(typeof DB === 'object' && DB ? DB : {}).forEach(function(t){ (DB[t] || []).forEach(function(o){ const m = String(o.cat || o.sub || '').match(/([123])\s*play/i); if(o.o && m) catHoy[String(o.o)] = parseInt(m[1], 10); }); });
+  const ok = {};
+  if(Array.isArray(window.ACT_FILAS)) window.ACT_FILAS.forEach(function(r){ const q = /^(\d{2})-(\d{2})-(\d{4})$/.exec(String(r['Fecha'] || '')); if(q) ok[q[3] + q[2] + q[1]] = 1; });
+  if(window.AN_ACTCOMP && Array.isArray(window.AN_ACTCOMP.dias)) window.AN_ACTCOMP.dias.forEach(function(k){ ok[String(k)] = 1; });
+  B.forEach(function(x){ const pl = x.hoy ? (catHoy[x.ot] || play[x.ot] || 0) : (play[x.ot] || 0);
+    x._am = { g:mdAmGrupo(x.fam), k:mdEstKey(x.e), pl:pl, v:qgdValor(x.fam, pl) }; });
+  return { X:X, B:B, ok:ok };
+}
+function mdAmSt(L){
+  const n = function(){ return { asig:0, com:0, nr:0, can:0, cur:0, gsa:0, rc:0, rn:0, rg:0 }; };
+  const s = { A:n(), M:n(), R:n(), T:n() };
+  L.forEach(function(x){ const a = x._am; [s[a.g], s.T].forEach(function(o){
+    o.asig++;
+    if(a.k === 'com'){ o.com++; o.rc += a.v; if(x.gsa){ o.gsa++; o.rg += a.v; } }
+    else if(a.k === 'nr'){ o.nr++; o.rn += a.v; }
+    else if(a.k === 'can' || a.k === 'sus') o.can++;
+    else o.cur++; }); });
+  ['A', 'M', 'R', 'T'].forEach(function(k){ s[k].tot = s[k].rc + s[k].rn; });
+  return s;
+}
+function mdAmHtml(){
+  const Z = mdAmDatos(), X = Z.X, hoyIso = X.D.hoyIso;
+  const S = mdAmSt(Z.B), T = S.T;
+  const P = function(a, b){ return b ? (100 * a / b).toFixed(1).replace('.', ',') + ' %' : '–'; };
+  const N = function(x){ return (Math.round(x * 10) / 10).toString().replace('.', ','); };
+  const qc = function(a, b){ if(!b) return ''; const q = 100 * a / b; return q > 40 ? 'mal' : 'ok'; };
+  const actOk = function(f){ return MD_ACT === 'Todas' || MD_ACT === f; };
+  const lnk = function(f, est, n){ return actOk(f) && n ? '<b class="cl" onclick="mdVer(\'' + f + '\',\'' + est + '\')">' + n + '</b>' : '<b>' + n + '</b>'; };
+  let h = '<details class="md-am"' + (MD_AM_ABIERTO ? ' open' : '') + ' ontoggle="MD_AM_ABIERTO = this.open"><summary>Altas y migraciones · quiebre por RGU<small>' + mdEsc(X.per.tit) + '</small></summary>';
+  if(X.D.cargando){ return h + '<div class="md-nota">Cargando el histórico…</div></details>'; }
+  if(!Z.B.length){ return h + '<div class="md-nota">No hay órdenes en este período con estos filtros.</div></details>'; }
+  /* tarjetas del periodo */
+  const card = function(cls, nom, g, f){ const o = S[g];
+    return '<div class="am-card ' + cls + '"><div class="t">' + nom + '</div><div class="n">' + P(o.rn, T.rn) + ' <span style="font-size:13px;font-weight:600;color:#64748b">del quiebre</span></div>'
+      + '<div class="p">' + lnk(f, 'tot', o.asig) + ' asignadas · ' + lnk(f, 'com', o.com) + ' completadas · ' + lnk(f, 'nr', o.nr) + ' no realizadas' + (o.can ? ' · ' + o.can + ' canc./susp.' : '') + (o.cur ? ' · ' + o.cur + ' en curso' : '') + (o.gsa ? ' · ' + o.gsa + ' GSA' : '') + '</div>'
+      + '<div class="p">Quiebre propio <b>' + P(o.rn, o.tot) + '</b> (' + N(o.rn) + ' de ' + N(o.tot) + ' RGU) · pone <b>' + (T.tot ? (100 * o.rn / T.tot).toFixed(2).replace('.', ',') : '–') + ' pts</b></div>'
+      + '<div class="am-bar"><div><span>Carga (RGU)</span><i style="width:' + (T.tot ? 140 * o.tot / T.tot : 0) + 'px;background:#0f1d33"></i><em>' + P(o.tot, T.tot) + '</em></div>'
+      + '<div><span>Parte del quiebre</span><i style="width:' + (T.rn ? 140 * o.rn / T.rn : 0) + 'px;background:' + (g === 'A' ? '#c2541f' : '#2f6fb0') + '"></i><em>' + P(o.rn, T.rn) + '</em></div></div></div>'; };
+  h += '<div class="am-cards">'
+    + '<div class="am-card tq"><div class="t">Quiebre por RGU del período</div><div class="n ' + '">' + P(T.rn, T.tot) + '</div><div class="p">' + N(T.rn) + ' RGU no realizados de ' + N(T.tot) + ' cerrados (todas las actividades)</div>'
+    + '<div class="p">Quiebre GSA ' + P(T.rg, T.tot) + ' · Efectividad ' + P(T.rc - T.rg, T.tot) + '</div>'
+    + '<div class="p">Altas + migraciones: <b>' + P(S.A.rn + S.M.rn, T.rn) + '</b> del quiebre con ' + P(S.A.tot + S.M.tot, T.tot) + ' de la carga</div></div>'
+    + card('alt', 'Altas (con altas traslado)', 'A', 'Altas') + card('mig', 'Migraciones', 'M', 'Migraciones') + '</div>';
+  /* dia a dia */
+  const porDia = {}; Z.B.forEach(function(x){ (porDia[x.iso] = porDia[x.iso] || []).push(x); });
+  const dias = Object.keys(porDia).sort();
+  h += '<h3 class="am-h">Día a día</h3><div class="am-wrap"><table class="md-tabla am"><thead>'
+    + '<tr><th rowspan="2">Día</th><th class="g alt" colspan="5">Altas</th><th class="g mig" colspan="5">Migraciones</th><th class="g" colspan="4">Pts del quiebre del día</th></tr>'
+    + '<tr><th class="bl">Asign.</th><th>Compl.</th><th>No real.</th><th>Carga</th><th>Quiebre</th><th class="bl">Asign.</th><th>Compl.</th><th>No real.</th><th>Carga</th><th>Quiebre</th><th class="bl">Altas</th><th>Migr.</th><th>Resto</th><th>Quiebre del día</th></tr></thead><tbody>';
+  const fila = function(s, lbl, cls, click){ const pts = function(r){ return s.T.tot ? (100 * r / s.T.tot).toFixed(2).replace('.', ',') : '–'; };
+    return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td' + (click ? ' class="dia" onclick="' + click + '"' : '') + '>' + lbl + '</td>'
+      + '<td class="bl">' + s.A.asig + '</td><td>' + s.A.com + '</td><td>' + s.A.nr + '</td><td>' + P(s.A.tot, s.T.tot) + '</td><td class="q ' + qc(s.A.rn, s.A.tot) + '">' + P(s.A.rn, s.A.tot) + '</td>'
+      + '<td class="bl">' + s.M.asig + '</td><td>' + s.M.com + '</td><td>' + s.M.nr + '</td><td>' + P(s.M.tot, s.T.tot) + '</td><td class="q ' + qc(s.M.rn, s.M.tot) + '">' + P(s.M.rn, s.M.tot) + '</td>'
+      + '<td class="bl pa">' + pts(s.A.rn) + '</td><td class="pm">' + pts(s.M.rn) + '</td><td>' + pts(s.R.rn) + '</td><td class="q ' + qc(s.T.rn, s.T.tot) + '">' + P(s.T.rn, s.T.tot) + '</td></tr>'; };
+  dias.forEach(function(d){
+    const inc = d !== hoyIso && !Z.ok[d];
+    const lbl = qgdDiaSem(d) + ' ' + qgdFecha(d) + (d === hoyIso ? '<span class="am-e hoy">hoy, en curso</span>' : '') + (inc ? '<span class="am-e inc" title="Este día todavía no está en datos.json ni en el export completo: solo trae las migraciones">⚠ solo migraciones</span>' : '');
+    h += fila(mdAmSt(porDia[d]), lbl, '', dias.length > 1 ? "mdDia('" + d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6, 8) + "')" : '');
+  });
+  if(dias.length > 1) h += fila(S, 'Total', 'tot', '');
+  h += '</tbody></table></div>';
+  /* motivos de las no realizadas de altas y migraciones */
+  const C = {}; Z.B.forEach(function(x){ const a = x._am; if(a.k !== 'nr' || a.g === 'R') return;
+    const k = x.cod || '(sin código)', c = C[k] || (C[k] = { q:mgResp(x.cod), oa:0, ra:0, om:0, rm:0 });
+    if(a.g === 'A'){ c.oa++; c.ra += a.v; } else { c.om++; c.rm += a.v; } });
+  const ck = Object.keys(C).sort(function(a, b){ return (C[b].ra + C[b].rm) - (C[a].ra + C[a].rm) || a.localeCompare(b); });
+  if(ck.length){
+    const QN = { cli:'Cliente', vtr:'VTR/CLARO', dom:'Dominion' };
+    h += '<h3 class="am-h">Motivos de las no realizadas (altas y migraciones)</h3><div class="am-wrap"><table class="md-tabla am"><thead><tr><th>Código de cierre</th><th style="text-align:left">De quién</th><th class="bl">Altas</th><th>RGU altas</th><th class="bl">Migr.</th><th>RGU migr.</th><th class="bl">Pts del quiebre</th></tr></thead><tbody>';
+    let ta = 0, tra = 0, tm = 0, trm = 0;
+    ck.forEach(function(k){ const c = C[k]; ta += c.oa; tra += c.ra; tm += c.om; trm += c.rm;
+      h += '<tr><td>' + mdEsc(k) + '</td><td style="text-align:left"><i class="md-qp" style="background:' + MG_RCOL[c.q] + '"></i>' + QN[c.q] + '</td><td class="bl">' + (c.oa || '<span class="z">0</span>') + '</td><td class="pa">' + (c.ra ? N(c.ra) : '') + '</td><td class="bl">' + (c.om || '<span class="z">0</span>') + '</td><td class="pm">' + (c.rm ? N(c.rm) : '') + '</td><td class="bl">' + (T.tot ? (100 * (c.ra + c.rm) / T.tot).toFixed(2).replace('.', ',') : '–') + '</td></tr>'; });
+    h += '<tr class="tot"><td>Total</td><td></td><td class="bl">' + ta + '</td><td>' + N(tra) + '</td><td class="bl">' + tm + '</td><td>' + N(trm) + '</td><td class="bl">' + (T.tot ? (100 * (tra + trm) / T.tot).toFixed(2).replace('.', ',') : '–') + '</td></tr></tbody></table></div>';
+  }
+  h += '<div class="md-nota">Mismo cálculo que <b>Quiebre por RGU · Día a día</b>: RGU <b>por play</b> (alta, alta traslado y migración = su play, sin play = 1 · reparación 1 · otras actividades ' + (typeof QG_DOTRAS !== 'undefined' && QG_DOTRAS ? '1' : '0') + '). El BI usa decimales (D-box adicional o extensor 0,5), así que puede dar un poco distinto. '
+    + '<b>Asignadas</b> = todas las órdenes del día (también canceladas, suspendidas y, hoy, en curso). <b>Carga</b> = parte de los RGU cerrados (completados + no realizados) que trae la actividad. <b>Quiebre</b> = RGU no realizados ÷ RGU cerrados. <b>Pts del quiebre</b> = cuánto suma la actividad al quiebre del día (Altas + Migr. + Resto = Quiebre del día). La GSA completada va aparte, como en el BI. '
+    + 'Sigue los filtros de período, comuna, supervisor, técnico y franja (no el de actividad). Toca un día para ver solo ese día.</div></details>';
+  return h;
+}
+(function(){
+  if(typeof mdPintar !== 'function') return;
+  const _md = mdPintar;
+  mdPintar = function(){
+    _md.apply(this, arguments);
+    const m = document.getElementById('mdPage'); if(!m || !m.classList.contains('abierto')) return;
+    const y = m.scrollTop;
+    try {
+      const tab = m.querySelector('.md-body > table.md-tabla'), nota = tab && tab.nextElementSibling;
+      const html = mdAmHtml();
+      if(nota && nota.classList.contains('md-nota')) nota.insertAdjacentHTML('afterend', html);
+      else if(tab) tab.insertAdjacentHTML('afterend', html);
+    } catch(e){ console.warn('altas y migraciones:', e); }
+    m.scrollTop = y;
+  };
+})();
+</script>
+
 </body>
 </html>
