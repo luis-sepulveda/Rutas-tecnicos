@@ -20359,9 +20359,9 @@ function anOtrasCardHtml(D, SEMS){
       + '<i style="background:' + F.c + '"></i>' + F.n + ': <b>' + sm.vis + '</b> visitadas · <b style="color:' + anCol(sm.comp) + '">' + mpPc(sm.comp) + '</b>'
       + ' (Quilpué + V. Alemana ' + mpPc(Zm.comp) + ')' + (resta !== null ? ' · al total le ' + (resta < -0.005 ? 'restan <b style="color:#f87171">' : 'suman <b style="color:#4ade80">') + P2(Math.abs(resta)) + ' pts</b>' : '') + '</span>';
   });
-  h += '<p class="an-gsa-res">' + mesN + ':<br>' + res
-    /* (03-12-2026, 11:10) Luis: "elimina la leyenda porfa": se quito la linea gris de comunas y tecnicos */
-    + (hay ? '' : '<span style="color:#94a3b8">(o falta el export completo)</span>') + '</p>';
+  /* (03-12-2026, 11:30) Luis: "esta leyenda es lo que necesito que saques" (captura del resumen del mes): se quito el
+     resumen "Diciembre: Migraciones / Altas / Reparaciones". Queda solo semana a semana. */
+  void res; void hay;
   /* filas por semana, alineadas con el semaforo: una por actividad */
   h += '<div class="an-sem"><div></div>' + SEMS.map(function(k){ return '<div class="h">S' + derNumSemana(k) + '</div>'; }).join('');
   FAMS.forEach(function(F){
