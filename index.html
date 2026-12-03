@@ -19818,6 +19818,13 @@ document.addEventListener('keydown', function(e){ if(e.key === 'Escape') cerrarM
   #anDet .an-dia-meses { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
   #anDet .an-dia-meses button { border:1px solid #d1d5db; background:#fff; color:#1f2937; border-radius:999px; padding:6px 14px; font:600 13px 'DM Sans',system-ui,sans-serif; cursor:pointer; }
   #anDet .an-dia-meses button.on { background:#1f2937; color:#fff; border-color:#1f2937; }
+  /* (03-12-2026) dia a dia: botones de actividad y de otras comunas */
+  #anDet .an-dia-acts { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px; align-items:center; }
+  #anDet .an-dia-acts button { border:1px solid #d1d5db; background:#fff; color:#1f2937; border-radius:8px; padding:7px 14px; font:700 13.5px 'DM Sans',system-ui,sans-serif; cursor:pointer; display:inline-flex; align-items:center; gap:7px; }
+  #anDet .an-dia-acts button i { width:9px; height:9px; border-radius:50%; display:inline-block; }
+  #anDet .an-dia-acts button.on { background:#1e3a8a; color:#fff; border-color:#1e3a8a; }
+  #anDet .an-dia-acts button.otras { margin-left:14px; border-color:#14b8a6; color:#0f766e; }
+  #anDet .an-dia-acts button.otras.on { background:#0d9488; color:#fff; border-color:#0d9488; }
   #anDet .an-dia-res { background:#f8fafc; border:1px solid #eef0f3; border-radius:12px; padding:10px 14px; font-size:13px; color:#374151; margin:4px 0 16px; }
   #anDet .an-dia-res b { color:#0f172a; }
   #anDet .an-dia-sec { font-size:12px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:#64748b; margin:6px 0 8px; }
@@ -21661,7 +21668,15 @@ function anSegPintar(m){
    {t:'dia'}), con "‹ Volver a día a día". Respeta el filtro de comuna. */
 var AN_DOW6 = ['Lun','Mar','Mié','Jue','Vie','Sáb'];
 function anDow6(iso){ var d = new Date(+iso.slice(0,4), +iso.slice(4,6)-1, +iso.slice(6,8)); return (d.getDay() + 6) % 7; }
-function anDiaStat(D, iso){ return mpSt(D.R.filter(function(x){ return x.fam === 'Migraciones' && x.iso === iso; })); }
+/* (03-12-2026, 12:40) Luis (captura de "Diciembre día a día"): "aca tambien muestrame la completitud de las altas y las repas,
+   y en otro boton agrega las otras comunas". Botones Migraciones / Altas / Reparaciones (AN_DIA_ACT) y un boton aparte
+   "Otras comunas" (AN_DIA_OTRAS): encendido, todo el dia a dia (meses, semana, mes) cuenta SOLO lo hecho en otras comunas
+   (anEsOtra, misma regla de la tarjeta Otras comunas). Apagado = como siempre (todas las comunas, como VTR/CLARO). */
+var AN_DIA_ACT = 'Migraciones', AN_DIA_OTRAS = false;
+function anDiaOk(x){ return x.fam === AN_DIA_ACT && (!AN_DIA_OTRAS || anEsOtra(x)); }
+function anDiaAct(f){ AN_DIA_ACT = f; anDetPintar(); }
+function anDiaOtras(){ AN_DIA_OTRAS = !AN_DIA_OTRAS; anDetPintar(); }
+function anDiaStat(D, iso){ return mpSt(D.R.filter(function(x){ return anDiaOk(x) && x.iso === iso; })); }
 function anDiaCls(s){ if(!s.vis) return 'vac'; /* (09-11-2026) Luis: "cambia todo": sin gris por pocas visitas, el color va siempre por el % */ return s.comp >= MP_META ? 'ok' : s.comp >= MP_AMB ? 'med' : 'baj'; }
 /* (28-11-2026) Luis (captura de "Noviembre día a día"): "en esta pantalla agrega los meses porfa para ver dia a dia".
    Botones de mes arriba (todos los meses con migraciones en el histórico, el en curso primero). AN_DIA_MES = 'AAAAMM' elegido
@@ -21678,20 +21693,26 @@ function anDiarioPintar(m){
   var y = m.scrollTop, D = anFilas();
   var semIni = D.semHoy.replace(/-/g, '');                 // lunes de la semana en curso, YYYYMMDD
   /* (28-11-2026) meses con migraciones en el historico; el elegido (por defecto el mes en curso) */
-  var mesesSet = {}; mesesSet[D.mesHoy] = 1; D.R.forEach(function(x){ if(x.fam === 'Migraciones' && x.mes) mesesSet[x.mes] = 1; });
+  var mesesSet = {}; mesesSet[D.mesHoy] = 1; D.R.forEach(function(x){ if(anDiaOk(x) && x.mes) mesesSet[x.mes] = 1; });
   var meses = Object.keys(mesesSet).sort().reverse();
   var MES = (AN_DIA_MES && mesesSet[AN_DIA_MES]) ? AN_DIA_MES : D.mesHoy, esCur = MES === D.mesHoy;
   var nomMes = AN_NOMMES[+MES.slice(4) - 1];
-  var semTot = mpSt(D.R.filter(function(x){ return x.fam === 'Migraciones' && x.sem === D.semHoy; }));
-  var mesTot = mpSt(D.R.filter(function(x){ return x.fam === 'Migraciones' && x.mes === MES; }));
-  var clickDia = function(iso){ return ' onclick="anDetAbrir(\'Migraciones\', {t:\'dia\', k:\'' + iso + '\'}); AN_DET.volverDiario = true; anDetPintar()"'; };
-  var h = '<div class="an-md"><div class="an-mdtop"><h2>📅 ' + nomMes + (esCur ? '' : ' ' + MES.slice(0, 4)) + ' día a día <small>· migraciones'
+  var semTot = mpSt(D.R.filter(function(x){ return anDiaOk(x) && x.sem === D.semHoy; }));
+  var mesTot = mpSt(D.R.filter(function(x){ return anDiaOk(x) && x.mes === MES; }));
+  var clickDia = function(iso){ return ' onclick="anDetAbrir(\'' + AN_DIA_ACT + '\', {t:\'dia\', k:\'' + iso + '\'}); AN_LISTA_Q = \'' + (AN_DIA_OTRAS ? 'otra comuna' : '') + '\'; AN_DET.volverDiario = true; anDetPintar()"'; };
+  var h = '<div class="an-md"><div class="an-mdtop"><h2>📅 ' + nomMes + (esCur ? '' : ' ' + MES.slice(0, 4)) + ' día a día <small>· ' + AN_DIA_ACT.toLowerCase() + (AN_DIA_OTRAS ? ' · solo otras comunas' : '')
     + (AN_COM !== 'Todo' ? ' · ' + (AN_COM === 'QUILPUE' ? 'Quilpué' : 'Villa Alemana') : '') + (AN_SUP !== 'Todo' ? ' · ' + derTitulo(AN_SUP) : '') + '</small></h2>'
     + '<div style="display:flex;gap:8px;align-items:center"><span class="an-updbox">' + anUpdHtml() + '</span><button class="an-x" onclick="anDetCerrar()">✕ Cerrar</button></div></div>'
     + '<div class="an-card pastel" style="margin-top:12px">';
   if(D.cargando){ h += '<div class="an-vac">Cargando el histórico…</div></div></div>'; m.innerHTML = h; m.scrollTop = y; return; }
+  /* (03-12-2026) botones de actividad + boton aparte de otras comunas */
+  h += '<div class="an-dia-acts">' + [['Migraciones','#64748b'],['Altas','#3b82f6'],['Reparaciones','#fb923c']].map(function(a){
+      return '<button class="' + (a[0] === AN_DIA_ACT ? 'on' : '') + '" onclick="anDiaAct(\'' + a[0] + '\')"><i style="background:' + a[1] + '"></i>' + a[0] + '</button>'; }).join('')
+    + '<button class="otras' + (AN_DIA_OTRAS ? ' on' : '') + '" onclick="anDiaOtras()" title="Encendido: solo lo hecho en otras comunas (fuera de Quilpué y Villa Alemana). Solo días con export completo.">📍 Otras comunas' + (AN_DIA_OTRAS ? ' ✓' : '') + '</button></div>';
+  if(AN_DIA_OTRAS && AN_COM !== 'Todo') h += '<div class="an-dia-res">Con el filtro de comuna en ' + (AN_COM === 'QUILPUE' ? 'Quilpué' : 'Villa Alemana') + ' no entran las de otras comunas. Elige "Todas" en la pantalla principal para verlas.</div>';
+  else if(AN_DIA_OTRAS) h += '<div class="an-dia-res" style="background:#f0fdfa;border-color:#99f6e4">Mostrando solo ' + AN_DIA_ACT.toLowerCase() + ' en <b>otras comunas</b> (fuera de Quilpué y Villa Alemana). Solo los días con export completo (cuenta del jefe); los demás días salen sin datos.</div>';
   /* (28-11-2026) botones de mes */
-  h += '<div class="an-dia-meses">' + meses.map(function(k){ var t = mpSt(D.R.filter(function(x){ return x.fam === 'Migraciones' && x.mes === k; }));
+  h += '<div class="an-dia-meses">' + meses.map(function(k){ var t = mpSt(D.R.filter(function(x){ return anDiaOk(x) && x.mes === k; }));
       return '<button class="' + (k === MES ? 'on' : '') + '" onclick="anDiaMes(\'' + k + '\')">' + AN_NOMMES[+k.slice(4) - 1] + ' ' + k.slice(0, 4) + (k === D.mesHoy ? ' · en curso' : '')
         + (t.vis ? ' <b style="color:' + (k === MES ? '#fff' : anColP(t.comp)) + '">' + mpPc(t.comp) + '</b>' : '') + '</button>'; }).join('') + '</div>';
   if(!esCur){
