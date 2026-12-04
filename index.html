@@ -19819,12 +19819,14 @@ document.addEventListener('keydown', function(e){ if(e.key === 'Escape') cerrarM
   #anDet .an-dia-meses button { border:1px solid #d1d5db; background:#fff; color:#1f2937; border-radius:999px; padding:6px 14px; font:600 13px 'DM Sans',system-ui,sans-serif; cursor:pointer; }
   #anDet .an-dia-meses button.on { background:#1f2937; color:#fff; border-color:#1f2937; }
   /* (03-12-2026) dia a dia: botones de actividad y de otras comunas */
-  #anDet .an-dia-acts { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px; align-items:center; }
-  #anDet .an-dia-acts button { border:1px solid #d1d5db; background:#fff; color:#1f2937; border-radius:8px; padding:7px 14px; font:700 13.5px 'DM Sans',system-ui,sans-serif; cursor:pointer; display:inline-flex; align-items:center; gap:7px; }
-  #anDet .an-dia-acts button i { width:9px; height:9px; border-radius:50%; display:inline-block; }
-  #anDet .an-dia-acts button.on { background:#1e3a8a; color:#fff; border-color:#1e3a8a; }
-  #anDet .an-dia-acts button.otras { margin-left:14px; border-color:#14b8a6; color:#0f766e; }
-  #anDet .an-dia-acts button.otras.on { background:#0d9488; color:#fff; border-color:#0d9488; }
+  /* (04-12-2026, 09:15) antes .an-dia-acts: chocaba con las tarjetas de "Detalle por actividad" (Dia en curso), que usan
+     .an-dia-acts desde antes; por eso se veian rotas desde el 03-12. Los botones de Dia a dia ahora usan .an-dia-acsel */
+  #anDet .an-dia-acsel { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px; align-items:center; }
+  #anDet .an-dia-acsel button { border:1px solid #d1d5db; background:#fff; color:#1f2937; border-radius:8px; padding:7px 14px; font:700 13.5px 'DM Sans',system-ui,sans-serif; cursor:pointer; display:inline-flex; align-items:center; gap:7px; }
+  #anDet .an-dia-acsel button i { width:9px; height:9px; border-radius:50%; display:inline-block; }
+  #anDet .an-dia-acsel button.on { background:#1e3a8a; color:#fff; border-color:#1e3a8a; }
+  #anDet .an-dia-acsel button.otras { margin-left:14px; border-color:#14b8a6; color:#0f766e; }
+  #anDet .an-dia-acsel button.otras.on { background:#0d9488; color:#fff; border-color:#0d9488; }
   #anDet .an-dia-res { background:#f8fafc; border:1px solid #eef0f3; border-radius:12px; padding:10px 14px; font-size:13px; color:#374151; margin:4px 0 16px; }
   #anDet .an-dia-res b { color:#0f172a; }
   #anDet .an-dia-sec { font-size:12px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:#64748b; margin:6px 0 8px; }
@@ -21706,7 +21708,7 @@ function anDiarioPintar(m){
     + '<div class="an-card pastel" style="margin-top:12px">';
   if(D.cargando){ h += '<div class="an-vac">Cargando el histórico…</div></div></div>'; m.innerHTML = h; m.scrollTop = y; return; }
   /* (03-12-2026) botones de actividad + boton aparte de otras comunas */
-  h += '<div class="an-dia-acts">' + [['Migraciones','#64748b'],['Altas','#3b82f6'],['Reparaciones','#fb923c']].map(function(a){
+  h += '<div class="an-dia-acsel">' + [['Migraciones','#64748b'],['Altas','#3b82f6'],['Reparaciones','#fb923c']].map(function(a){
       return '<button class="' + (a[0] === AN_DIA_ACT ? 'on' : '') + '" onclick="anDiaAct(\'' + a[0] + '\')"><i style="background:' + a[1] + '"></i>' + a[0] + '</button>'; }).join('')
     + '<button class="otras' + (AN_DIA_OTRAS ? ' on' : '') + '" onclick="anDiaOtras()" title="Encendido: solo lo hecho en otras comunas (fuera de Quilpué y Villa Alemana). Solo días con export completo.">📍 Otras comunas' + (AN_DIA_OTRAS ? ' ✓' : '') + '</button></div>';
   if(AN_DIA_OTRAS && AN_COM !== 'Todo') h += '<div class="an-dia-res">Con el filtro de comuna en ' + (AN_COM === 'QUILPUE' ? 'Quilpué' : 'Villa Alemana') + ' no entran las de otras comunas. Elige "Todas" en la pantalla principal para verlas.</div>';
@@ -25662,8 +25664,10 @@ function aodPintar(m){
   ord(gT).forEach(function(k){ const cs = {}; gT[k].forEach(function(x){ const c = aodCom(x); cs[c] = (cs[c] || 0) + 1; });
     tt += fila(escR(k), gT[k], '<td class="tx" style="font-size:11.5px;color:#475569">' + escR(Object.keys(cs).sort(function(a, b){ return cs[b] - cs[a]; }).map(function(c){ return c + ' ' + cs[c]; }).join(' · ')) + '</td>', k); });
   tt += '</tbody></table>';
-  h += '<div class="aod-dos"><div><h3 class="aod-h">Por comuna <small>· ' + ord(gC).length + ' comunas</small></h3>' + tc + '</div>'
-    + '<div><h3 class="aod-h">Por técnico <small>· ' + ord(gT).length + ' técnicos</small></h3>' + tt + '</div></div>';
+  /* (04-12-2026, 09:15) Luis: "deja los titulos que contengan artas filas al ultimo asi las mas cortas quedan al principio":
+     las 4 secciones se ordenan por cantidad de filas (las cortas arriba, de a dos por linea); Orden por orden va siempre al final. */
+  const SECS = [{ n: ord(gC).length, h: '<div><h3 class="aod-h">Por comuna <small>· ' + ord(gC).length + ' comunas</small></h3>' + tc + '</div>' },
+    { n: ord(gT).length, h: '<div><h3 class="aod-h">Por técnico <small>· ' + ord(gT).length + ' técnicos</small></h3>' + tt + '</div>' }];
   /* motivos de las no realizadas (incluye GSA) */
   const mot = {};
   L.forEach(function(x){ const e = aodEst(x); if(e !== 'nr' && e !== 'gsa') return;
@@ -25685,8 +25689,11 @@ function aodPintar(m){
     td += fila('<span style="white-space:nowrap">' + nom + '</span>', gD[k], ex, aodFechaTx(k));
   });
   td += '</tbody></table>';
-  h += '<div class="aod-dos"><div><h3 class="aod-h">Motivos de las no realizadas <small>· ' + nrTot + ' (incluye GSA)</small></h3>' + (mk.length ? tm : '<div style="color:#64748b;font-size:13px">Sin no realizadas.</div>') + '</div>'
-    + '<div><h3 class="aod-h">Día a día <small>· ' + (TODO ? 'otras comunas solo los días con export completo' : 'solo días con export completo') + '</small></h3>' + td + '</div></div>';
+  SECS.push({ n: mk.length, h: '<div><h3 class="aod-h">Motivos de las no realizadas <small>· ' + nrTot + ' (incluye GSA)</small></h3>' + (mk.length ? tm : '<div style="color:#64748b;font-size:13px">Sin no realizadas.</div>') + '</div>' },
+    { n: Object.keys(gD).length, h: '<div><h3 class="aod-h">Día a día <small>· ' + (TODO ? 'otras comunas solo los días con export completo' : 'solo días con export completo') + '</small></h3>' + td + '</div>' });
+  SECS.forEach(function(x, i){ x.i = i; });
+  SECS.sort(function(a, b){ return a.n - b.n || a.i - b.i; });
+  for(let i = 0; i < SECS.length; i += 2) h += '<div class="aod-dos">' + SECS[i].h + (SECS[i + 1] ? SECS[i + 1].h : '<div></div>') + '</div>';
   /* lista orden por orden */
   AOD_LST = L.slice().sort(function(a, b){ return b.iso.localeCompare(a.iso) || a.fam.localeCompare(b.fam) || String(a.tec).localeCompare(String(b.tec)); }).map(function(x){
     const e = aodEst(x); let dir = ''; try { dir = anDirDe(x); } catch(_){}
