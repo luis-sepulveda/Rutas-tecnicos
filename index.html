@@ -25614,17 +25614,19 @@ function aodPintar(m){
   const meses = Object.keys(ms).sort().reverse().slice(0, 4);
   const sems = []; for(let i = 0; i < 8; i++) sems.push(anSemAnt(D.semHoy, i));
   const per = AOD.per && AOD.per.k ? AOD.per : { t:'mes', k:D.mesHoy };
-  const enPer = function(x){ return per.t === 'sem' ? x.sem === per.k : x.mes === per.k; };
+  /* (04-12-2026) Luis: "creame el hoy en esta pantalla": periodo Hoy (en vivo, lo del monitor) */
+  const enPer = function(x){ return per.t === 'hoy' ? !!x.hoy : per.t === 'sem' ? x.sem === per.k : x.mes === per.k; };
   const P = OT.filter(enPer);
-  const perTx = per.t === 'sem' ? 'semana ' + derNumSemana(per.k) : AN_NOMMES[+per.k.slice(4) - 1].toLowerCase() + (per.k === D.mesHoy ? ' (en curso)' : '');
-  const nPer = function(t, k){ return OT.filter(function(x){ return (t === 'sem' ? x.sem === k : x.mes === k) && (AOD.fam === 'Todas' || x.fam === AOD.fam); }).length; };
-  h += '<div class="aod-fila"><span class="lb">Mes</span>' + meses.map(function(k){ const on = per.t === 'mes' && per.k === k;
+  const perTx = per.t === 'hoy' ? 'hoy en vivo' : per.t === 'sem' ? 'semana ' + derNumSemana(per.k) : AN_NOMMES[+per.k.slice(4) - 1].toLowerCase() + (per.k === D.mesHoy ? ' (en curso)' : '');
+  const nPer = function(t, k){ return OT.filter(function(x){ return (t === 'hoy' ? !!x.hoy : t === 'sem' ? x.sem === k : x.mes === k) && (AOD.fam === 'Todas' || x.fam === AOD.fam); }).length; };
+  h += '<div class="aod-fila"><span class="lb">Hoy</span><button class="' + (per.t === 'hoy' ? 'on' : '') + '" onclick="aodPer(\'hoy\', \'hoy\')" title="Lo de hoy en vivo: sale del monitor cada 5 minutos">● Hoy · en vivo <small>' + nPer('hoy', 'hoy') + '</small></button></div>'
+    + '<div class="aod-fila"><span class="lb">Mes</span>' + meses.map(function(k){ const on = per.t === 'mes' && per.k === k;
       return '<button class="' + (on ? 'on' : '') + '" onclick="aodPer(\'mes\', \'' + k + '\')">' + AN_NOMMES[+k.slice(4) - 1] + (k === D.mesHoy ? ' · en curso' : '') + ' <small>' + nPer('mes', k) + '</small></button>'; }).join('') + '</div>'
     + '<div class="aod-fila"><span class="lb">Semana</span>' + sems.map(function(k){ const on = per.t === 'sem' && per.k === k;
       return '<button class="' + (on ? 'on' : '') + '" onclick="aodPer(\'sem\', \'' + k + '\')">S' + derNumSemana(k) + (k === D.semHoy ? ' · en curso' : '') + ' <small>' + nPer('sem', k) + '</small></button>'; }).join('') + '</div>'
     + '<div class="aod-fila"><span class="lb">Actividad</span>' + [{ f:'Todas', c:'#14b8a6' }].concat(AOD_FAMS).map(function(F){
       return '<button class="' + (AOD.fam === F.f ? 'on' : '') + '" onclick="aodFam(\'' + F.f + '\')"><i style="background:' + F.c + '"></i>' + F.f + '</button>'; }).join('') + '</div>'
-    + '<div class="aod-nota">Mostrando <b>' + perTx + '</b>. ' + (TODO ? 'Son las mismas órdenes del semáforo: Quilpué y Villa Alemana todos los días, y lo hecho en otras comunas solo los días con export completo (cuenta del jefe).' : 'Solo cuentan los días con export completo (cuenta del jefe): los demás días no traen lo hecho en otras comunas.') + ' Completitud como VTR/CLARO (la GSA cuenta como quiebre). Toca una cifra, una comuna, un técnico o un motivo para ver esas órdenes en la lista de abajo.</div>';
+    + '<div class="aod-nota">Mostrando <b>' + perTx + '</b>. ' + (per.t === 'hoy' ? 'Lo de hoy sale del monitor (se actualiza cada 5 min) e incluye a los técnicos en cualquier comuna.' : TODO ? 'Son las mismas órdenes del semáforo: Quilpué y Villa Alemana todos los días, y lo hecho en otras comunas solo los días con export completo (cuenta del jefe).' : 'Solo cuentan los días con export completo (cuenta del jefe): los demás días no traen lo hecho en otras comunas.') + ' Completitud como VTR/CLARO (la GSA cuenta como quiebre). Toca una cifra, una comuna, un técnico o un motivo para ver esas órdenes en la lista de abajo.</div>';
   const FAMS = AOD.fam === 'Todas' ? AOD_FAMS : AOD_FAMS.filter(function(F){ return F.f === AOD.fam; });
   const L = P.filter(function(x){ return FAMS.some(function(F){ return F.f === x.fam; }); });
   if(!L.length){ m.innerHTML = h + '<div class="an-vac" style="padding:30px;text-align:center;color:#64748b">Sin ' + (AOD.fam === 'Todas' ? 'actividades' : AOD.fam.toLowerCase()) + (TODO ? '' : ' en otras comunas') + ' en ' + perTx + '.</div></div>'; m.scrollTop = y; return; }
