@@ -20241,7 +20241,10 @@ function anPintar(){
   const semAnt = anSemAnt(D.semHoy), mesAnt = anMesAnt(D.mesHoy);
   h += '<div class="an-sec">Relojes de completitud · completadas ÷ visitadas · GSA como quiebre (como VTR) · meta ' + MP_META + '%'
     + '</div><div class="an-g3">';   /* (12-11-2026, 15:05) Luis eligio la vista nueva con el fondo actual: sin botones */
+  /* (04-12-2026) Luis: botones por tarjeta "Quilpue y Villa" / "Otras comunas": cada tarjeta filtra sus relojes (anRcD). */
+  const DX0 = D;
   AN_FAMS.forEach(function(F){
+    const D = (typeof anRcD === 'function') ? anRcD(DX0, F.f) : DX0;
     const sh = mpSt(anPer(D, F.f, { t:'hoy' })), ss = mpSt(anPer(D, F.f, { t:'sem', k:D.semHoy })), sm = mpSt(anPer(D, F.f, { t:'mes', k:D.mesHoy }));
     /* (17-11-2026) Luis: "dale" (vs Sem engañaba a principio de semana): la semana anterior se compara SOLO hasta el mismo dia
        de la semana que hoy (martes con martes). Pasando el mouse sale tambien la semana anterior completa. */
@@ -20257,6 +20260,7 @@ function anPintar(){
          ejecuto: cantidad, completitud, derivacion con la cantidad y su %". Abre anComAbrir (bloque al final del archivo). */
       + '<button class="an-combtn" onclick="event.stopPropagation(); anComAbrir(\'' + F.f + '\')" title="Detalle de ' + F.f.toLowerCase() + ' por comuna">📍 Por comuna</button>'
       + '</h3><span class="an-ver">ver detalle ›</span>'
+      + ((typeof anRcHtml === 'function') ? anRcHtml(F.f, DX0) : '')
 
       + '<div class="an-rel">' + anReloj(sh.comp, 52, 'HOY', false, sh.vis) + anReloj(ss.comp, 80, 'SEMANA ' + derNumSemana(D.semHoy), true, ss.vis) + anReloj(sm.comp, 52, AN_NOMMES[+D.mesHoy.slice(4) - 1].toUpperCase(), false, sm.vis) + '</div>'
       /* (16-11-2026) Luis: "que informe en cada reloj el % de carga: hoy x %, semana x %, mes x %". Parte de esta actividad en
@@ -25759,5 +25763,43 @@ function aodPintar(m){
 })();
 </script>
 
+
+<style>
+/* (04-12-2026) botones Todas / Quilpue y Villa / Otras comunas dentro de cada tarjeta de relojes */
+#anPage .an-rc { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:10px 0 2px; }
+#anPage .an-rc button { border:1px solid #cbd5e1; background:#f8fafc; color:#334155; border-radius:999px; padding:4px 11px; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap; }
+#anPage .an-rc button:hover { border-color:#94a3b8; }
+#anPage .an-rc button.on { background:#1d4ed8; border-color:#1d4ed8; color:#fff; }
+#anPage .an-rc button.on.ot { background:#7c3aed; border-color:#7c3aed; }
+#anPage .an-rc button small { font-weight:500; opacity:.8; margin-left:3px; }
+#anPage .an-rc .an-rcnota { font-size:11.5px; color:#64748b; }
+</style>
+<script>
+/* (04-12-2026) Luis: "crea un boton por tarjeta dentro de los relojes: uno Quilpue y Villa y otro Otras comunas,
+   que al presionar muestre el reloj con el avance en vivo de esas comunas". Cada tarjeta recuerda su eleccion.
+   'qv'  = Quilpue, Villa Alemana (y Penablanca / El Belloto, que son de esas comunas).
+   'ot'  = otras comunas (anEsOtra: Valparaiso, Vina, etc., y las migraciones marcadas 'Otra comuna').
+   'todo'= como siempre. Las ordenes sin comuna (algunas migraciones antiguas) solo cuentan en Todas.
+   Con el filtro general de comuna en Quilpue o Villa Alemana los botones no se muestran (ya esta filtrado). */
+var AN_RC = {};
+function anRcEsQV(x){ const k = mpNorm(x.ciu || ''); return !!k && /QUILPUE|VILLA ALEMANA|PENABLANCA|BELLOTO/.test(k); }
+function anRcD(D, fam){
+  const m = AN_RC[fam] || 'todo';
+  if(m === 'todo' || AN_COM !== 'Todo') return D;
+  const R = D.R.filter(function(x){ return x.fam !== fam || (m === 'ot' ? anEsOtra(x) : anRcEsQV(x)); });
+  return Object.assign({}, D, { R:R });
+}
+function anRcHtml(fam, D){
+  if(AN_COM !== 'Todo') return '';
+  const m = AN_RC[fam] || 'todo';
+  const hoy = D.R.filter(function(x){ return x.fam === fam && x.hoy; });
+  const nOt = hoy.filter(anEsOtra).length, nQV = hoy.filter(anRcEsQV).length;
+  const b = function(k, t, n, cl){ return '<button class="' + (m === k ? 'on ' : '') + (cl || '') + '" onclick="event.stopPropagation(); anRcSet(\'' + fam + '\', \'' + k + '\')"'
+    + ' title="' + (n === null ? 'Todas las comunas' : n + ' ' + fam.toLowerCase() + ' hoy') + '">' + t + (n === null ? '' : '<small>' + n + ' hoy</small>') + '</button>'; };
+  return '<div class="an-rc" onclick="event.stopPropagation()">' + b('todo', 'Todas', null) + b('qv', 'Quilpué y Villa', nQV) + b('ot', 'Otras comunas', nOt, 'ot')
+    + (m === 'ot' && !nOt ? '<span class="an-rcnota">sin ' + fam.toLowerCase() + ' en otras comunas hoy</span>' : '') + '</div>';
+}
+function anRcSet(fam, m){ AN_RC[fam] = m; try { anPintar(); } catch(e){} }
+</script>
 </body>
 </html>
