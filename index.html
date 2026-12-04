@@ -25405,5 +25405,248 @@ function mdAmHtml(){
 #anPage.rv3:is(.ov1,.ov2,.ov3) .an-otras .an-sem .d.ao small.ef.neg { color:#b91c1c; }
 #anPage.rv3:is(.ov1,.ov2,.ov3) .an-otras .an-sem .d.ao small.ef.pos { color:#15803d; }
 </style>
+
+<style>/* ==== (04-12-2026, 08:00) OTRAS COMUNAS · BOTON "📋 Detalle" (ventana con asignadas, completadas, no realizadas, etc.) ==== */
+#anPage .an-otras .an-plg.aod-b { margin-right:8px; background:#0d9488 !important; color:#fff !important; border-color:#0d9488 !important; }
+#anPage .an-otras .an-plg.aod-b:hover { background:#0f766e !important; }
+#anDet .aod .aod-fila { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:8px 0; }
+#anDet .aod .aod-fila > span.lb { font:700 12px 'DM Sans',system-ui,sans-serif; color:#475569; min-width:70px; }
+#anDet .aod .aod-fila button { border:1px solid #d1d5db; background:#fff; color:#1f2937; border-radius:8px; padding:5px 11px; font:700 12.5px 'DM Sans',system-ui,sans-serif; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+#anDet .aod .aod-fila button i { width:9px; height:9px; border-radius:50%; display:inline-block; }
+#anDet .aod .aod-fila button.on { background:#0d9488; color:#fff; border-color:#0d9488; }
+#anDet .aod .aod-fila button small { font-weight:600; opacity:.75; }
+#anDet .aod .aod-nota { background:#f0fdfa; border:1px solid #99f6e4; color:#134e4a; border-radius:10px; padding:8px 12px; font-size:12.5px; margin:8px 0; }
+#anDet .aod .aod-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:10px; margin:10px 0 4px; }
+#anDet .aod .aod-card { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:10px 12px; }
+#anDet .aod .aod-card h4 { margin:0 0 6px; font:800 14px 'DM Sans',system-ui,sans-serif; color:#0f172a; display:flex; align-items:center; gap:7px; }
+#anDet .aod .aod-card h4 i { width:10px; height:10px; border-radius:50%; display:inline-block; border:1px solid #cbd5e1; }
+#anDet .aod .aod-card h4 b { margin-left:auto; font-size:18px; }
+#anDet .aod .aod-card .g { display:grid; grid-template-columns:1fr auto; gap:2px 10px; font-size:13px; color:#334155; }
+#anDet .aod .aod-card .g span { cursor:pointer; }
+#anDet .aod .aod-card .g span:hover { text-decoration:underline; }
+#anDet .aod .aod-card .g b { text-align:right; font-variant-numeric:tabular-nums; }
+#anDet .aod .aod-card .g .sep { grid-column:1 / -1; border-top:1px dashed #e2e8f0; margin:3px 0; }
+#anDet .aod .aod-card .pie { margin-top:6px; font-size:11.5px; color:#64748b; }
+#anDet .aod h3.aod-h { margin:16px 0 6px; font:800 15px 'DM Sans',system-ui,sans-serif; color:#0f172a; }
+#anDet .aod h3.aod-h small { font-weight:500; color:#64748b; font-size:12px; }
+#anDet .aod .aod-dos { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+@media (max-width:1100px){ #anDet .aod .aod-dos { grid-template-columns:1fr; } }
+#anDet .aod table.aod-t { width:100%; border-collapse:collapse; background:#fff; border:1px solid #e2e8f0; border-radius:10px; overflow:hidden; font-size:12.5px; }
+#anDet .aod table.aod-t th { background:#134e4a; color:#fff; font-weight:700; padding:6px 8px; text-align:right; white-space:nowrap; }
+#anDet .aod table.aod-t th:first-child, #anDet .aod table.aod-t td:first-child { text-align:left; }
+#anDet .aod table.aod-t td { padding:5px 8px; border-top:1px solid #eef2f7; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; color:#1f2937; }
+#anDet .aod table.aod-t td.tx { text-align:left; white-space:normal; }
+#anDet .aod table.aod-t tr.cl { cursor:pointer; }
+#anDet .aod table.aod-t tr.cl:hover td { background:#f0fdfa; }
+#anDet .aod table.aod-t tr.tot td { font-weight:800; background:#f8fafc; border-top:2px solid #cbd5e1; }
+#anDet .aod table.aod-t td.z { color:#cbd5e1; }
+#anDet .aod .aod-resp { display:inline-block; font-size:11px; font-weight:700; border-radius:6px; padding:1px 7px; color:#fff; }
+#anDet .aod .aod-lbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:6px 0; }
+#anDet .aod .aod-lbar input { border:1px solid #cbd5e1; border-radius:8px; padding:6px 10px; font-size:13px; min-width:260px; }
+#anDet .aod .aod-lbar button { border:1px solid #cbd5e1; background:#fff; border-radius:8px; padding:5px 10px; font:700 12.5px 'DM Sans',system-ui,sans-serif; cursor:pointer; }
+#anDet .aod .aod-lbar button.on { background:#0d9488; color:#fff; border-color:#0d9488; }
+#anDet .aod .aod-lbar button.cp { background:#166534; color:#fff; border-color:#166534; }
+#anDet .aod .aod-est { display:inline-block; border-radius:6px; padding:1px 7px; font-size:11.5px; font-weight:700; }
+#anDet .aod .e-co { background:#dcfce7; color:#166534; } #anDet .aod .e-gsa { background:#ede9fe; color:#6d28d9; }
+#anDet .aod .e-nr { background:#fee2e2; color:#b91c1c; } #anDet .aod .e-ca { background:#f1f5f9; color:#475569; }
+#anDet .aod .e-su { background:#fef3c7; color:#92400e; } #anDet .aod .e-cu { background:#e0f2fe; color:#075985; }
+</style>
+<script>
+/* ==== (04-12-2026, 08:00) OTRAS COMUNAS · BOTON "📋 Detalle" ====
+   Luis (captura de la tarjeta "Otras comunas"): "me agregas un boton porfa para ver el detalle de las actividades que se
+   ejecutan en otras comunas, asignadas completadas no realizadas etc etc".
+   - Boton "📋 Detalle" en la cabecera de la tarjeta (al lado de Ocultar / Ver semana a semana).
+   - Abre una ventana (reusa #anDet, AN_DET.aod) con: periodo (meses y semanas), actividad (Todas / Migraciones / Altas /
+     Reparaciones), una tarjeta por actividad (asignadas, completadas, GSA, no realizadas, canceladas, suspendidas, en curso,
+     completitud con la GSA como quiebre y pts que le resta o suma al total), Por comuna, Por tecnico, Motivos de las no
+     realizadas (de quien: cliente / VTR / Dominion), Dia a dia y la lista orden por orden con buscador y "Copiar para Excel".
+   - "Otra comuna" = anEsOtra (la misma regla de la tarjeta). Solo dias con export completo (cuenta del jefe).
+   - Las filas salen de anFilas() (sigue el filtro de supervisor; con filtro de comuna Quilpue o V. Alemana avisa).
+   - Asignadas = todas las ordenes del periodo (dias pasados: completadas + no realizadas + canceladas + suspendidas;
+     hoy, ademas, las que van en curso). Completitud = como VTR/CLARO (mpSt, GSA = quiebre).
+   - Para quitarlo: borrar este bloque <style> + <script>. */
+var AOD = { per:null, fam:'Todas', est:'', q:'' }, AOD_TX = [], AOD_LST = [];
+var AOD_FAMS = [{ f:'Migraciones', c:'#64748b' }, { f:'Altas', c:'#3b82f6' }, { f:'Reparaciones', c:'#fb923c' }];
+var AOD_EST = { co:['Completada','e-co'], gsa:['GSA','e-gsa'], nr:['No realizada','e-nr'], ca:['Cancelada','e-ca'], su:['Suspendida','e-su'], cu:['En curso','e-cu'] };
+function aodEst(x){
+  if(x.gsa && (x.e === 'Completado' || x.e === 'No Realizada')) return 'gsa';
+  if(x.e === 'Completado') return 'co';
+  if(x.e === 'No Realizada') return 'nr';
+  if(x.e === 'Cancelado') return 'ca';
+  if(x.e === 'Suspendido') return 'su';
+  return 'cu';
+}
+function aodCuenta(L){
+  const c = { asig:L.length, co:0, gsa:0, nr:0, ca:0, su:0, cu:0 };
+  L.forEach(function(x){ c[aodEst(x)]++; });
+  c.s = mpSt(L); return c;
+}
+function aodCom(x){ let c = ''; try { c = anComReal(x); } catch(_){} return anComNom(c); }
+function aodAbrir(){
+  AN_DET = { aod:true };
+  if(!AOD.per){ let D = null; try { D = anFilas(); } catch(_){} AOD.per = { t:'mes', k: D ? D.mesHoy : '' }; }
+  AOD.est = ''; AOD.q = '';
+  let m = document.getElementById('anDet');
+  if(!m){ m = document.createElement('div'); m.id = 'anDet'; m.onclick = function(e){ if(e.target === m) anDetCerrar(); }; document.body.appendChild(m); }
+  m.classList.add('abierto'); m.scrollTop = 0; anDetPintar();
+}
+function aodPer(t, k){ AOD.per = { t:t, k:k }; AOD.est = ''; anDetPintar(); }
+function aodFam(f){ AOD.fam = f; AOD.est = ''; anDetPintar(); }
+function aodVerEst(e){ AOD.est = AOD.est === e ? '' : e; anDetPintar(); const l = document.getElementById('aodLista'); if(l) l.scrollIntoView({ behavior:'smooth', block:'start' }); }
+function aodBuscar(i){ const inp = document.getElementById('aodQ'); if(!inp) return; inp.value = AOD_TX[i] || ''; aodFiltrar(); const l = document.getElementById('aodLista'); if(l) l.scrollIntoView({ behavior:'smooth', block:'start' }); }
+function aodFiltrar(){
+  const inp = document.getElementById('aodQ'); AOD.q = inp ? inp.value : '';
+  const q = mpNorm(AOD.q); let n = 0;
+  document.querySelectorAll('#aodTbl tbody tr').forEach(function(tr){
+    const ok = (!q || (tr.getAttribute('data-b') || '').indexOf(q) >= 0) && (!AOD.est || tr.getAttribute('data-e') === AOD.est);
+    tr.style.display = ok ? '' : 'none'; if(ok) n++;
+  });
+  const c = document.getElementById('aodN'); if(c) c.textContent = n;
+}
+function aodCopiar(b){
+  const filas = [['Fecha','Actividad','Técnico','Comuna','Franja','Estado','Código de cierre','Petición','Dirección'].join('\t')];
+  document.querySelectorAll('#aodTbl tbody tr').forEach(function(tr){
+    if(tr.style.display === 'none') return;
+    const x = AOD_LST[+tr.getAttribute('data-i')]; if(!x) return;
+    filas.push([x.f, x.fam, x.tec, x.com, x.fr, x.est, x.cod, x.ot, x.dir].map(function(v){ return String(v || '').replace(/[\t\r\n]+/g, ' '); }).join('\t'));
+  });
+  const txt = filas.join('\r\n'), n = filas.length - 1;
+  const ok = function(){ b.textContent = '✓ Copiado: pégalo en Excel (' + n + ' filas)'; setTimeout(function(){ try { b.textContent = '📋 Copiar para Excel'; } catch(e){} }, 2500); };
+  const viejo = function(){ const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); ok(); } catch(e){} t.remove(); };
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, viejo); else viejo();
+}
+function aodFechaTx(iso){ return iso.slice(6, 8) + '-' + iso.slice(4, 6) + '-' + iso.slice(0, 4); }
+function aodPintar(m){
+  const y = m.scrollTop, D = anFilas();
+  let h = '<div class="an-md an-md-ancho mdc aod"><div class="an-mdtop"><h2>📍 Otras comunas · detalle <small>· migraciones, altas y reparaciones hechas fuera de Quilpué y Villa Alemana'
+    + (AN_SUP !== 'Todo' ? ' · ' + derTitulo(AN_SUP) : '') + '</small></h2>'
+    + '<div style="display:flex;gap:8px;align-items:center"><span class="an-updbox">' + anUpdHtml() + '</span><button class="an-x" onclick="anDetCerrar()">✕ Cerrar</button></div></div>';
+  if(D.cargando){ m.innerHTML = h + '<div class="an-vac">Cargando el histórico…</div></div>'; setTimeout(function(){ if(AN_DET && AN_DET.aod) anDetPintar(); }, 1500); return; }
+  if(AN_COM !== 'Todo'){ m.innerHTML = h + '<div class="aod-nota">Con el filtro de comuna en ' + (AN_COM === 'QUILPUE' ? 'Quilpué' : 'Villa Alemana') + ' no entran las de otras comunas. Elige "Todas" en la pantalla principal para verlas.</div></div>'; return; }
+  const OT = D.R.filter(function(x){ return AOD_FAMS.some(function(F){ return F.f === x.fam; }) && anEsOtra(x); });
+  /* periodos: meses con datos (hasta 4) y las ultimas 8 semanas */
+  const ms = {}; ms[D.mesHoy] = 1; OT.forEach(function(x){ ms[x.mes] = 1; });
+  const meses = Object.keys(ms).sort().reverse().slice(0, 4);
+  const sems = []; for(let i = 0; i < 8; i++) sems.push(anSemAnt(D.semHoy, i));
+  const per = AOD.per && AOD.per.k ? AOD.per : { t:'mes', k:D.mesHoy };
+  const enPer = function(x){ return per.t === 'sem' ? x.sem === per.k : x.mes === per.k; };
+  const P = OT.filter(enPer);
+  const perTx = per.t === 'sem' ? 'semana ' + derNumSemana(per.k) : AN_NOMMES[+per.k.slice(4) - 1].toLowerCase() + (per.k === D.mesHoy ? ' (en curso)' : '');
+  const nPer = function(t, k){ return OT.filter(function(x){ return (t === 'sem' ? x.sem === k : x.mes === k) && (AOD.fam === 'Todas' || x.fam === AOD.fam); }).length; };
+  h += '<div class="aod-fila"><span class="lb">Mes</span>' + meses.map(function(k){ const on = per.t === 'mes' && per.k === k;
+      return '<button class="' + (on ? 'on' : '') + '" onclick="aodPer(\'mes\', \'' + k + '\')">' + AN_NOMMES[+k.slice(4) - 1] + (k === D.mesHoy ? ' · en curso' : '') + ' <small>' + nPer('mes', k) + '</small></button>'; }).join('') + '</div>'
+    + '<div class="aod-fila"><span class="lb">Semana</span>' + sems.map(function(k){ const on = per.t === 'sem' && per.k === k;
+      return '<button class="' + (on ? 'on' : '') + '" onclick="aodPer(\'sem\', \'' + k + '\')">S' + derNumSemana(k) + (k === D.semHoy ? ' · en curso' : '') + ' <small>' + nPer('sem', k) + '</small></button>'; }).join('') + '</div>'
+    + '<div class="aod-fila"><span class="lb">Actividad</span>' + [{ f:'Todas', c:'#14b8a6' }].concat(AOD_FAMS).map(function(F){
+      return '<button class="' + (AOD.fam === F.f ? 'on' : '') + '" onclick="aodFam(\'' + F.f + '\')"><i style="background:' + F.c + '"></i>' + F.f + '</button>'; }).join('') + '</div>'
+    + '<div class="aod-nota">Mostrando <b>' + perTx + '</b>. Solo cuentan los días con export completo (cuenta del jefe): los demás días no traen lo hecho en otras comunas. Completitud como VTR/CLARO (la GSA cuenta como quiebre). Toca una cifra, una comuna, un técnico o un motivo para ver esas órdenes en la lista de abajo.</div>';
+  const FAMS = AOD.fam === 'Todas' ? AOD_FAMS : AOD_FAMS.filter(function(F){ return F.f === AOD.fam; });
+  const L = P.filter(function(x){ return FAMS.some(function(F){ return F.f === x.fam; }); });
+  if(!L.length){ m.innerHTML = h + '<div class="an-vac" style="padding:30px;text-align:center;color:#64748b">Sin ' + (AOD.fam === 'Todas' ? 'actividades' : AOD.fam.toLowerCase()) + ' en otras comunas en ' + perTx + '.</div></div>'; m.scrollTop = y; return; }
+  /* tarjetas por actividad (+ total si son varias) */
+  const linea = function(lb, v, e, cls){ return '<span' + (e ? ' onclick="aodVerEst(\'' + e + '\')" title="Ver estas órdenes en la lista"' : '') + (cls ? ' style="' + cls + '"' : '') + '>' + lb + '</span><b' + (cls ? ' style="' + cls + '"' : '') + '>' + v + '</b>'; };
+  const tarjeta = function(nom, col, LL, famTot){
+    const c = aodCuenta(LL), s = c.s;
+    let pie = '';
+    if(famTot){
+      const T = D.R.filter(function(x){ return x.fam === famTot && enPer(x); }), t = mpSt(T), z = mpSt(T.filter(function(x){ return !anEsOtra(x); }));
+      if(t.comp !== null && z.comp !== null){ const d = t.comp - z.comp;
+        pie = 'Total ' + famTot.toLowerCase() + ' ' + P2(t.comp) + '% · solo Quilpué + V. Alemana ' + P2(z.comp) + '% → al total le ' + (d < -0.005 ? '<b style="color:#b91c1c">restan ' : '<b style="color:#15803d">suman ') + P2(Math.abs(d)) + ' pts</b>'; }
+    }
+    return '<div class="aod-card"><h4><i style="background:' + col + '"></i>' + nom + '<b style="color:' + anColP(s.comp) + '">' + mpPc(s.comp) + '</b></h4><div class="g">'
+      + linea('Asignadas', c.asig, '', 'font-weight:800;color:#0f172a') + '<i class="sep"></i>'
+      + linea('Completadas', c.co, 'co') + linea('Completadas por GSA (quiebre VTR)', c.gsa, 'gsa') + linea('No realizadas', c.nr, 'nr')
+      + linea('Canceladas', c.ca, 'ca') + linea('Suspendidas', c.su, 'su') + (c.cu ? linea('En curso (hoy)', c.cu, 'cu') : '')
+      + '<i class="sep"></i>' + linea('Visitadas (completadas + no realizadas)', s.vis, '') + '</div>'
+      + '<div class="pie">Completitud ' + s.co + ' de ' + s.vis + (s.g ? ' · sin GSA ' + mpPc(s.compSG) : '') + (pie ? '<br>' + pie : '') + '</div></div>';
+  };
+  h += '<div class="aod-cards">' + FAMS.map(function(F){ return tarjeta(F.f, F.c, L.filter(function(x){ return x.fam === F.f; }), F.f); }).join('')
+    + (FAMS.length > 1 ? tarjeta('Total', '#14b8a6', L, '') : '') + '</div>';
+  /* tabla de conteos (comuna / tecnico / dia) */
+  AOD_TX = [];
+  const fila = function(nom, LL, extra, buscar){
+    const c = aodCuenta(LL), s = c.s, i = AOD_TX.length; if(buscar !== undefined) AOD_TX.push(buscar);
+    const n = function(v){ return '<td' + (v ? '' : ' class="z"') + '>' + v + '</td>'; };
+    return '<tr' + (buscar !== undefined ? ' class="cl" onclick="aodBuscar(' + i + ')" title="Ver sus órdenes en la lista"' : '') + '><td class="tx">' + nom + '</td>' + (extra || '')
+      + '<td><b>' + c.asig + '</b></td>' + n(c.co) + n(c.gsa) + n(c.nr) + n(c.ca + c.su) + (c.cu ? n(c.cu) : '<td class="z">0</td>')
+      + '<td><b style="color:' + anColP(s.comp) + '">' + mpPc(s.comp) + '</b></td></tr>';
+  };
+  const cab = function(pri, extra){ return '<table class="aod-t"><thead><tr><th>' + pri + '</th>' + (extra || '') + '<th>Asignadas</th><th>Compl.</th><th>GSA</th><th>No realiz.</th><th>Canc./susp.</th><th>En curso</th><th>Completitud</th></tr></thead><tbody>'; };
+  const grupo = function(key){ const g = {}; L.forEach(function(x){ const k = key(x); (g[k] = g[k] || []).push(x); }); return g; };
+  const ord = function(g){ return Object.keys(g).sort(function(a, b){ return g[b].length - g[a].length || a.localeCompare(b); }); };
+  const gC = grupo(aodCom), gT = grupo(function(x){ return anTec(x.tec) || 'Sin técnico'; });
+  let tc = cab('Comuna'); ord(gC).forEach(function(k){ tc += fila(escR(k), gC[k], '', k); }); tc += fila('Total', L).replace('<tr>', '<tr class="tot">') + '</tbody></table>';
+  let tt = cab('Técnico', '<th>Comunas</th>');
+  ord(gT).forEach(function(k){ const cs = {}; gT[k].forEach(function(x){ const c = aodCom(x); cs[c] = (cs[c] || 0) + 1; });
+    tt += fila(escR(k), gT[k], '<td class="tx" style="font-size:11.5px;color:#475569">' + escR(Object.keys(cs).sort(function(a, b){ return cs[b] - cs[a]; }).map(function(c){ return c + ' ' + cs[c]; }).join(' · ')) + '</td>', k); });
+  tt += '</tbody></table>';
+  h += '<div class="aod-dos"><div><h3 class="aod-h">Por comuna <small>· ' + ord(gC).length + ' comunas</small></h3>' + tc + '</div>'
+    + '<div><h3 class="aod-h">Por técnico <small>· ' + ord(gT).length + ' técnicos</small></h3>' + tt + '</div></div>';
+  /* motivos de las no realizadas (incluye GSA) */
+  const mot = {};
+  L.forEach(function(x){ const e = aodEst(x); if(e !== 'nr' && e !== 'gsa') return;
+    const cod = e === 'gsa' ? 'GSA · Falla Aprovisionamiento' : (x.cod || 'Sin código');
+    const o = mot[cod] = mot[cod] || { r: e === 'gsa' ? 'vtr' : mgResp(cod), n:0, f:{} }; o.n++; o.f[x.fam] = (o.f[x.fam] || 0) + 1; });
+  const mk = Object.keys(mot).sort(function(a, b){ return mot[b].n - mot[a].n || a.localeCompare(b); });
+  const nrTot = mk.reduce(function(a, k){ return a + mot[k].n; }, 0);
+  let tm = '<table class="aod-t"><thead><tr><th>Código de cierre</th><th style="text-align:left">De quién</th>' + FAMS.map(function(F){ return '<th>' + F.f + '</th>'; }).join('') + '<th>Total</th><th>% de las no realiz.</th></tr></thead><tbody>';
+  mk.forEach(function(k){ const o = mot[k], i = AOD_TX.length; AOD_TX.push(k);
+    tm += '<tr class="cl" onclick="aodBuscar(' + i + ')" title="Ver estas órdenes en la lista"><td class="tx">' + escR(k) + '</td><td class="tx"><span class="aod-resp" style="background:' + MG_RCOL[o.r] + '">' + { cli:'Cliente', vtr:'VTR/CLARO', dom:'Dominion' }[o.r] + '</span></td>'
+      + FAMS.map(function(F){ const v = o.f[F.f] || 0; return '<td' + (v ? '' : ' class="z"') + '>' + v + '</td>'; }).join('') + '<td><b>' + o.n + '</b></td><td>' + P2(100 * o.n / nrTot) + '%</td></tr>'; });
+  tm += '</tbody></table>';
+  /* dia a dia */
+  const gD = grupo(function(x){ return x.iso; });
+  let td = cab('Día', FAMS.length > 1 ? '<th style="text-align:left">Asignadas por actividad</th>' : '');
+  Object.keys(gD).sort().reverse().forEach(function(k){
+    const dd = new Date(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8)), nom = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'][dd.getDay()] + ' ' + aodFechaTx(k).slice(0, 5);
+    const ex = FAMS.length > 1 ? '<td class="tx" style="font-size:11.5px;color:#475569">' + FAMS.map(function(F){ const v = gD[k].filter(function(x){ return x.fam === F.f; }).length; return v ? { Migraciones:'Migr.', Altas:'Altas', Reparaciones:'Repar.' }[F.f] + ' ' + v : ''; }).filter(Boolean).join(' · ') + '</td>' : '';
+    td += fila(nom, gD[k], ex, aodFechaTx(k));
+  });
+  td += '</tbody></table>';
+  h += '<div class="aod-dos"><div><h3 class="aod-h">Motivos de las no realizadas <small>· ' + nrTot + ' (incluye GSA)</small></h3>' + (mk.length ? tm : '<div style="color:#64748b;font-size:13px">Sin no realizadas.</div>') + '</div>'
+    + '<div><h3 class="aod-h">Día a día <small>· solo días con export completo</small></h3>' + td + '</div></div>';
+  /* lista orden por orden */
+  AOD_LST = L.slice().sort(function(a, b){ return b.iso.localeCompare(a.iso) || a.fam.localeCompare(b.fam) || String(a.tec).localeCompare(String(b.tec)); }).map(function(x){
+    const e = aodEst(x); let dir = ''; try { dir = anDirDe(x); } catch(_){}
+    return { iso:x.iso, f:aodFechaTx(x.iso), fam:x.fam, tec:anTec(x.tec), com:aodCom(x), fr:x.fr || '', e:e, est:AOD_EST[e][0], cod: e === 'gsa' ? 'GSA · ' + (x.cod || 'Falla Aprovisionamiento') : (x.cod || ''), ot:x.ot || '', dir:dir || '' };
+  });
+  const cEst = aodCuenta(L);
+  h += '<h3 class="aod-h" id="aodLista">Orden por orden <small>· <span id="aodN">' + AOD_LST.length + '</span> de ' + AOD_LST.length + '</small></h3>'
+    + '<div class="aod-lbar"><input id="aodQ" placeholder="Buscar técnico, comuna, código, petición, dirección o fecha (dd-mm-aaaa)…" oninput="aodFiltrar()" value="' + escR(AOD.q) + '">'
+    + '<button onclick="document.getElementById(\'aodQ\').value=\'\'; aodFiltrar()">Limpiar</button>'
+    + Object.keys(AOD_EST).filter(function(k){ return cEst[k]; }).map(function(k){ return '<button class="' + (AOD.est === k ? 'on' : '') + '" onclick="aodVerEst(\'' + k + '\')">' + AOD_EST[k][0] + ' ' + cEst[k] + '</button>'; }).join('')
+    + '<button class="cp" onclick="aodCopiar(this)" title="Copia lo que se ve en la lista (con el filtro puesto): una petición por fila, para pegar en Excel">📋 Copiar para Excel</button></div>';
+  h += '<table class="aod-t" id="aodTbl"><thead><tr><th>Fecha</th><th style="text-align:left">Actividad</th><th style="text-align:left">Técnico</th><th style="text-align:left">Comuna</th><th style="text-align:left">Franja</th><th style="text-align:left">Estado</th><th style="text-align:left">Código de cierre</th><th style="text-align:left">Petición</th><th style="text-align:left">Dirección</th></tr></thead><tbody>';
+  AOD_LST.forEach(function(r, i){
+    const b = mpNorm([r.f, r.fam, r.tec, r.com, r.fr, r.est, r.cod, r.ot, r.dir].join(' '));
+    h += '<tr data-i="' + i + '" data-e="' + r.e + '" data-b="' + escR(b) + '"><td style="text-align:left">' + r.f + '</td><td class="tx">' + r.fam + '</td><td class="tx">' + escR(r.tec) + '</td><td class="tx">' + escR(r.com) + '</td><td class="tx">' + escR(r.fr) + '</td>'
+      + '<td class="tx"><span class="aod-est ' + AOD_EST[r.e][1] + '">' + r.est + '</span></td><td class="tx">' + escR(r.cod) + '</td><td class="tx">' + escR(r.ot) + '</td><td class="tx" style="font-size:11.5px;color:#475569">' + escR(r.dir || '–') + '</td></tr>';
+  });
+  h += '</tbody></table></div>';
+  m.innerHTML = h; m.scrollTop = y;
+  if(AOD.q || AOD.est) aodFiltrar();
+}
+(function(){
+  if(typeof anDetPintar === 'function'){
+    const _dp = anDetPintar;
+    anDetPintar = function(){
+      const m = document.getElementById('anDet');
+      if(m && AN_DET && AN_DET.aod && m.classList.contains('abierto')){ try { return aodPintar(m); } catch(e){ console.warn('otras comunas detalle:', e); } return; }
+      return _dp.apply(this, arguments);
+    };
+  }
+  if(typeof anOtrasCardHtml === 'function'){
+    const _oc = anOtrasCardHtml;
+    anOtrasCardHtml = function(){
+      let h = _oc.apply(this, arguments);
+      const b = '<button class="an-plg aod-b" onclick="aodAbrir()" title="Ver el detalle de lo hecho en otras comunas: asignadas, completadas, no realizadas, por comuna, técnico, motivo y día">📋 Detalle</button>';
+      const i = h.indexOf('</h3>');
+      if(i >= 0) h = h.slice(0, i) + b + h.slice(i);
+      return h;
+    };
+  }
+})();
+</script>
+
 </body>
 </html>
