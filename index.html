@@ -25452,6 +25452,17 @@ function mdAmHtml(){
 #anDet .aod .e-co { background:#dcfce7; color:#166534; } #anDet .aod .e-gsa { background:#ede9fe; color:#6d28d9; }
 #anDet .aod .e-nr { background:#fee2e2; color:#b91c1c; } #anDet .aod .e-ca { background:#f1f5f9; color:#475569; }
 #anDet .aod .e-su { background:#fef3c7; color:#92400e; } #anDet .aod .e-cu { background:#e0f2fe; color:#075985; }
+/* (04-12-2026, 08:55) titulos de columna para ordenar */
+#anDet .aod table.aod-t th { cursor:pointer; user-select:none; }
+/* (04-12-2026, 09:00) titulos de seccion desplegables */
+#anDet .aod h3.aod-h.plg { cursor:pointer; user-select:none; display:flex; align-items:center; gap:6px; padding:6px 10px; margin-left:-10px; margin-right:-10px; border-radius:8px; }
+#anDet .aod h3.aod-h.plg:hover { background:#e6f4f1; }
+#anDet .aod h3.aod-h.plg::before { content:'▾'; font-size:13px; color:#0d9488; width:12px; }
+#anDet .aod h3.aod-h.plg.cerr::before { content:'▸'; }
+#anDet .aod h3.aod-h.plg .aod-hint { margin-left:auto; font:600 11.5px 'DM Sans',system-ui,sans-serif; color:#0f766e; background:#ccfbf1; border-radius:999px; padding:2px 9px; }
+#anDet .aod table.aod-t th:hover { background:#0f766e; }
+#anDet .aod table.aod-t th.so-a::after { content:' ▲'; font-size:10px; color:#5eead4; }
+#anDet .aod table.aod-t th.so-d::after { content:' ▼'; font-size:10px; color:#5eead4; }
 </style>
 <script>
 /* ==== (04-12-2026, 08:00) OTRAS COMUNAS · BOTON "📋 Detalle" ====
@@ -25495,8 +25506,8 @@ function aodAbrir(modo){
 }
 function aodPer(t, k){ AOD.per = { t:t, k:k }; AOD.est = ''; anDetPintar(); }
 function aodFam(f){ AOD.fam = f; AOD.est = ''; anDetPintar(); }
-function aodVerEst(e){ AOD.est = AOD.est === e ? '' : e; anDetPintar(); const l = document.getElementById('aodLista'); if(l) l.scrollIntoView({ behavior:'smooth', block:'start' }); }
-function aodBuscar(i){ const inp = document.getElementById('aodQ'); if(!inp) return; inp.value = AOD_TX[i] || ''; aodFiltrar(); const l = document.getElementById('aodLista'); if(l) l.scrollIntoView({ behavior:'smooth', block:'start' }); }
+function aodVerEst(e){ AOD.est = AOD.est === e ? '' : e; AOD_AB['Orden por orden'] = true; anDetPintar(); const l = document.getElementById('aodLista'); if(l) l.scrollIntoView({ behavior:'smooth', block:'start' }); }
+function aodBuscar(i){ const inp = document.getElementById('aodQ'); if(!inp) return; inp.value = AOD_TX[i] || ''; aodFiltrar(); aodAbrirLista(); const l = document.getElementById('aodLista'); if(l) l.scrollIntoView({ behavior:'smooth', block:'start' }); }
 function aodFiltrar(){
   const inp = document.getElementById('aodQ'); AOD.q = inp ? inp.value : '';
   const q = mpNorm(AOD.q); let n = 0;
@@ -25518,6 +25529,70 @@ function aodCopiar(b){
   const viejo = function(){ const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); ok(); } catch(e){} t.remove(); };
   if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, viejo); else viejo();
 }
+/* (04-12-2026, 08:55) Luis: "los listados mas largos activa el titulo para que sea seleccionable": tocar el titulo de
+   una columna ordena la tabla por esa columna (1er toque: de mayor a menor / Z-A; 2do: al reves). Numeros, % y fechas
+   se ordenan como numero; "–" va al final. La fila Total queda siempre abajo. El orden se mantiene al cambiar filtros. */
+var AOD_SORT = {};
+function aodValor(td){
+  const t = (td ? td.textContent : '').trim();
+  let m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(t); if(m) return +(m[3] + m[2] + m[1]);
+  m = /(\d{2})-(\d{2})$/.exec(t); if(m && /^[A-Za-zÁÉÍÓÚáéíóú]{3} /.test(t)) return +(m[2] + m[1]);
+  const n = t.replace('%', '').replace(/\s/g, '');
+  if(/^-?\d+(,\d+)?$/.test(n)) return parseFloat(n.replace(',', '.'));
+  if(t === '–' || t === '-' || t === '') return null;
+  return mpNorm(t);
+}
+function aodOrdenar(tb, col, dir){
+  const tbody = tb.tBodies[0]; if(!tbody) return;
+  const filas = Array.prototype.slice.call(tbody.rows), tot = filas.filter(function(r){ return r.classList.contains('tot'); });
+  const resto = filas.filter(function(r){ return !r.classList.contains('tot'); });
+  resto.sort(function(a, b){
+    const x = aodValor(a.cells[col]), y = aodValor(b.cells[col]);
+    if(x === null && y === null) return 0; if(x === null) return 1; if(y === null) return -1;
+    const c = (typeof x === 'number' && typeof y === 'number') ? x - y : String(x).localeCompare(String(y));
+    return dir === 'a' ? c : -c;
+  });
+  resto.concat(tot).forEach(function(r){ tbody.appendChild(r); });
+  Array.prototype.forEach.call(tb.tHead.rows[0].cells, function(th, i){ th.classList.remove('so-a', 'so-d'); if(i === col) th.classList.add(dir === 'a' ? 'so-a' : 'so-d'); });
+}
+function aodActivarOrden(m){
+  m.querySelectorAll('table.aod-t').forEach(function(tb, ti){
+    if(!tb.tHead) return;
+    const k = tb.id || (tb.tHead.rows[0].cells[0].textContent || ('t' + ti)).trim();
+    Array.prototype.forEach.call(tb.tHead.rows[0].cells, function(th, i){
+      th.title = 'Toca para ordenar por esta columna';
+      th.onclick = function(){
+        const o = AOD_SORT[k], dir = o && o[0] === i && o[1] === 'd' ? 'a' : 'd';
+        AOD_SORT[k] = [i, dir]; aodOrdenar(tb, i, dir);
+      };
+    });
+    if(AOD_SORT[k]) aodOrdenar(tb, AOD_SORT[k][0], AOD_SORT[k][1]);
+  });
+}
+/* (04-12-2026, 09:00) Luis: "el listado es largo entonces el titulo por tecnico activarlo para que sea desplegable, y asi
+   con todos los que contengan un listado muy largo". Cada titulo de seccion (h3.aod-h) abre y cierra lo que tiene debajo.
+   Las tablas de mas de AOD_PLG_MAX filas parten cerradas; las cortas, abiertas. Lo elegido se recuerda (AOD_AB) mientras
+   no se recargue la pagina. Tocar una cifra / comuna / tecnico / motivo abre "Orden por orden". */
+var AOD_AB = {}, AOD_PLG_MAX = 10;
+function aodSecKey(h3){ return ((h3.childNodes[0] && h3.childNodes[0].textContent) || h3.textContent || '').trim(); }
+function aodSecPartes(h3){ const L = []; let n = h3.nextElementSibling; while(n && !(n.tagName === 'H3')){ L.push(n); n = n.nextElementSibling; } return L; }
+function aodSecPoner(h3, ab){
+  h3.classList.toggle('cerr', !ab);
+  aodSecPartes(h3).forEach(function(e){ e.style.display = ab ? '' : 'none'; });
+  const hi = h3.querySelector('.aod-hint'); if(hi) hi.textContent = ab ? 'ocultar' : 'ver ' + (h3.getAttribute('data-n') || '') + ' filas';
+}
+function aodActivarPlegar(m){
+  m.querySelectorAll('h3.aod-h').forEach(function(h3){
+    const k = aodSecKey(h3), tb = aodSecPartes(h3).filter(function(e){ return e.tagName === 'TABLE'; })[0];
+    const n = tb && tb.tBodies[0] ? Array.prototype.filter.call(tb.tBodies[0].rows, function(r){ return !r.classList.contains('tot'); }).length : 0;
+    h3.classList.add('plg'); h3.setAttribute('data-n', n); h3.title = 'Toca para mostrar u ocultar';
+    if(!h3.querySelector('.aod-hint')){ const sp = document.createElement('span'); sp.className = 'aod-hint'; h3.appendChild(sp); }
+    if(!(k in AOD_AB)) AOD_AB[k] = n <= AOD_PLG_MAX;
+    aodSecPoner(h3, AOD_AB[k]);
+    h3.onclick = function(){ AOD_AB[k] = !AOD_AB[k]; aodSecPoner(h3, AOD_AB[k]); };
+  });
+}
+function aodAbrirLista(){ const h3 = document.getElementById('aodLista'); if(!h3) return; AOD_AB[aodSecKey(h3)] = true; aodSecPoner(h3, true); }
 function aodFechaTx(iso){ return iso.slice(6, 8) + '-' + iso.slice(4, 6) + '-' + iso.slice(0, 4); }
 function aodPintar(m){
   const y = m.scrollTop, D = anFilas();
@@ -25607,7 +25682,7 @@ function aodPintar(m){
   Object.keys(gD).sort().reverse().forEach(function(k){
     const dd = new Date(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8)), nom = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'][dd.getDay()] + ' ' + aodFechaTx(k).slice(0, 5);
     const ex = FAMS.length > 1 ? '<td class="tx" style="font-size:11.5px;color:#475569">' + FAMS.map(function(F){ const v = gD[k].filter(function(x){ return x.fam === F.f; }).length; return v ? { Migraciones:'Migr.', Altas:'Altas', Reparaciones:'Repar.' }[F.f] + ' ' + v : ''; }).filter(Boolean).join(' · ') + '</td>' : '';
-    td += fila(nom, gD[k], ex, aodFechaTx(k));
+    td += fila('<span style="white-space:nowrap">' + nom + '</span>', gD[k], ex, aodFechaTx(k));
   });
   td += '</tbody></table>';
   h += '<div class="aod-dos"><div><h3 class="aod-h">Motivos de las no realizadas <small>· ' + nrTot + ' (incluye GSA)</small></h3>' + (mk.length ? tm : '<div style="color:#64748b;font-size:13px">Sin no realizadas.</div>') + '</div>'
@@ -25630,7 +25705,10 @@ function aodPintar(m){
       + '<td class="tx"><span class="aod-est ' + AOD_EST[r.e][1] + '">' + r.est + '</span></td><td class="tx">' + escR(r.cod) + '</td><td class="tx">' + escR(r.ot) + '</td><td class="tx" style="font-size:11.5px;color:#475569">' + escR(r.dir || '–') + '</td></tr>';
   });
   h += '</tbody></table></div>';
-  m.innerHTML = h; m.scrollTop = y;
+  m.innerHTML = h;
+  try { aodActivarOrden(m); } catch(e){ console.warn('ordenar:', e); }
+  try { aodActivarPlegar(m); } catch(e){ console.warn('desplegar:', e); }
+  m.scrollTop = y;
   if(AOD.q || AOD.est) aodFiltrar();
 }
 (function(){
