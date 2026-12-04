@@ -5210,7 +5210,7 @@ function textoWspNuevas(){
      renglon de resumen por tipo y por franja antes del detalle, para que se
      entienda sin leer cada ficha. */
   const l = ['📋 *Órdenes que entraron durante el día*' + filtro,
-             'Quilpué y Villa Alemana · ' + String(fecha).replace(/-\d{4}$/, '') + ' · ' + hora];
+             zonaTx() + ' · ' + String(fecha).replace(/-\d{4}$/, '') + ' · ' + hora];
   if(!lista.length){
     l.push('', 'Hasta ahora no han entrado órdenes nuevas.');
     return l.join('\n');
@@ -5450,7 +5450,7 @@ function tjFechaHora(){
   const hora = String(ahora.getHours()).padStart(2,'0') + ':' + String(ahora.getMinutes()).padStart(2,'0');
   const fecha = (ALERTAS && ALERTAS.fecha) ? String(ALERTAS.fecha).replace(/-\d{4}$/, '')
               : ahora.toLocaleDateString('es-CL');
-  return 'Quilpué y Villa Alemana · ' + fecha + ' · ' + hora;
+  return zonaTx() + ' · ' + fecha + ' · ' + hora;
 }
 
 function tarjetaNuevas(){
@@ -5672,22 +5672,32 @@ function ijGrupo(x){
   if(m && (esAlta || T.indexOf('MIGRAC') === 0)) return m[1] + ' Play';
   return 'Otras';
 }
+/* (04-12-2026) Luis: con la consola en el Area Operacion Centro entran tecnicos en otras comunas: el Inicio de jornada
+   y el Resumen las juntan en un cuadro "Otras comunas" (antes salia un cuadro por cada comuna). Y el titulo dice
+   "Quilpue, Villa Alemana y otras comunas" solo cuando hay ordenes fuera (zonaTx). */
 function ijComuna(x){
   const c = String(x.p.d || '').split(',').pop().trim().toUpperCase();
-  return c === 'QUILPUE' ? 'Quilpué' : c === 'VILLA ALEMANA' ? 'Villa Alemana'
-    : c.toLowerCase().replace(/(^|\s)\S/g, function(t){ return t.toUpperCase(); }) || 'Sin comuna';
+  return c === 'QUILPUE' ? 'Quilpué' : c === 'VILLA ALEMANA' ? 'Villa Alemana' : c ? 'Otras comunas' : 'Sin comuna';
+}
+function zonaTx(){
+  try { const db = (typeof DB === 'object' && DB) ? DB : {};
+    for(const t in db) for(const p of (db[t] || [])){ const c = String(p.d || '').split(',').pop().trim().toUpperCase();
+      if(c && c !== 'QUILPUE' && c !== 'VILLA ALEMANA') return 'Quilpué, Villa Alemana y otras comunas'; }
+  } catch(e){}
+  return 'Quilpué y Villa Alemana';
 }
 function ijDatos(){
   const l = actividadesInicio(), foto = inicioHoy();
   const cnt = function(a, fn){ const o = {}; a.forEach(function(x){ const k = fn(x); o[k] = (o[k] || 0) + 1; }); return o; };
   const fr = Object.keys(cnt(l, function(x){ return x.p.f; })).sort();
-  const com = Object.keys(cnt(l, ijComuna)).sort(function(a, b){ return a === 'Quilpué' ? -1 : b === 'Quilpué' ? 1 : a.localeCompare(b); });
+  const IJ_RK = { 'Quilpué':0, 'Villa Alemana':1, 'Otras comunas':2, 'Sin comuna':3 };
+  const com = Object.keys(cnt(l, ijComuna)).sort(function(a, b){ return (IJ_RK[a] === undefined ? 9 : IJ_RK[a]) - (IJ_RK[b] === undefined ? 9 : IJ_RK[b]) || a.localeCompare(b); });
   return { l: l, n: l.length, fr: fr, com: com, cnt: cnt, hora: foto ? foto.hora : '',
            pc: function(v, t){ return P2(100 * v / (t || 1)) + '%'; } };
 }
 const IJ_ORD = ['1 Play', '2 Play', '3 Play', 'Reparación', 'Otras'];
 const IJ_COL = { '1 Play':'#9FE1CB', '2 Play':'#1D9E75', '3 Play':'#085041', 'Reparación':'#BA7517', 'Otras':'#B4B2A9' };
-const IJ_COM = { 'Quilpué':['#E6F0FA','#185FA5'], 'Villa Alemana':['#F1EAFE','#6D28D9'] };
+const IJ_COM = { 'Quilpué':['#E6F0FA','#185FA5'], 'Villa Alemana':['#F1EAFE','#6D28D9'], 'Otras comunas':['#FEF3C7','#B45309'] };
 /* (01-12-2026) tipo y Play de cada actividad para la tabla del Inicio de jornada */
 const IJ_TIPOS = ['Altas', 'Migraciones', 'Altas traslado', 'Reparación', 'Otras'];
 const IJ_TCOL = { 'Altas':'#16A34A', 'Migraciones':'#2563EB', 'Altas traslado':'#86EFAC', 'Reparación':'#BA7517', 'Otras':'#B4B2A9' };
@@ -5749,7 +5759,7 @@ function tarjetaInicio(){
     if(M.trasSinPlay) b.push({ tipo:'nota', txt:'Altas traslado: el Excel no trae el Play (' + M.trasSinPlay + ' sin Play).' });
   }
   return tjDibujar({ color:'#0F766E', titulo:'Inicio de jornada',
-                     sub:'Quilpué y Villa Alemana · ' + ijFecha() + (D.hora ? ' · Excel de las ' + D.hora : ''),
+                     sub:zonaTx() + ' · ' + ijFecha() + (D.hora ? ' · Excel de las ' + D.hora : ''),
                      bloques: b, total: null, grande: true });
 }
 function textoWspInicio(){
@@ -5959,7 +5969,7 @@ function textoWspCaidas(){
   const hora = String(ahora.getHours()).padStart(2,'0') + ':' + String(ahora.getMinutes()).padStart(2,'0');
   const fecha = (ALERTAS && ALERTAS.fecha) ? ALERTAS.fecha : ahora.toLocaleDateString('es-CL');
   const l = ['🚨 *Órdenes que le sacaron al técnico*',
-             'Quilpué y Villa Alemana · ' + String(fecha).replace(/-\d{4}$/, '') + ' · ' + hora];
+             zonaTx() + ' · ' + String(fecha).replace(/-\d{4}$/, '') + ' · ' + hora];
   if(!lista.length){
     l.push('', 'Hasta ahora ninguna orden se ha caído de la bandeja.');
     return l.join('\n');
