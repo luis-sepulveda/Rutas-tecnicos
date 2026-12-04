@@ -25409,6 +25409,8 @@ function mdAmHtml(){
 <style>/* ==== (04-12-2026, 08:00) OTRAS COMUNAS · BOTON "📋 Detalle" (ventana con asignadas, completadas, no realizadas, etc.) ==== */
 #anPage .an-otras .an-plg.aod-b { margin-right:8px; background:#0d9488 !important; color:#fff !important; border-color:#0d9488 !important; }
 #anPage .an-otras .an-plg.aod-b:hover { background:#0f766e !important; }
+#anPage .an-card > h3 .an-plg.aod-bs { margin-left:auto; margin-right:0; float:none; background:#0d9488 !important; color:#fff !important; border-color:#0d9488 !important; }
+#anPage .an-card > h3 .an-plg.aod-bs:hover { background:#0f766e !important; }
 #anDet .aod .aod-fila { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:8px 0; }
 #anDet .aod .aod-fila > span.lb { font:700 12px 'DM Sans',system-ui,sans-serif; color:#475569; min-width:70px; }
 #anDet .aod .aod-fila button { border:1px solid #d1d5db; background:#fff; color:#1f2937; border-radius:8px; padding:5px 11px; font:700 12.5px 'DM Sans',system-ui,sans-serif; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
@@ -25465,7 +25467,7 @@ function mdAmHtml(){
    - Asignadas = todas las ordenes del periodo (dias pasados: completadas + no realizadas + canceladas + suspendidas;
      hoy, ademas, las que van en curso). Completitud = como VTR/CLARO (mpSt, GSA = quiebre).
    - Para quitarlo: borrar este bloque <style> + <script>. */
-var AOD = { per:null, fam:'Todas', est:'', q:'' }, AOD_TX = [], AOD_LST = [];
+var AOD = { per:null, fam:'Todas', est:'', q:'', modo:'otras' }, AOD_TX = [], AOD_LST = [];
 var AOD_FAMS = [{ f:'Migraciones', c:'#64748b' }, { f:'Altas', c:'#3b82f6' }, { f:'Reparaciones', c:'#fb923c' }];
 var AOD_EST = { co:['Completada','e-co'], gsa:['GSA','e-gsa'], nr:['No realizada','e-nr'], ca:['Cancelada','e-ca'], su:['Suspendida','e-su'], cu:['En curso','e-cu'] };
 function aodEst(x){
@@ -25482,8 +25484,9 @@ function aodCuenta(L){
   c.s = mpSt(L); return c;
 }
 function aodCom(x){ let c = ''; try { c = anComReal(x); } catch(_){} return anComNom(c); }
-function aodAbrir(){
+function aodAbrir(modo){
   AN_DET = { aod:true };
+  AOD.modo = modo === 'todo' ? 'todo' : 'otras';
   if(!AOD.per){ let D = null; try { D = anFilas(); } catch(_){} AOD.per = { t:'mes', k: D ? D.mesHoy : '' }; }
   AOD.est = ''; AOD.q = '';
   let m = document.getElementById('anDet');
@@ -25518,12 +25521,13 @@ function aodCopiar(b){
 function aodFechaTx(iso){ return iso.slice(6, 8) + '-' + iso.slice(4, 6) + '-' + iso.slice(0, 4); }
 function aodPintar(m){
   const y = m.scrollTop, D = anFilas();
-  let h = '<div class="an-md an-md-ancho mdc aod"><div class="an-mdtop"><h2>📍 Otras comunas · detalle <small>· migraciones, altas y reparaciones hechas fuera de Quilpué y Villa Alemana'
-    + (AN_SUP !== 'Todo' ? ' · ' + derTitulo(AN_SUP) : '') + '</small></h2>'
+  const TODO = AOD.modo === 'todo';
+  let h = '<div class="an-md an-md-ancho mdc aod"><div class="an-mdtop"><h2>' + (TODO ? '🚦 Semáforo · detalle <small>· migraciones, altas y reparaciones de todas las comunas' : '📍 Otras comunas · detalle <small>· migraciones, altas y reparaciones hechas fuera de Quilpué y Villa Alemana')
+    + (TODO && AN_COM !== 'Todo' ? ' · solo ' + (AN_COM === 'QUILPUE' ? 'Quilpué' : 'Villa Alemana') : '') + (AN_SUP !== 'Todo' ? ' · ' + derTitulo(AN_SUP) : '') + '</small></h2>'
     + '<div style="display:flex;gap:8px;align-items:center"><span class="an-updbox">' + anUpdHtml() + '</span><button class="an-x" onclick="anDetCerrar()">✕ Cerrar</button></div></div>';
   if(D.cargando){ m.innerHTML = h + '<div class="an-vac">Cargando el histórico…</div></div>'; setTimeout(function(){ if(AN_DET && AN_DET.aod) anDetPintar(); }, 1500); return; }
-  if(AN_COM !== 'Todo'){ m.innerHTML = h + '<div class="aod-nota">Con el filtro de comuna en ' + (AN_COM === 'QUILPUE' ? 'Quilpué' : 'Villa Alemana') + ' no entran las de otras comunas. Elige "Todas" en la pantalla principal para verlas.</div></div>'; return; }
-  const OT = D.R.filter(function(x){ return AOD_FAMS.some(function(F){ return F.f === x.fam; }) && anEsOtra(x); });
+  if(!TODO && AN_COM !== 'Todo'){ m.innerHTML = h + '<div class="aod-nota">Con el filtro de comuna en ' + (AN_COM === 'QUILPUE' ? 'Quilpué' : 'Villa Alemana') + ' no entran las de otras comunas. Elige "Todas" en la pantalla principal para verlas.</div></div>'; return; }
+  const OT = D.R.filter(function(x){ return AOD_FAMS.some(function(F){ return F.f === x.fam; }) && (TODO || anEsOtra(x)); });
   /* periodos: meses con datos (hasta 4) y las ultimas 8 semanas */
   const ms = {}; ms[D.mesHoy] = 1; OT.forEach(function(x){ ms[x.mes] = 1; });
   const meses = Object.keys(ms).sort().reverse().slice(0, 4);
@@ -25539,16 +25543,19 @@ function aodPintar(m){
       return '<button class="' + (on ? 'on' : '') + '" onclick="aodPer(\'sem\', \'' + k + '\')">S' + derNumSemana(k) + (k === D.semHoy ? ' · en curso' : '') + ' <small>' + nPer('sem', k) + '</small></button>'; }).join('') + '</div>'
     + '<div class="aod-fila"><span class="lb">Actividad</span>' + [{ f:'Todas', c:'#14b8a6' }].concat(AOD_FAMS).map(function(F){
       return '<button class="' + (AOD.fam === F.f ? 'on' : '') + '" onclick="aodFam(\'' + F.f + '\')"><i style="background:' + F.c + '"></i>' + F.f + '</button>'; }).join('') + '</div>'
-    + '<div class="aod-nota">Mostrando <b>' + perTx + '</b>. Solo cuentan los días con export completo (cuenta del jefe): los demás días no traen lo hecho en otras comunas. Completitud como VTR/CLARO (la GSA cuenta como quiebre). Toca una cifra, una comuna, un técnico o un motivo para ver esas órdenes en la lista de abajo.</div>';
+    + '<div class="aod-nota">Mostrando <b>' + perTx + '</b>. ' + (TODO ? 'Son las mismas órdenes del semáforo: Quilpué y Villa Alemana todos los días, y lo hecho en otras comunas solo los días con export completo (cuenta del jefe).' : 'Solo cuentan los días con export completo (cuenta del jefe): los demás días no traen lo hecho en otras comunas.') + ' Completitud como VTR/CLARO (la GSA cuenta como quiebre). Toca una cifra, una comuna, un técnico o un motivo para ver esas órdenes en la lista de abajo.</div>';
   const FAMS = AOD.fam === 'Todas' ? AOD_FAMS : AOD_FAMS.filter(function(F){ return F.f === AOD.fam; });
   const L = P.filter(function(x){ return FAMS.some(function(F){ return F.f === x.fam; }); });
-  if(!L.length){ m.innerHTML = h + '<div class="an-vac" style="padding:30px;text-align:center;color:#64748b">Sin ' + (AOD.fam === 'Todas' ? 'actividades' : AOD.fam.toLowerCase()) + ' en otras comunas en ' + perTx + '.</div></div>'; m.scrollTop = y; return; }
+  if(!L.length){ m.innerHTML = h + '<div class="an-vac" style="padding:30px;text-align:center;color:#64748b">Sin ' + (AOD.fam === 'Todas' ? 'actividades' : AOD.fam.toLowerCase()) + (TODO ? '' : ' en otras comunas') + ' en ' + perTx + '.</div></div>'; m.scrollTop = y; return; }
   /* tarjetas por actividad (+ total si son varias) */
   const linea = function(lb, v, e, cls){ return '<span' + (e ? ' onclick="aodVerEst(\'' + e + '\')" title="Ver estas órdenes en la lista"' : '') + (cls ? ' style="' + cls + '"' : '') + '>' + lb + '</span><b' + (cls ? ' style="' + cls + '"' : '') + '>' + v + '</b>'; };
   const tarjeta = function(nom, col, LL, famTot){
     const c = aodCuenta(LL), s = c.s;
     let pie = '';
-    if(famTot){
+    if(TODO){
+      const o = aodCuenta(LL.filter(anEsOtra));
+      if(o.asig) pie = 'De ellas en otras comunas: ' + o.asig + ' asignadas · completitud <b style="color:' + anColP(o.s.comp) + '">' + mpPc(o.s.comp) + '</b>';
+    } else if(famTot){
       const T = D.R.filter(function(x){ return x.fam === famTot && enPer(x); }), t = mpSt(T), z = mpSt(T.filter(function(x){ return !anEsOtra(x); }));
       if(t.comp !== null && z.comp !== null){ const d = t.comp - z.comp;
         pie = 'Total ' + famTot.toLowerCase() + ' ' + P2(t.comp) + '% · solo Quilpué + V. Alemana ' + P2(z.comp) + '% → al total le ' + (d < -0.005 ? '<b style="color:#b91c1c">restan ' : '<b style="color:#15803d">suman ') + P2(Math.abs(d)) + ' pts</b>'; }
@@ -25604,7 +25611,7 @@ function aodPintar(m){
   });
   td += '</tbody></table>';
   h += '<div class="aod-dos"><div><h3 class="aod-h">Motivos de las no realizadas <small>· ' + nrTot + ' (incluye GSA)</small></h3>' + (mk.length ? tm : '<div style="color:#64748b;font-size:13px">Sin no realizadas.</div>') + '</div>'
-    + '<div><h3 class="aod-h">Día a día <small>· solo días con export completo</small></h3>' + td + '</div></div>';
+    + '<div><h3 class="aod-h">Día a día <small>· ' + (TODO ? 'otras comunas solo los días con export completo' : 'solo días con export completo') + '</small></h3>' + td + '</div></div>';
   /* lista orden por orden */
   AOD_LST = L.slice().sort(function(a, b){ return b.iso.localeCompare(a.iso) || a.fam.localeCompare(b.fam) || String(a.tec).localeCompare(String(b.tec)); }).map(function(x){
     const e = aodEst(x); let dir = ''; try { dir = anDirDe(x); } catch(_){}
@@ -25639,10 +25646,29 @@ function aodPintar(m){
     const _oc = anOtrasCardHtml;
     anOtrasCardHtml = function(){
       let h = _oc.apply(this, arguments);
-      const b = '<button class="an-plg aod-b" onclick="aodAbrir()" title="Ver el detalle de lo hecho en otras comunas: asignadas, completadas, no realizadas, por comuna, técnico, motivo y día">📋 Detalle</button>';
+      const b = '<button class="an-plg aod-b" onclick="aodAbrir(\'otras\')" title="Ver el detalle de lo hecho en otras comunas: asignadas, completadas, no realizadas, por comuna, técnico, motivo y día">📋 Detalle</button>';
       const i = h.indexOf('</h3>');
       if(i >= 0) h = h.slice(0, i) + b + h.slice(i);
       return h;
+    };
+  }
+  /* (04-12-2026, 08:45) Luis: "creame el mismo detalle en la ventana semaforo porfa": boton "📋 Detalle" en el titulo
+     del "Semáforo de las últimas 8 semanas"; abre la misma ventana con TODAS las comunas (AOD.modo = 'todo'). */
+  if(typeof anPintar === 'function'){
+    const _ap = anPintar;
+    anPintar = function(){
+      const r = _ap.apply(this, arguments);
+      try {
+        const box = document.getElementById('anPage');
+        if(box) box.querySelectorAll('.an-card > h3').forEach(function(h3){
+          if(h3.querySelector('.aod-bs') || (h3.textContent || '').indexOf('Semáforo de las últimas') !== 0) return;
+          const b = document.createElement('button'); b.className = 'an-plg aod-b aod-bs'; b.textContent = '📋 Detalle';
+          b.title = 'Ver el detalle de migraciones, altas y reparaciones de todas las comunas: asignadas, completadas, no realizadas, por comuna, técnico, motivo y día';
+          b.onclick = function(e){ e.stopPropagation(); aodAbrir('todo'); };
+          h3.appendChild(b);
+        });
+      } catch(e){ console.warn('semaforo detalle:', e); }
+      return r;
     };
   }
 })();
