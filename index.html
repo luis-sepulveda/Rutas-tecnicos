@@ -5677,7 +5677,34 @@ function ijGrupo(x){
    "Quilpue, Villa Alemana y otras comunas" solo cuando hay ordenes fuera (zonaTx). */
 function ijComuna(x){
   const c = String(x.p.d || '').split(',').pop().trim().toUpperCase();
-  return c === 'QUILPUE' ? 'Quilpué' : c === 'VILLA ALEMANA' ? 'Villa Alemana' : c ? 'Otras comunas' : 'Sin comuna';
+  return c === 'QUILPUE' ? 'Quilpué' : c === 'VILLA ALEMANA' ? 'Villa Alemana' : c ? ijNomCom(c) : 'Sin comuna';
+}
+/* (04-12-2026, 14:15) Luis: "necesito que se vean las comunas y su carga igual que Villa y Quilpue, y si un dia no tenemos
+   carga de otras comunas no aparezca". Cada comuna con su nombre y su cuadro (antes iban juntas en "Otras comunas").
+   En el Inicio de jornada y el Resumen: fila 1 = Total, Quilpue, Villa Alemana; fila 2 (solo si hay) = las otras comunas.
+   En el Resumen, una comuna que no venia en el Excel de la manana se agrega con lo que trae el monitor ("en vivo"). */
+const IJ_NOM = { 'VALPARAISO':'Valparaíso', 'VINA DEL MAR':'Viña del Mar', 'CONCON':'Concón', 'OLMUE':'Olmué', 'QUILLOTA':'Quillota',
+                 'LIMACHE':'Limache', 'CASABLANCA':'Casablanca', 'SAN ANTONIO':'San Antonio', 'LA CALERA':'La Calera' };
+const IJ_OTRAS_COL = [['#FEF3C7','#B45309'], ['#FFEDD5','#C2410C'], ['#ECFCCB','#4D7C0F'], ['#E0F2FE','#0369A1'], ['#FCE7F3','#BE185D']];
+function ijNomCom(c){ return IJ_NOM[c] || c.toLowerCase().replace(/(^|\s)\S/g, function(t){ return t.toUpperCase(); }); }
+function ijColCom(c, i){ return IJ_COM[c] || IJ_OTRAS_COL[i % IJ_OTRAS_COL.length]; }
+function ijCuadrosCom(D, pcom, subTotal, envivo){
+  const princ = D.com.filter(function(c){ return c === 'Quilpué' || c === 'Villa Alemana'; });
+  const otras = D.com.filter(function(c){ return princ.indexOf(c) < 0 && c !== 'Sin comuna'; });
+  const fila1 = [{ n: D.n, txt:'Total', sub: subTotal, bg:'#E1F5EE', fg:'#085041' }].concat(princ.map(function(c){ const k = IJ_COM[c];
+    return { n: pcom[c] || 0, txt: c, sub: D.pc(pcom[c] || 0, D.n) + ' del día', bg: k[0], fg: k[1] }; }));
+  const f2 = otras.map(function(c){ return { c: c, n: pcom[c] || 0, sub: D.pc(pcom[c] || 0, D.n) + ' del día' }; });
+  if(envivo){   /* comunas que trae el monitor y no venian en el Excel de la manana */
+    const vivo = {};
+    try { for(const t in DB) for(const p of (DB[t] || [])){ const k = String(p.d || '').split(',').pop().trim().toUpperCase();
+      if(!k || k === 'QUILPUE' || k === 'VILLA ALEMANA') continue; const nm = ijNomCom(k); vivo[nm] = (vivo[nm] || 0) + 1; } } catch(e){}
+    Object.keys(vivo).sort(function(a, b){ return vivo[b] - vivo[a]; }).forEach(function(c){
+      if(otras.indexOf(c) < 0) f2.push({ c: c, n: vivo[c], sub: 'en vivo · monitor' }); });
+  }
+  const out = [{ tipo:'cuadros2', items: fila1 }];
+  if(f2.length) out.push({ tipo:'cuadros2', items: f2.map(function(x, i){ const k = ijColCom(x.c, i);
+    return { n: x.n, txt: x.c, sub: x.sub, bg: k[0], fg: k[1] }; }) });
+  return out;
 }
 function zonaTx(){
   try { const db = (typeof DB === 'object' && DB) ? DB : {};
@@ -5690,14 +5717,14 @@ function ijDatos(){
   const l = actividadesInicio(), foto = inicioHoy();
   const cnt = function(a, fn){ const o = {}; a.forEach(function(x){ const k = fn(x); o[k] = (o[k] || 0) + 1; }); return o; };
   const fr = Object.keys(cnt(l, function(x){ return x.p.f; })).sort();
-  const IJ_RK = { 'Quilpué':0, 'Villa Alemana':1, 'Otras comunas':2, 'Sin comuna':3 };
-  const com = Object.keys(cnt(l, ijComuna)).sort(function(a, b){ return (IJ_RK[a] === undefined ? 9 : IJ_RK[a]) - (IJ_RK[b] === undefined ? 9 : IJ_RK[b]) || a.localeCompare(b); });
+  const IJ_RK = { 'Quilpué':0, 'Villa Alemana':1, 'Sin comuna':9 }, cc0 = cnt(l, ijComuna);
+  const com = Object.keys(cc0).sort(function(a, b){ return (IJ_RK[a] === undefined ? 2 : IJ_RK[a]) - (IJ_RK[b] === undefined ? 2 : IJ_RK[b]) || cc0[b] - cc0[a] || a.localeCompare(b); });
   return { l: l, n: l.length, fr: fr, com: com, cnt: cnt, hora: foto ? foto.hora : '',
            pc: function(v, t){ return P2(100 * v / (t || 1)) + '%'; } };
 }
 const IJ_ORD = ['1 Play', '2 Play', '3 Play', 'Reparación', 'Otras'];
 const IJ_COL = { '1 Play':'#9FE1CB', '2 Play':'#1D9E75', '3 Play':'#085041', 'Reparación':'#BA7517', 'Otras':'#B4B2A9' };
-const IJ_COM = { 'Quilpué':['#E6F0FA','#185FA5'], 'Villa Alemana':['#F1EAFE','#6D28D9'], 'Otras comunas':['#FEF3C7','#B45309'] };
+const IJ_COM = { 'Quilpué':['#E6F0FA','#185FA5'], 'Villa Alemana':['#F1EAFE','#6D28D9'] };
 /* (01-12-2026) tipo y Play de cada actividad para la tabla del Inicio de jornada */
 const IJ_TIPOS = ['Altas', 'Migraciones', 'Altas traslado', 'Reparación', 'Otras'];
 const IJ_TCOL = { 'Altas':'#16A34A', 'Migraciones':'#2563EB', 'Altas traslado':'#86EFAC', 'Reparación':'#BA7517', 'Otras':'#B4B2A9' };
@@ -5742,14 +5769,12 @@ function tarjetaInicio(){
   } else {
     const pcom = D.cnt(D.l, ijComuna);
     b.push({ tipo:'sec', txt:'Actividades del día', color:'#0F766E' });
-    b.push({ tipo:'cuadros2', items: [{ n: D.n, txt:'Total', sub:'100,00%', bg:'#E1F5EE', fg:'#085041' }]
-      .concat(D.com.map(function(c){ const k = IJ_COM[c] || ['#F1EFE8','#444441'];
-        return { n: pcom[c] || 0, txt: c, sub: D.pc(pcom[c] || 0, D.n) + ' del día', bg: k[0], fg: k[1] }; })) });
+    ijCuadrosCom(D, pcom, '100,00%', false).forEach(function(x){ b.push(x); });
     b.push({ tipo:'sec', txt:'Por franja horaria', color:'#0F766E', nota:'(horario de atención al cliente)' });
     b.push({ tipo:'franjas', items: D.fr.map(function(f){
       const lf = D.l.filter(function(x){ return x.p.f === f; }), cc = D.cnt(lf, ijComuna);
       return { n: lf.length, txt: f + ' hrs', pct: D.pc(lf.length, D.n),
-               com: D.com.map(function(c){ return { nom: c, n: cc[c] || 0, col: (IJ_COM[c] || ['', '#888780'])[1] }; }) }; }) });
+               com: D.com.map(function(c, i){ return { nom: c, n: cc[c] || 0, col: (IJ_COM[c] || IJ_OTRAS_COL[Math.max(0, i - 2) % IJ_OTRAS_COL.length])[1] }; }) }; }) });
     /* (01-12-2026) Luis: "que muestre de alguna manera compacta la cantidad de actividades por play,
        pero altas, altas traslado y migraciones por separado". Antes: una linea por 1/2/3 Play
        (altas + migraciones juntas), y las altas traslado iban a "Otras". */
@@ -5818,9 +5843,7 @@ function tarjetaResumen(){
   if(D.n){
     const pcom = D.cnt(D.l, ijComuna);
     b.push({ tipo:'sec', txt:'Inicio de jornada', color:'#0F766E', nota: D.hora ? '(Excel de las ' + D.hora + ')' : '' });
-    b.push({ tipo:'cuadros2', items: [{ n: D.n, txt:'Total', sub:'actividades', bg:'#E1F5EE', fg:'#085041' }]
-      .concat(D.com.map(function(c){ const k = IJ_COM[c] || ['#F1EFE8','#444441'];
-        return { n: pcom[c] || 0, txt: c, sub: D.pc(pcom[c] || 0, D.n) + ' del día', bg: k[0], fg: k[1] }; })) });
+    ijCuadrosCom(D, pcom, 'actividades', true).forEach(function(x){ b.push(x); });
   }
   // avance
   const comp = actividadesDeEstado('Completado').length;
@@ -5870,6 +5893,8 @@ function textoWspResumen(){
   const D = ijDatos(), l = ['📊 *Resumen de la jornada*', tjFechaHora(), ''];
   if(D.n){ const pc = D.cnt(D.l, ijComuna);
     l.push('*Inicio:* ' + D.n + ' actividades · ' + D.com.map(function(c){ return c + ' ' + (pc[c] || 0); }).join(' · ')); }
+  try { const C = ijCuadrosCom(D, D.cnt(D.l, ijComuna), '', true); const viv = (C[1] ? C[1].items : []).filter(function(x){ return /en vivo/.test(x.sub); });
+    if(viv.length) l.push('*Otras comunas (en vivo):* ' + viv.map(function(x){ return x.txt + ' ' + x.n; }).join(' · ')); } catch(e){}
   const comp = actividadesDeEstado('Completado').length, nr = actividadesDeEstado('No Realizada').length, vis = comp + nr;
   l.push('*Avance:* ' + comp + ' completadas · ' + nr + ' no realizadas · ' + (vis ? P2(100 * comp / vis) + '%' : '–') + ' de efectividad (de ' + vis + ' visitadas)');
   const nl = nuevasDelDia(), cl = (ALERTAS && ALERTAS.activas) ? ALERTAS.activas.length : 0;
