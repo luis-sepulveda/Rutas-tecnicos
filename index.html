@@ -25839,78 +25839,110 @@ function anRcHtml(fam, D){
 function anRcSet(fam, m){ AN_RC[fam] = m; try { anPintar(); } catch(e){} }
 </script>
 <style>
-/* ===== (05-12-2026) ANALISIS · DOMINION FRENTE A LAS OTRAS EMPRESAS (solo Luis) =====
+/* ===== (05-12-2026) ANALISIS · DOMINION FRENTE A LAS OTRAS EMPRESAS (solo Luis) · v2 visual =====
    Luis: "crealo con un boton dentro del modulo en analisis de gestion al lado de
-   pantalla 3, con nombre analisis". Datos: analisis_empresas.json (lo escribe
-   generar_analisis.py desde seguimiento.bat; va cifrado a Actividades-diario).
+   pantalla 3, con nombre analisis" / "revisa como podemos mejorar visualmente la pantalla".
+   Datos: analisis_empresas.json (generar_analisis.py desde seguimiento.bat; cifrado en Actividades-diario).
    Para quitarlo: borrar este bloque (style + script). */
-#azPage { display:none; position:fixed; inset:0; z-index:9002; background:#f1f5f9; overflow:auto; font-family:'DM Sans','Segoe UI',Arial,sans-serif; color:#0f172a; }
+#azPage { display:none; position:fixed; inset:0; z-index:9002; background:#13213c; overflow:auto; font-family:'DM Sans','Segoe UI',Arial,sans-serif; color:#0f172a; }
 #azPage.abierto { display:block; }
-#azPage .az-head { position:sticky; top:0; z-index:3; background:#0f1d33; color:#fff; padding:12px 20px; display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; box-shadow:0 2px 10px rgba(0,0,0,.25); }
+#azPage .az-head { position:sticky; top:0; z-index:5; background:#0b1628; color:#fff; padding:12px 20px 10px; box-shadow:0 2px 12px rgba(0,0,0,.35); }
+#azPage .az-fila { display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; max-width:1240px; margin:0 auto; }
 #azPage .az-head h1 { margin:0; font-size:20px; font-weight:800; }
 #azPage .az-head .az-sub { color:#94a3b8; font-size:13px; }
 #azPage .az-head .pz-pant { margin-left:0; }
 #azPage .az-cerrar { margin-left:auto; background:rgba(255,255,255,.1); color:#fff; border:1px solid rgba(255,255,255,.25); border-radius:8px; padding:6px 12px; font:700 13px inherit; cursor:pointer; }
-#azPage .az-body { max-width:1200px; margin:0 auto; padding:18px 20px 50px; }
-#azPage .az-chips { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 8px; align-items:center; }
-#azPage .az-chips b { font-size:12px; color:#475569; margin-right:4px; text-transform:uppercase; letter-spacing:.04em; }
-#azPage .az-chips button { border:1px solid #cbd5e1; background:#fff; color:#0f172a; border-radius:999px; padding:6px 13px; font:600 13px inherit; cursor:pointer; }
-#azPage .az-chips button.on { background:#0f1d33; color:#fff; border-color:#0f1d33; }
-#azPage .az-chips.big button { padding:8px 18px; font-size:14px; }
-#azPage .az-per { color:#475569; font-size:13px; margin:2px 0 16px; }
-#azPage .az-cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px; margin-bottom:20px; }
-#azPage .az-card { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:14px 16px; border-top:5px solid #0f1d33; }
-#azPage .az-card .n { font-size:30px; font-weight:800; line-height:1.1; }
-#azPage .az-card .t { font-size:13px; color:#475569; font-weight:700; margin-top:2px; }
-#azPage .az-card .p { font-size:12.5px; color:#64748b; margin-top:2px; }
-#azPage .az-sec { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:14px 16px; margin:0 0 16px; }
-#azPage details.az-sec > summary { cursor:pointer; font-size:16px; font-weight:800; list-style:none; }
-#azPage details.az-sec > summary::before { content:'▸ '; color:#64748b; }
-#azPage details.az-sec[open] > summary::before { content:'▾ '; }
-#azPage .az-sec h3 { font-size:14.5px; margin:16px 0 6px; }
-#azPage .az-nota { font-size:12.5px; color:#64748b; margin:6px 0 4px; }
-#azPage .az-lee { border-left:4px solid #0f1d33; background:#fff; border-radius:0 12px 12px 0; padding:12px 16px 12px 18px; margin:0 0 16px; border-top:1px solid #e2e8f0; border-right:1px solid #e2e8f0; border-bottom:1px solid #e2e8f0; }
-#azPage .az-lee h2 { font-size:16px; margin:0 0 8px; }
-#azPage .az-lee ul { margin:0; padding-left:20px; line-height:1.55; }
-#azPage .az-lee li { margin-bottom:5px; }
-#azPage .az-dos { display:grid; grid-template-columns:repeat(auto-fit, minmax(380px, 1fr)); gap:16px; }
+#azPage .az-meses { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+#azPage .az-meses button { display:flex; flex-direction:column; align-items:flex-start; gap:1px; min-width:132px; text-align:left; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.16); color:#e2e8f0; border-radius:10px; padding:6px 12px; cursor:pointer; font-family:inherit; }
+#azPage .az-meses button b { font-size:14px; }
+#azPage .az-meses button span { font-size:12px; color:#94a3b8; display:flex; align-items:center; gap:6px; }
+#azPage .az-meses button i { width:9px; height:9px; border-radius:50%; display:inline-block; }
+#azPage .az-meses button.on { background:#fff; color:#0f172a; border-color:#fff; }
+#azPage .az-meses button.on span { color:#475569; }
+#azPage .az-nav { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+#azPage .az-nav button { background:transparent; border:0; color:#cbd5e1; font:600 12.5px inherit; padding:4px 10px; border-radius:999px; cursor:pointer; }
+#azPage .az-nav button:hover { background:rgba(255,255,255,.12); color:#fff; }
+#azPage .az-nav button i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:6px; }
+#azPage .az-body { max-width:1240px; margin:0 auto; padding:16px 20px 60px; }
+#azPage .az-per { color:#cbd5e1; font-size:13px; margin:0 0 12px; }
+#azPage .az-per b { color:#fff; }
+#azPage .az-aviso { background:#fef3c7; color:#78350f; border-radius:10px; padding:8px 12px; font-size:13px; margin:0 0 12px; font-weight:600; }
+#azPage .az-kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(205px, 1fr)); gap:12px; margin-bottom:14px; }
+#azPage .az-kpi { background:#fff; border-radius:14px; padding:12px 14px; display:flex; gap:12px; align-items:center; }
+#azPage .az-kpi svg { flex:0 0 auto; }
+#azPage .az-kpi > div { min-width:0; overflow:hidden; }
+#azPage .az-kpi .t { font-size:13.5px; font-weight:800; }
+#azPage .az-kpi .p { font-size:12px; color:#64748b; margin-top:2px; }
+#azPage .az-kpi .d { font-size:12.5px; font-weight:800; margin-top:6px; }
+#azPage .sube { color:#15803d; } #azPage .baja { color:#b91c1c; } #azPage .igual { color:#b45309; }
+#azPage .az-lee { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:10px; margin:0 0 16px; }
+#azPage .az-lee > div { background:#fff; border-radius:12px; padding:10px 14px; border-left:6px solid #94a3b8; font-size:13.5px; line-height:1.45; }
+#azPage .az-lee > div b.tt { display:block; font-size:12px; text-transform:uppercase; letter-spacing:.04em; margin-bottom:3px; }
+#azPage .az-lee .v { border-left-color:#16a34a; } #azPage .az-lee .v b.tt { color:#15803d; }
+#azPage .az-lee .r { border-left-color:#dc2626; } #azPage .az-lee .r b.tt { color:#b91c1c; }
+#azPage .az-lee .a { border-left-color:#f59e0b; } #azPage .az-lee .a b.tt { color:#b45309; }
+#azPage .az-lee .i { border-left-color:#3b82f6; } #azPage .az-lee .i b.tt { color:#1d4ed8; }
+#azPage .az-titlee { color:#fff; font-size:15px; font-weight:800; margin:18px 0 8px; display:flex; align-items:center; gap:8px; }
+#azPage details.az-sec { background:#fff; border-radius:14px; padding:0; margin:0 0 14px; overflow:hidden; scroll-margin-top:170px; }
+#azPage details.az-sec > summary { cursor:pointer; list-style:none; padding:12px 16px; font-size:16px; font-weight:800; color:#fff; display:flex; align-items:center; gap:10px; }
+#azPage details.az-sec > summary::-webkit-details-marker { display:none; }
+#azPage details.az-sec > summary::after { content:'▾'; margin-left:auto; opacity:.8; }
+#azPage details.az-sec:not([open]) > summary::after { content:'▸'; }
+#azPage details.az-sec > summary small { font-weight:500; font-size:12.5px; opacity:.85; }
+#azPage .s1 > summary { background:#1d4ed8; } #azPage .s2 > summary { background:#0f766e; } #azPage .s3 > summary { background:#b91c1c; }
+#azPage .s4 > summary { background:#7c3aed; } #azPage .s5 > summary { background:#c2410c; } #azPage .s6 > summary { background:#334155; }
+#azPage .az-in { padding:12px 16px 16px; }
+#azPage .az-in h3 { font-size:14px; margin:14px 0 6px; color:#0f172a; }
+#azPage .az-in h3:first-child { margin-top:2px; }
+#azPage .az-nota { font-size:12.3px; color:#64748b; margin:6px 0 2px; }
+#azPage .az-dos { display:grid; grid-template-columns:repeat(auto-fit, minmax(400px, 1fr)); gap:18px; }
 #azPage .az-tw { overflow-x:auto; }
-#azPage table.az-t { width:100%; border-collapse:collapse; font-size:13.5px; }
-#azPage table.az-t th { background:#f8fafc; text-align:right; padding:8px 10px; font-size:11.5px; color:#475569; text-transform:uppercase; letter-spacing:.03em; border-bottom:1px solid #e2e8f0; white-space:nowrap; }
-#azPage table.az-t td { padding:7px 10px; text-align:right; border-bottom:1px solid #f1f5f9; white-space:nowrap; }
-#azPage table.az-t th:first-child, #azPage table.az-t td:first-child { text-align:left; }
-#azPage table.az-t tr.dom td { font-weight:800; background:#f8fafc; }
-#azPage .ok { color:#15803d; font-weight:800; } #azPage .med { color:#b45309; font-weight:800; } #azPage .mal { color:#b91c1c; font-weight:800; }
+#azPage table.az-t { width:100%; border-collapse:separate; border-spacing:3px; font-size:13.5px; }
+#azPage table.az-t th { text-align:center; padding:6px 8px; font-size:11.5px; color:#475569; text-transform:uppercase; letter-spacing:.03em; white-space:nowrap; }
+#azPage table.az-t th:first-child { text-align:left; }
+#azPage table.az-t td { padding:6px 8px; text-align:center; white-space:nowrap; border-radius:6px; background:#f8fafc; }
+#azPage table.az-t td:first-child { text-align:left; background:transparent; font-weight:700; }
+#azPage table.az-t td small { display:block; font-size:10.5px; color:#64748b; font-weight:500; }
+#azPage table.az-t tr.dom td:first-child { color:#1d4ed8; }
+#azPage table.az-t tr.dom td { box-shadow:inset 0 0 0 2px #1d4ed8; }
+#azPage table.az-t tr.dom td:first-child { box-shadow:none; }
+#azPage td.h-ok { background:#dcfce7 !important; color:#14532d; font-weight:800; }
+#azPage td.h-med { background:#fef3c7 !important; color:#78350f; font-weight:800; }
+#azPage td.h-mal { background:#fee2e2 !important; color:#7f1d1d; font-weight:800; }
 #azPage .az-g { position:relative; width:100%; }
 #azPage .az-g svg text { font:11.5px 'DM Sans','Segoe UI',Arial,sans-serif; fill:#475569; }
 #azPage .az-tip { position:absolute; pointer-events:none; background:#0f1d33; color:#fff; font-size:12px; padding:5px 8px; border-radius:6px; white-space:nowrap; z-index:4; display:none; }
 #azPage .az-ley { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12px; color:#475569; margin-top:6px; }
 #azPage .az-ley i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
-#azPage .az-carga { padding:40px; text-align:center; color:#64748b; }
-@media (max-width:700px){ #azPage .az-body { padding:12px; } #azPage .az-dos { grid-template-columns:1fr; } }
+#azPage .az-chips { display:inline-flex; gap:4px; background:#f1f5f9; border-radius:999px; padding:3px; margin:0 0 8px; }
+#azPage .az-chips button { border:0; background:transparent; color:#334155; border-radius:999px; padding:5px 12px; font:700 12.5px inherit; cursor:pointer; }
+#azPage .az-chips button.on { background:#0f1d33; color:#fff; }
+#azPage .az-carga { padding:60px; text-align:center; color:#cbd5e1; }
+#azPage .az-pie { color:#94a3b8; font-size:12px; margin-top:12px; }
+@media (max-width:700px){ #azPage .az-body { padding:12px; } #azPage .az-dos { grid-template-columns:1fr; } #azPage .az-meses button { min-width:0; } }
 </style>
 <script>
-/* ===== (05-12-2026) ANALISIS · DOMINION FRENTE A LAS OTRAS EMPRESAS (solo Luis) ===== */
+/* ===== (05-12-2026) ANALISIS · DOMINION FRENTE A LAS OTRAS EMPRESAS (solo Luis) · v2 visual ===== */
 (function(){
   if(typeof pzPantHtml !== 'function' || typeof irPantalla !== 'function' || typeof mdSoyLuis !== 'function') return;
   let URL_AZ = 'https://luis-sepulveda.github.io/Actividades-diario/analisis_empresas.json';
   try { URL_AZ = URL_ACTIVIDADES + 'analisis_empresas.json'; } catch(e){}
-  const AZ = { d:null, err:null, cargando:false, mes:null, act:'Migración', sem:'Migración', quien:'Dominion' };
+  const AZ = { d:null, err:null, cargando:false, mes:null, act:'Migración', sem:'Migración', tramo:'mig' };
   const EMP = ['DOMI','TRAZ','ATLA','EMCO','ROBI','COBRA'];
-  const COL = { DOMI:'#0f1d33', TRAZ:'#2563eb', ATLA:'#16a34a', EMCO:'#d97706', ROBI:'#7c3aed', COBRA:'#db2777', Dominion:'#0f1d33', Resto:'#94a3b8' };
-  const ACT_COL = ['#2563eb', '#0f1d33', '#f59e0b'];
-  const META = 60;
+  const COL = { DOMI:'#1d4ed8', TRAZ:'#f59e0b', ATLA:'#10b981', EMCO:'#a855f7', ROBI:'#ef4444', COBRA:'#64748b', Dominion:'#1d4ed8', Resto:'#94a3b8', 'Área':'#94a3b8' };
+  const SEC = [['s1','Empresas','#1d4ed8'],['s2','Comunas','#0f766e'],['s3','Causas','#b91c1c'],['s4','Franja y carga','#7c3aed'],['s5','Agenda','#c2410c'],['s6','Evolución','#334155']];
+  const META = 60, AMB = 50;
   const esc = function(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); };
   const nada = function(v){ return v === null || v === undefined || v === '' || isNaN(+v); };
   const pct = function(v){ return nada(v) ? '—' : (+v).toFixed(2).replace('.', ',') + ' %'; };
   const num = function(v){ return nada(v) ? '—' : (+v).toFixed(2).replace('.', ','); };
   const ent = function(v){ return nada(v) ? '—' : Math.round(+v).toLocaleString('es-CL'); };
   const pts = function(v){ return nada(v) ? '—' : ((+v) > 0 ? '+' : '') + (+v).toFixed(2).replace('.', ','); };
-  const cls = function(v){ return nada(v) ? '' : (+v) >= META ? 'ok' : (+v) >= 50 ? 'med' : 'mal'; };
-  const cp = function(v){ return '<span class="' + cls(v) + '">' + pct(v) + '</span>'; };
+  const semC = function(v){ return nada(v) ? '#94a3b8' : (+v) >= META ? '#16a34a' : (+v) >= AMB ? '#d97706' : '#dc2626'; };
+  const hcls = function(v){ return nada(v) ? '' : (+v) >= META ? 'h-ok' : (+v) >= AMB ? 'h-med' : 'h-mal'; };
 
   function tabla(id){ return (AZ.d && AZ.d.tablas && AZ.d.tablas[id]) || []; }
-  function delMes(id){ return tabla(id).filter(function(r){ return r.mes === AZ.mes; }); }
+  function delMes(id, m){ m = m || AZ.mes; return tabla(id).filter(function(r){ return r.mes === m; }); }
   function fila(id, f){ return tabla(id).find(function(r){ return Object.keys(f).every(function(k){ return r[k] === f[k]; }); }) || {}; }
   function mesInfo(m){ return ((AZ.d && AZ.d.meses) || []).find(function(x){ return x.mes === m; }) || null; }
   function mesAnterior(){ const ms = (AZ.d.meses || []).map(function(x){ return x.mes; }); const i = ms.indexOf(AZ.mes); return i > 0 ? ms[i - 1] : null; }
@@ -25929,7 +25961,7 @@ function anRcSet(fam, m){ AN_RC[fam] = m; try { anPintar(); } catch(e){} }
     AZ.cargando = false; azPintar();
   }
 
-  /* ---------- graficos (SVG simple, con globo al pasar el mouse) ---------- */
+  /* ---------- graficos ---------- */
   function tipDe(g){ let t = g.querySelector('.az-tip'); if(!t){ t = document.createElement('div'); t.className = 'az-tip'; g.appendChild(t); } return t; }
   function conGlobo(g){
     g.addEventListener('mousemove', function(ev){
@@ -25942,76 +25974,126 @@ function anRcSet(fam, m){ AN_RC[fam] = m; try { anPintar(); } catch(e){} }
     });
     g.addEventListener('mouseleave', function(){ tipDe(g).style.display = 'none'; });
   }
-  function svgBarras(W, filas, series, nombres, colores, maxv, ref){
-    /* filas: [{lab, vals:[..]}] barras horizontales agrupadas */
-    const ml = Math.min(190, Math.max(70, W * 0.32)), mr = 66, gh = series * 15 + 12, H = 8 + filas.length * gh + 24;
-    const x = function(v){ return ml + (W - ml - mr) * (v / maxv); };
+  function anillo(v, r){
+    r = r || 36; const c = 2 * Math.PI * r, f = nada(v) ? 0 : Math.max(0, Math.min(100, +v)) / 100, col = semC(v), W = r * 2 + 14;
+    return '<svg width="' + W + '" height="' + W + '" viewBox="0 0 ' + W + ' ' + W + '" role="img" aria-label="' + esc(pct(v)) + '">'
+      + '<circle cx="' + W / 2 + '" cy="' + W / 2 + '" r="' + r + '" fill="none" stroke="#e2e8f0" stroke-width="10"/>'
+      + '<circle cx="' + W / 2 + '" cy="' + W / 2 + '" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (c * f) + ' ' + c + '" transform="rotate(-90 ' + W / 2 + ' ' + W / 2 + ')"/>'
+      + '<circle cx="' + (W / 2 + r * Math.cos(2 * Math.PI * META / 100 - Math.PI / 2)) + '" cy="' + (W / 2 + r * Math.sin(2 * Math.PI * META / 100 - Math.PI / 2)) + '" r="3" fill="#0f172a"/>'
+      + '<text x="' + W / 2 + '" y="' + (W / 2 + 5) + '" text-anchor="middle" style="font:800 13px \'DM Sans\',Arial;fill:' + col + '">' + (nada(v) ? '—' : (+v).toFixed(2).replace('.', ',') + '%') + '</text></svg>';
+  }
+  function chispa(vals, w, h, malSube){
+    const ok = vals.filter(function(v){ return !nada(v); }); if(ok.length < 2) return '';
+    const lo = Math.min.apply(null, ok) - 2, hi = Math.max.apply(null, ok) + 2;
+    const x = function(i){ return 3 + (w - 6) * i / (vals.length - 1); }, y = function(v){ return h - 3 - (h - 6) * (v - lo) / (hi - lo || 1); };
+    let d = '', pen = false; vals.forEach(function(v, i){ if(nada(v)){ pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(+v).toFixed(1); pen = true; });
+    const ult = vals.length - 1;
+    return '<svg width="' + w + '" height="' + h + '"><path d="' + d + '" fill="none" stroke="#94a3b8" stroke-width="1.6"/>' + (nada(vals[ult]) ? '' : '<circle cx="' + x(ult) + '" cy="' + y(+vals[ult]) + '" r="3" fill="#1d4ed8"/>') + '</svg>';
+  }
+  function barrasH(W, filas, series, nombres, colores, maxv, ref, fmtF){
+    fmtF = fmtF || pct;
+    const ml = Math.min(200, Math.max(70, W * 0.3)), mr = 70, gh = series * 16 + 12, H = 8 + filas.length * gh + 24;
+    const x = function(v){ return ml + (W - ml - mr) * (Math.max(0, v) / maxv); };
     let s = '<svg width="' + W + '" height="' + H + '" role="img" aria-label="' + esc(nombres.join(', ')) + '">';
     for(let k = 0; k <= 4; k++){ const v = maxv * k / 4, xx = x(v); s += '<line x1="' + xx + '" x2="' + xx + '" y1="4" y2="' + (H - 20) + '" stroke="#eef2f7"/><text x="' + xx + '" y="' + (H - 6) + '" text-anchor="middle">' + Math.round(v) + '%</text>'; }
     filas.forEach(function(f, i){
       const y0 = 6 + i * gh;
-      s += '<text x="' + (ml - 8) + '" y="' + (y0 + gh / 2 + 3) + '" text-anchor="end">' + esc(f.lab) + '</text>';
+      s += '<text x="' + (ml - 8) + '" y="' + (y0 + gh / 2 + 3) + '" text-anchor="end"' + (f.dom ? ' style="font-weight:800;fill:#1d4ed8"' : '') + '>' + esc(f.lab) + '</text>';
       f.vals.forEach(function(v, j){
         if(nada(v)) return;
-        const y = y0 + 4 + j * 15, w = Math.max(1, x(+v) - x(0));
-        s += '<rect x="' + x(0) + '" y="' + y + '" width="' + w + '" height="12" rx="2" fill="' + colores[j] + '" data-tip="' + esc(f.lab + ' · ' + nombres[j] + ': ' + pct(v)) + '"/>'
-          + '<text x="' + (x(0) + w + 4) + '" y="' + (y + 10) + '">' + pct(v) + '</text>';
+        const y = y0 + 4 + j * 16, w = Math.max(2, x(+v) - x(0)), c = typeof colores[j] === 'function' ? colores[j](f, v) : colores[j];
+        s += '<rect x="' + x(0) + '" y="' + y + '" width="' + w + '" height="13" rx="3" fill="' + c + '" data-tip="' + esc(f.lab + ' · ' + nombres[j] + ': ' + fmtF(v) + (f.n && f.n[j] != null ? ' · ' + ent(f.n[j]) + ' visitadas' : '')) + '"/>'
+          + '<text x="' + (x(0) + w + 5) + '" y="' + (y + 11) + '"' + (f.dom ? ' style="font-weight:800;fill:#0f172a"' : '') + '>' + fmtF(v) + '</text>';
       });
     });
-    if(ref){ const rx = x(ref); s += '<line x1="' + rx + '" x2="' + rx + '" y1="4" y2="' + (H - 20) + '" stroke="#dc2626" stroke-dasharray="4 3"/>'; }
+    if(ref){ const rx = x(ref); s += '<line x1="' + rx + '" x2="' + rx + '" y1="2" y2="' + (H - 20) + '" stroke="#dc2626" stroke-dasharray="4 3"/><text x="' + rx + '" y="' + (H - 6) + '" text-anchor="middle" style="fill:#dc2626;font-weight:700">meta</text>'; }
     return s + '</svg>';
   }
-  function svgLineas(W, xs, series, valores, ref, extra){
-    /* valores[s][i]; xs etiquetas */
+  function diverge(W, filas){
+    /* filas: [{lab, dom, res}] diferencia Dominion - resto en pts; izquierda = Dominion tiene menos (bueno) */
+    const ml = Math.min(210, Math.max(90, W * 0.3)), mr = 20, rh = 26, H = 10 + filas.length * rh + 26;
+    const mx = Math.max.apply(null, [0.5].concat(filas.map(function(f){ return Math.abs(f.dom - f.res); })));
+    const c0 = ml + (W - ml - mr) / 2, x = function(v){ return c0 + (W - ml - mr) / 2 * (v / mx) * 0.82; };
+    let s = '<svg width="' + W + '" height="' + H + '" role="img" aria-label="Diferencia Dominion menos resto por causa">';
+    s += '<text x="' + (c0 - 6) + '" y="12" text-anchor="end" style="fill:#15803d;font-weight:700">◀ Dominion tiene menos</text><text x="' + (c0 + 6) + '" y="12" style="fill:#b91c1c;font-weight:700">Dominion tiene más ▶</text>';
+    filas.forEach(function(f, i){
+      const y = 22 + i * rh, d = f.dom - f.res, x1 = Math.min(x(0), x(d)), w = Math.max(2, Math.abs(x(d) - x(0))), col = d <= 0 ? '#16a34a' : '#dc2626';
+      s += '<text x="' + (ml - 8) + '" y="' + (y + 13) + '" text-anchor="end">' + esc(f.lab) + '</text>'
+        + '<rect x="' + x1 + '" y="' + (y + 3) + '" width="' + w + '" height="14" rx="3" fill="' + col + '" opacity=".85" data-tip="' + esc(f.lab + ': Dominion ' + pct(f.dom) + ' · resto ' + pct(f.res) + ' · diferencia ' + pts(d) + ' pts') + '"/>'
+        + '<text x="' + (d <= 0 ? x1 - 5 : x1 + w + 5) + '" y="' + (y + 14) + '" text-anchor="' + (d <= 0 ? 'end' : 'start') + '" style="font-weight:700">' + pts(d) + '</text>';
+    });
+    s += '<line x1="' + c0 + '" x2="' + c0 + '" y1="18" y2="' + (H - 20) + '" stroke="#334155"/>';
+    return s + '<text x="' + c0 + '" y="' + (H - 6) + '" text-anchor="middle">0 = igual al resto (pts de diferencia)</text></svg>';
+  }
+  function pesas(W, filas){
+    /* filas: [{lab, a(Dominion), b(resto), n}] escala 0-100 */
+    const ml = Math.min(220, Math.max(110, W * 0.32)), mr = 30, rh = 30, H = 10 + filas.length * rh + 26;
+    const x = function(v){ return ml + (W - ml - mr) * v / 100; };
+    let s = '<svg width="' + W + '" height="' + H + '" role="img" aria-label="Dominion contra las empresas de la comuna">';
+    [0, 25, 50, 75, 100].forEach(function(v){ s += '<line x1="' + x(v) + '" x2="' + x(v) + '" y1="6" y2="' + (H - 20) + '" stroke="#eef2f7"/><text x="' + x(v) + '" y="' + (H - 6) + '" text-anchor="middle">' + v + '%</text>'; });
+    s += '<line x1="' + x(META) + '" x2="' + x(META) + '" y1="6" y2="' + (H - 20) + '" stroke="#dc2626" stroke-dasharray="4 3"/>';
+    filas.forEach(function(f, i){
+      const y = 16 + i * rh;
+      s += '<text x="' + (ml - 8) + '" y="' + (y + 4) + '" text-anchor="end">' + esc(f.lab) + '</text>'
+        + '<line x1="' + x(f.a) + '" x2="' + x(f.b) + '" y1="' + y + '" y2="' + y + '" stroke="' + (f.a >= f.b ? '#86efac' : '#fca5a5') + '" stroke-width="6" stroke-linecap="round"/>'
+        + '<circle cx="' + x(f.b) + '" cy="' + y + '" r="7" fill="#94a3b8" data-tip="' + esc(f.lab + ' · otras empresas: ' + pct(f.b) + ' (' + ent(f.nb) + ' visitadas)') + '"/>'
+        + '<circle cx="' + x(f.a) + '" cy="' + y + '" r="7" fill="#1d4ed8" data-tip="' + esc(f.lab + ' · Dominion: ' + pct(f.a) + ' (' + ent(f.n) + ' visitadas)') + '"/>';
+    });
+    return s + '</svg>';
+  }
+  function lineas(W, xs, series, valores, ref, extra, nombres){
     let all = []; series.forEach(function(s){ valores[s].forEach(function(v){ if(!nada(v)) all.push(+v); }); });
     if(!all.length) return '<div class="az-nota">Sin datos.</div>';
     const lo = Math.max(0, Math.floor((Math.min.apply(null, all.concat([ref])) - 5) / 10) * 10), hi = Math.min(100, Math.ceil((Math.max.apply(null, all) + 3) / 10) * 10);
-    const H = 270, ml = 42, mr = 64, mt = 10, mb = 30;
+    const H = 270, ml = 42, mr = 118, mt = 10, mb = 30;
     const px = function(i){ return xs.length < 2 ? (ml + (W - ml - mr) / 2) : ml + (W - ml - mr) * (0.04 + 0.92 * i / (xs.length - 1)); };
     const py = function(v){ return mt + (H - mt - mb) * (1 - (v - lo) / (hi - lo || 1)); };
     let s = '<svg width="' + W + '" height="' + H + '" role="img" aria-label="Completitud en el tiempo">';
+    s += '<rect x="' + ml + '" y="' + py(Math.min(hi, 100)) + '" width="' + (W - ml - mr) + '" height="' + Math.max(0, py(Math.max(lo, ref)) - py(Math.min(hi, 100))) + '" fill="#f0fdf4"/>';
     for(let v = lo; v <= hi; v += 10){ s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + py(v) + '" y2="' + py(v) + '" stroke="#eef2f7"/><text x="' + (ml - 6) + '" y="' + (py(v) + 4) + '" text-anchor="end">' + v + '%</text>'; }
     if(ref >= lo && ref <= hi) s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + py(ref) + '" y2="' + py(ref) + '" stroke="#dc2626" stroke-dasharray="4 3"/>';
     const cada = Math.ceil(xs.length / Math.max(2, Math.floor((W - ml - mr) / 64)));
     xs.forEach(function(t, i){ if(i % cada === 0) s += '<text x="' + px(i) + '" y="' + (H - 10) + '" text-anchor="middle">' + esc(t) + '</text>'; });
-    series.forEach(function(sr){
-      const dom = sr === 'DOMI' || sr === 'Dominion', c = COL[sr] || '#64748b';
+    const etq = [];
+    series.slice().reverse().forEach(function(sr){
+      const dom = sr === 'DOMI' || sr === 'Dominion', c = COL[sr] || '#64748b', nom = (nombres && nombres[sr]) || sr;
       let d = '', pen = false;
       valores[sr].forEach(function(v, i){ if(nada(v)){ pen = false; return; } d += (pen ? 'L' : 'M') + px(i) + ',' + py(+v); pen = true; });
-      s += '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + (dom ? 3 : 1.6) + '" opacity="' + (dom ? 1 : .8) + '"/>';
-      valores[sr].forEach(function(v, i){ if(nada(v)) return; s += '<circle cx="' + px(i) + '" cy="' + py(+v) + '" r="' + (dom ? 4 : 3) + '" fill="' + c + '" data-tip="' + esc(xs[i] + (extra && extra[i] ? ' (' + extra[i] + ')' : '') + ' · ' + sr + ': ' + pct(v)) + '"/>'; });
+      s += '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + (dom ? 3.2 : 1.8) + '"' + (dom ? '' : (sr === 'Resto' || sr === 'Área' ? ' stroke-dasharray="6 4"' : ' opacity=".75"')) + '/>';
+      valores[sr].forEach(function(v, i){ if(nada(v)) return; s += '<circle cx="' + px(i) + '" cy="' + py(+v) + '" r="' + (dom ? 4.5 : 3) + '" fill="' + c + '" data-tip="' + esc(xs[i] + (extra && extra[i] ? ' (' + extra[i] + ')' : '') + ' · ' + nom + ': ' + pct(v)) + '"/>'; });
       let li = -1; valores[sr].forEach(function(v, i){ if(!nada(v)) li = i; });
-      if(li >= 0) s += '<text x="' + (px(li) + 7) + '" y="' + (py(+valores[sr][li]) + 4) + '" fill="' + c + '" style="fill:' + c + ';font-weight:700">' + esc(sr) + '</text>';
+      if(li >= 0) etq.push({ x:px(li) + 8, y:py(+valores[sr][li]) + 4, c:dom ? '#1d4ed8' : c, w:dom ? 800 : 600, t:nom + (dom ? ' ' + pct(valores[sr][li]).replace(' %', '%') : '') });
     });
+    etq.sort(function(a, b){ return a.y - b.y; });
+    for(let k = 1; k < etq.length; k++){ if(etq[k].y - etq[k - 1].y < 13) etq[k].y = etq[k - 1].y + 13; }
+    etq.forEach(function(e){ s += '<text x="' + e.x + '" y="' + e.y + '" style="fill:' + e.c + ';font-weight:' + e.w + '">' + esc(e.t) + '</text>'; });
     return s + '</svg>';
   }
-  function ancho(){ const m = document.querySelector('#azPage .az-body'); return Math.max(320, Math.min(1160, (m ? m.clientWidth : 900) - 40)); }
 
-  /* ---------- tablas ---------- */
+  /* ---------- tablas (casillas de color, como un mapa de calor) ---------- */
   function tablaHtml(filas, cols, marcar){
     if(!filas.length) return '<div class="az-nota">Sin casos este mes.</div>';
     let h = '<div class="az-tw"><table class="az-t"><thead><tr>' + cols.map(function(c){ return '<th>' + esc(c[1]) + '</th>'; }).join('') + '</tr></thead><tbody>';
     filas.forEach(function(r){
       h += '<tr' + (marcar && marcar(r) ? ' class="dom"' : '') + '>' + cols.map(function(c){
-        const v = r[c[0]], f = c[2] || 'txt';
-        return '<td>' + (f === 'cp' ? cp(v) : f === 'pct' ? pct(v) : f === 'ent' ? ent(v) : f === 'num' ? num(v) : f === 'pts' ? pts(v) : esc(v == null ? '—' : v)) + '</td>';
+        const v = r[c[0]], f = c[2] || 'txt', n = c[3] ? r[c[3]] : null;
+        if(f === 'cp') return '<td class="' + hcls(v) + '">' + pct(v) + (n != null ? '<small>' + ent(n) + ' visit.</small>' : '') + '</td>';
+        return '<td>' + (f === 'pct' ? pct(v) : f === 'ent' ? ent(v) : f === 'num' ? num(v) : f === 'pts' ? pts(v) : esc(v == null ? '—' : v)) + (n != null ? '<small>' + ent(n) + ' visit.</small>' : '') + '</td>';
       }).join('') + '</tr>';
     });
     return h + '</tbody></table></div>';
   }
   const esDom = function(r){ return r.emp === 'DOMI' || r.quien === 'Dominion'; };
 
-  /* ---------- lectura del mes (frases armadas con los datos) ---------- */
+  /* ---------- lectura del mes: tarjetas de color ---------- */
   function lectura(){
     const L = [], info = mesInfo(AZ.mes), ant = mesAnterior();
-    if(info && info.dias < 8) L.push('<b>Son solo ' + info.dias + ' días (' + info.desde + ' al ' + info.hasta + '):</b> cada visita mueve mucho los %; hay que leerlo como tendencia.');
-    if(info && info.faltan && info.faltan.length) L.push('Faltan los export completos de: ' + esc(info.faltan.join(', ')) + '.');
     const emp = delMes('empresas').filter(function(r){ return !nada(r.completitud) && r.visitadas >= 100; }).sort(function(a, b){ return b.completitud - a.completitud; });
     const iD = emp.findIndex(function(r){ return r.emp === 'DOMI'; });
     if(iD >= 0){
       const d = emp[iD];
-      if(iD === 0){ const s2 = emp[1]; L.push('<b>Dominion queda primera</b> en las tres actividades: ' + cp(d.completitud) + (s2 ? ' (la sigue ' + esc(s2.emp) + ' con ' + cp(s2.completitud) + ')' : '') + '.'); }
-      else L.push('<b>Dominion queda ' + (iD + 1) + '.ª</b> en las tres actividades: ' + cp(d.completitud) + ', detrás de ' + emp.slice(0, iD).map(function(r){ return esc(r.emp) + ' (' + pct(r.completitud) + ')'; }).join(', ') + '.');
+      if(iD === 0){ const s2 = emp[1]; L.push(['v', 'Puesto en el área', 'Dominion queda <b>1.ª de ' + emp.length + '</b> en las tres actividades con <b>' + pct(d.completitud) + '</b>' + (s2 ? '; la sigue ' + esc(s2.emp) + ' con ' + pct(s2.completitud) + '.' : '.')]); }
+      else L.push(['r', 'Puesto en el área', 'Dominion queda <b>' + (iD + 1) + '.ª de ' + emp.length + '</b> con <b>' + pct(d.completitud) + '</b>, detrás de ' + emp.slice(0, iD).map(function(r){ return esc(r.emp) + ' (' + pct(r.completitud) + ')'; }).join(', ') + '.']);
     }
     [['mig','Migraciones'],['alta','Altas'],['rep','Reparaciones']].forEach(function(a){
       const rows = delMes('empresas_actividad').filter(function(r){ return !nada(r['compl_' + a[0]]) && r['vis_' + a[0]] >= 50; });
@@ -26019,115 +26101,132 @@ function anRcSet(fam, m){ AN_RC[fam] = m; try { anPintar(); } catch(e){} }
       const otras = rows.filter(function(r){ return r.emp !== 'DOMI'; }).sort(function(x, y){ return y['compl_' + a[0]] - x['compl_' + a[0]]; });
       if(!otras.length) return;
       const b = otras[0], dif = d['compl_' + a[0]] - b['compl_' + a[0]];
-      let t = '<b>' + a[1] + ':</b> Dominion ' + cp(d['compl_' + a[0]]) + ' (' + ent(d['vis_' + a[0]]) + ' visitadas), ';
-      t += dif >= 0 ? 'sobre la mejor de las otras, ' + esc(b.emp) + ' (' + pct(b['compl_' + a[0]]) + '), por ' + pts(dif) + ' pts.' : 'bajo ' + esc(b.emp) + ' (' + pct(b['compl_' + a[0]]) + ') por ' + pts(-dif).replace('+', '') + ' pts.';
-      if(a[0] === 'mig'){
-        t += ' Sin moradores en migraciones: ' + pct(d.sm_mig);
-        if(ant){ const p = fila('empresas_actividad', { mes:ant, emp:'DOMI' }); if(!nada(p.sm_mig)) t += ' (en ' + nomMes(ant) + ' ' + pct(p.sm_mig) + ')'; }
-        t += '.';
-      }
-      L.push(t);
+      let t = 'Dominion <b>' + pct(d['compl_' + a[0]]) + '</b> (' + ent(d['vis_' + a[0]]) + ' visitadas). ' + (dif >= 0 ? 'Le saca <b>' + pts(dif) + ' pts</b> a la mejor de las otras, ' + esc(b.emp) + ' (' + pct(b['compl_' + a[0]]) + ').' : 'Queda <b>' + pts(-dif).replace('+', '') + ' pts bajo</b> ' + esc(b.emp) + ' (' + pct(b['compl_' + a[0]]) + ').');
+      if(a[0] === 'mig' && ant){ const p = fila('empresas_actividad', { mes:ant, emp:'DOMI' }); if(!nada(p.sm_mig) && !nada(d.sm_mig)) t += ' Sin moradores ' + pct(d.sm_mig) + ' (' + nomMes(ant) + ' ' + pct(p.sm_mig) + ').'; }
+      L.push([dif >= 0 ? 'v' : 'r', a[1], t]);
     });
-    const md = fila('tramos', { mes:AZ.mes, quien:'Dominion', tramo:'Mismo día' }), m23 = fila('tramos', { mes:AZ.mes, quien:'Dominion', tramo:'2-3 días' }), ma = fila('tramos', { mes:AZ.mes, quien:'Área', tramo:'Mismo día' });
-    if(!nada(md.compl_mig) && !nada(m23.compl_mig)) L.push('<b>Migraciones agendadas el mismo día:</b> Dominion ' + cp(md.compl_mig) + ' (con ' + pct(md.sm_mig) + ' de Sin moradores), contra ' + cp(m23.compl_mig) + ' con 2-3 días' + (!nada(ma.compl_mig) ? '; en toda el área, ' + pct(ma.compl_mig) : '') + '.');
-    else if(!nada(ma.compl_mig)) L.push('<b>Migraciones agendadas el mismo día</b> en toda el área: ' + cp(ma.compl_mig) + ' con ' + pct(ma.sm_mig) + ' de Sin moradores (Dominion tiene pocas este mes).');
+    const md = fila('tramos', { mes:AZ.mes, quien:'Dominion', tramo:'Mismo día' }), m23 = fila('tramos', { mes:AZ.mes, quien:'Dominion', tramo:'2-3 días' }), ma = fila('tramos', { mes:AZ.mes, quien:'Área', tramo:'Mismo día' }), ma23 = fila('tramos', { mes:AZ.mes, quien:'Área', tramo:'2-3 días' });
+    if(!nada(md.compl_mig) && md.vis_mig >= 20 && !nada(m23.compl_mig)) L.push([md.compl_mig < m23.compl_mig - 3 ? 'a' : 'i', 'Agendadas el mismo día', 'Migraciones Dominion del mismo día: <b>' + pct(md.compl_mig) + '</b> (' + ent(md.vis_mig) + ' visitadas, Sin moradores ' + pct(md.sm_mig) + '); con 2-3 días, ' + pct(m23.compl_mig) + '. En toda el área: ' + pct(ma.compl_mig) + '.']);
+    else if(!nada(ma.compl_mig)) L.push(['a', 'Agendadas el mismo día', 'En toda el área las migraciones del mismo día completan <b>' + pct(ma.compl_mig) + '</b> (Sin moradores ' + pct(ma.sm_mig) + ')' + (!nada(ma23.compl_mig) ? ', contra ' + pct(ma23.compl_mig) + ' con 2-3 días' : '') + '. Dominion tuvo ' + ent(md.vis_mig) + ' este mes.']);
     const r47 = fila('tramos', { mes:AZ.mes, quien:'Área', tramo:'4-7 días' }), r0 = fila('tramos', { mes:AZ.mes, quien:'Área', tramo:'Mismo día' });
-    if(!nada(r47.compl_rep) && !nada(r0.compl_rep)) L.push('<b>Reparaciones que esperan:</b> en el área, con 4 a 7 días de espera completan ' + pct(r47.compl_rep) + ' (Sin moradores ' + pct(r47.sm_rep) + '); las del mismo día, ' + pct(r0.compl_rep) + '.');
+    if(!nada(r47.compl_rep) && r47.vis_rep >= 20 && !nada(r0.compl_rep)) L.push(['a', 'Reparaciones que esperan', 'En el área, con 4 a 7 días de espera completan <b>' + pct(r47.compl_rep) + '</b> (Sin moradores ' + pct(r47.sm_rep) + '); las del mismo día, ' + pct(r0.compl_rep) + '.']);
     const fz = delMes('fuera_zona').slice().sort(function(a, b){ return a.diferencia - b.diferencia; });
-    if(fz.length && fz[0].diferencia < 0) L.push('<b>Fuera de la zona:</b> el peor caso es ' + esc(fz[0].caso) + ': Dominion ' + pct(fz[0].dominion) + ' en ' + ent(fz[0].vis_dominion) + ' visitadas, contra ' + pct(fz[0].resto) + ' de las empresas de ahí.');
+    if(fz.length && fz[0].diferencia < 0) L.push(['r', 'Fuera de la zona', 'Peor caso: <b>' + esc(fz[0].caso) + '</b>. Dominion ' + pct(fz[0].dominion) + ' en ' + ent(fz[0].vis_dominion) + ' visitadas, contra ' + pct(fz[0].resto) + ' de las empresas de ahí.']);
     const di = fila('causas', { mes:AZ.mes, causa:'Direccion incorrecta' });
-    if(!nada(di.Dominion) && !nada(di.Resto)) L.push('<b>Dirección incorrecta</b> (la ingresa el área comercial de VTR/CLARO): Dominion ' + pct(di.Dominion) + ' de las visitadas, el resto ' + pct(di.Resto) + '.');
+    if(!nada(di.Dominion) && !nada(di.Resto)) L.push([di.Dominion > di.Resto ? 'r' : 'v', 'Dirección incorrecta', 'La ingresa el área comercial de VTR/CLARO. Dominion <b>' + pct(di.Dominion) + '</b> de las visitadas, el resto ' + pct(di.Resto) + '.']);
     return L;
   }
 
   /* ---------- pantalla ---------- */
   function azPintar(){
     const m = document.getElementById('azPage'); if(!m || !m.classList.contains('abierto')) return;
-    const y = m.scrollTop;
-    let h = '<div class="az-head"><h1>📊 Análisis</h1><span class="az-sub">Dominion frente a las otras empresas · Área Operación Centro</span>'
-      + pzPantHtml(6) + '<button class="az-cerrar" onclick="azCerrar()">✕ Cerrar</button></div><div class="az-body">';
-    if(!AZ.d){ m.innerHTML = h + '<div class="az-carga">' + (AZ.err ? 'No se pudo cargar: ' + esc(AZ.err) + '.' : 'Cargando…') + '</div></div>'; if(!AZ.d && !AZ.err) azBajar(); return; }
+    const y = m.scrollTop, abiertos = {};
+    m.querySelectorAll('details.az-sec').forEach(function(d){ abiertos[d.id] = d.open; });
+    let h = '<div class="az-head"><div class="az-fila"><h1>📊 Análisis</h1><span class="az-sub">Dominion frente a las otras empresas · Área Operación Centro</span>'
+      + pzPantHtml(6) + '<button class="az-cerrar" onclick="azCerrar()">✕ Cerrar</button></div>';
+    if(!AZ.d){ m.innerHTML = h + '</div><div class="az-carga">' + (AZ.err ? 'No se pudo cargar: ' + esc(AZ.err) + '.' : 'Cargando…') + '</div>'; if(!AZ.d && !AZ.err) azBajar(); return; }
     const D = AZ.d, info = mesInfo(AZ.mes) || {};
-    h += '<div class="az-chips big"><b>Mes</b>' + D.meses.map(function(x){ return '<button class="' + (x.mes === AZ.mes ? 'on' : '') + '" onclick="azMes(\'' + x.mes + '\')">' + esc(x.nombre) + (x.en_curso ? ' (en curso)' : '') + '</button>'; }).join('') + '</div>';
-    h += '<div class="az-per">Del ' + esc(info.desde) + ' al ' + esc(info.hasta) + ' · ' + ent(info.dias) + ' días con export · ' + ent(info.visitadas) + ' visitadas en el área' + (info.faltan && info.faltan.length ? ' · faltan ' + esc(info.faltan.join(', ')) : '') + ' · datos hasta el ' + esc(D.hasta) + ' (generado ' + esc(D.generado) + ')</div>';
-    const de = fila('empresas', { mes:AZ.mes, emp:'DOMI' }), da = fila('empresas_actividad', { mes:AZ.mes, emp:'DOMI' });
-    h += '<div class="az-cards">'
-      + '<div class="az-card"><div class="n ' + cls(de.completitud) + '">' + pct(de.completitud) + '</div><div class="t">Completitud Dominion</div><div class="p">3 actividades · ' + ent(de.visitadas) + ' visitadas</div></div>'
-      + '<div class="az-card"><div class="n ' + cls(da.compl_mig) + '">' + pct(da.compl_mig) + '</div><div class="t">Migraciones Dominion</div><div class="p">' + ent(da.vis_mig) + ' visitadas</div></div>'
-      + '<div class="az-card"><div class="n">' + pct(da.sm_mig) + '</div><div class="t">Sin moradores en migraciones</div><div class="p">Dominion</div></div>'
-      + '<div class="az-card"><div class="n ' + cls(da.compl_alta) + '">' + pct(da.compl_alta) + '</div><div class="t">Altas Dominion</div><div class="p">Reparaciones ' + pct(da.compl_rep) + '</div></div>'
-      + '</div>';
-    const L = lectura();
-    h += '<div class="az-lee"><h2>Lo que dice ' + esc(nomMes(AZ.mes)) + '</h2><ul>' + L.map(function(t){ return '<li>' + t + '</li>'; }).join('') + '</ul></div>';
+    h += '<div class="az-fila az-meses">' + D.meses.map(function(x){
+      const e = fila('empresas', { mes:x.mes, emp:'DOMI' });
+      return '<button class="' + (x.mes === AZ.mes ? 'on' : '') + '" onclick="azMes(\'' + x.mes + '\')"><b>' + esc(x.nombre) + (x.en_curso ? ' · en curso' : '') + '</b><span><i style="background:' + semC(e.completitud) + '"></i>Dominion ' + pct(e.completitud) + ' · ' + ent(x.dias) + ' días</span></button>';
+    }).join('') + '</div>';
+    h += '<div class="az-fila az-nav">' + SEC.map(function(s){ return '<button onclick="azIr(\'az-' + s[0] + '\')"><i style="background:' + s[2] + '"></i>' + s[1] + '</button>'; }).join('') + '</div></div>';
+    h += '<div class="az-body">';
+    h += '<div class="az-per">Del <b>' + esc(info.desde) + '</b> al <b>' + esc(info.hasta) + '</b> · ' + ent(info.dias) + ' días con export · ' + ent(info.visitadas) + ' visitadas en el área · datos hasta el ' + esc(D.hasta) + ' (generado ' + esc(D.generado) + ')</div>';
+    if(info.dias < 8) h += '<div class="az-aviso">⚠ Son solo ' + info.dias + ' días: cada visita mueve mucho los %. Léelo como tendencia.</div>';
+    if(info.faltan && info.faltan.length) h += '<div class="az-aviso">⚠ Faltan los export completos de: ' + esc(info.faltan.join(', ')) + '.</div>';
 
-    /* 1. empresas */
-    h += '<details class="az-sec" open><summary>1. Las empresas del área</summary>'
-      + '<div class="az-nota">En "Lo que dice el mes" solo se comparan empresas con 100 visitadas o más en el mes (50 por actividad). Completitud = completadas ÷ (completadas + no realizadas), con la GSA como quiebre (como VTR/CLARO). Canceladas y suspendidas no entran. Empresa = código en el nombre del técnico; el bucket no cuenta.</div>'
-      + '<div class="az-dos"><div><h3>Completitud por empresa · 3 actividades</h3><div class="az-g" id="azG1"></div></div><div><h3>Cómo terminan las visitas</h3>'
+    /* tarjetas con anillo, cambio contra el mes anterior y los meses en chico */
+    const ant = mesAnterior(), ms = D.meses.map(function(x){ return x.mes; });
+    const kp = [
+      ['empresas', 'completitud', 'Completitud Dominion', function(r){ return '3 actividades · ' + ent(r.visitadas) + ' visitadas'; }, false],
+      ['empresas_actividad', 'compl_mig', 'Migraciones', function(r){ return ent(r.vis_mig) + ' visitadas'; }, false],
+      ['empresas_actividad', 'compl_alta', 'Altas', function(r){ return ent(r.vis_alta) + ' visitadas'; }, false],
+      ['empresas_actividad', 'compl_rep', 'Reparaciones', function(r){ return ent(r.vis_rep) + ' visitadas'; }, false]
+    ];
+    h += '<div class="az-kpis">' + kp.map(function(k){
+      const r = fila(k[0], { mes:AZ.mes, emp:'DOMI' }), p = ant ? fila(k[0], { mes:ant, emp:'DOMI' }) : {};
+      const dif = !nada(r[k[1]]) && !nada(p[k[1]]) ? r[k[1]] - p[k[1]] : null;
+      const cl = dif === null ? '' : Math.abs(dif) < 0.005 ? 'igual' : dif > 0 ? 'sube' : 'baja';
+      const serie = ms.map(function(mm){ return fila(k[0], { mes:mm, emp:'DOMI' })[k[1]]; });
+      return '<div class="az-kpi">' + anillo(r[k[1]]) + '<div><div class="t">' + k[2] + '</div><div class="p">' + k[3](r) + '</div>'
+        + (dif === null ? '' : '<div class="d ' + cl + '">' + (cl === 'igual' ? '= igual' : (dif > 0 ? '▲ ' : '▼ ') + pts(dif).replace('+', '').replace('-', '') + ' pts') + ' vs ' + esc(nomMes(ant)) + '</div>')
+        + '<div title="4 meses">' + chispa(serie, 96, 26) + '</div></div></div>';
+    }).join('') + '</div>';
+
+    h += '<div class="az-lee">' + lectura().map(function(l){ return '<div class="' + l[0] + '"><b class="tt">' + esc(l[1]) + '</b>' + l[2] + '</div>'; }).join('') + '</div>';
+
+    const sec = function(id, cls, tit, sub, cuerpo){ return '<details class="az-sec ' + cls + '" id="' + id + '"' + (abiertos[id] === false ? '' : ' open') + '><summary>' + tit + (sub ? ' <small>' + sub + '</small>' : '') + '</summary><div class="az-in">' + cuerpo + '</div></details>'; };
+
+    /* 1 empresas */
+    h += sec('az-s1', 's1', '1. Las empresas del área', 'completitud como VTR/CLARO, GSA = quiebre',
+      '<div class="az-dos"><div><h3>Ranking del mes · 3 actividades</h3><div class="az-g" id="azG1"></div></div><div><h3>Por actividad</h3>'
+      + tablaHtml(delMes('empresas_actividad'), [['emp','Empresa'],['compl_alta','Altas','cp','vis_alta'],['compl_mig','Migraciones','cp','vis_mig'],['compl_rep','Reparaciones','cp','vis_rep'],['sm_mig','SM migr.','pct']], esDom)
+      + '<div class="az-nota">Verde 60 % o más, ámbar 50 a 59,99 %, rojo bajo 50 %. Debajo de cada %, las visitadas.</div></div></div>'
+      + '<h3>Cómo terminan las visitas</h3>'
       + tablaHtml(delMes('empresas'), [['emp','Empresa'],['visitadas','Visitadas','ent'],['completitud','Completitud','cp'],['sin_moradores','Sin moradores','pct'],['reagenda','Cliente reagenda','pct'],['desiste','Desiste','pct']], esDom)
-      + '<div class="az-nota">Sin moradores, reagenda y desiste: % de las visitadas que terminaron con ese código.</div></div></div>'
-      + '<h3>Por actividad</h3>' + tablaHtml(delMes('empresas_actividad'), [['emp','Empresa'],['vis_alta','Altas visit.','ent'],['compl_alta','Altas','cp'],['vis_mig','Migr. visit.','ent'],['compl_mig','Migraciones','cp'],['sm_mig','SM migr.','pct'],['vis_rep','Rep. visit.','ent'],['compl_rep','Reparaciones','cp']], esDom)
-      + '<div class="az-nota">Sin % cuando hay menos de 10 visitadas.</div></details>';
+      + '<div class="az-nota">Sin moradores, reagenda y desiste: % de las visitadas que terminaron con ese código. Empresa = código en el nombre del técnico; el bucket no cuenta.</div>');
 
-    /* 2. comunas */
-    h += '<details class="az-sec" open><summary>2. Por comuna</summary>'
-      + '<div class="az-nota">En Quilpué y Villa Alemana Dominion hace casi todas las visitas: la comparación es contra el resto del área, no dentro de la misma comuna.</div>'
-      + '<h3>Todas las empresas juntas</h3>' + tablaHtml(delMes('comunas').slice().sort(function(a, b){ return b.visitadas - a.visitadas; }), [['comuna','Comuna'],['visitadas','Visitadas','ent'],['empresa_principal','Empresa con más visitas'],['pct_dominion','% Dominion','pct'],['compl_alta','Altas','cp'],['compl_mig','Migraciones','cp'],['sm_mig','SM migr.','pct'],['compl_rep','Reparaciones','cp']])
-      + '<div class="az-nota">Comunas con 30 visitadas o más en el mes; cada % con 20 visitadas o más.</div>'
-      + '<h3>Cuando Dominion sale de su zona</h3>' + tablaHtml(delMes('fuera_zona'), [['caso','Comuna · actividad'],['vis_dominion','Visitadas Dominion','ent'],['dominion','Dominion','cp'],['resto','Otras empresas ahí','cp'],['diferencia','Diferencia (pts)','pts']])
-      + '<div class="az-nota">Casos con 5 visitadas o más de Dominion. Pocas visitas: mirarlo como tendencia.</div></details>';
+    /* 2 comunas */
+    h += sec('az-s2', 's2', '2. Por comuna', 'todas las empresas juntas',
+      '<h3>Cuando Dominion sale de su zona</h3><div class="az-g" id="azG6"></div><div class="az-ley"><span><i style="background:#1d4ed8;border-radius:50%"></i>Dominion</span><span><i style="background:#94a3b8;border-radius:50%"></i>Otras empresas en esa comuna</span><span>Línea roja: meta 60 %</span></div>'
+      + '<h3>Completitud por comuna</h3>' + tablaHtml(delMes('comunas').slice().sort(function(a, b){ return b.visitadas - a.visitadas; }), [['comuna','Comuna'],['visitadas','Visitadas','ent'],['empresa_principal','Empresa con más visitas'],['pct_dominion','% Dominion','pct'],['compl_alta','Altas','cp','vis_alta'],['compl_mig','Migraciones','cp','vis_mig'],['sm_mig','SM migr.','pct'],['compl_rep','Reparaciones','cp','vis_rep']])
+      + '<div class="az-nota">En Quilpué y Villa Alemana Dominion hace casi todas las visitas: ahí la comparación es contra el resto del área.</div>');
 
-    /* 3. causas */
-    h += '<details class="az-sec" open><summary>3. Por qué se caen las visitas</summary>'
-      + '<h3>Cada código de cierre como % de las visitadas · Dominion contra el resto</h3><div class="az-g" id="azG2"></div>'
-      + '<div class="az-ley"><span><i style="background:' + COL.Dominion + '"></i>Dominion</span><span><i style="background:' + COL.Resto + '"></i>Resto de las empresas</span></div>'
-      + '<div class="az-nota">Los 12 códigos de no realizada más comunes en el período.</div></details>';
+    /* 3 causas */
+    h += sec('az-s3', 's3', '3. Por qué se caen las visitas', 'Dominion contra el resto',
+      '<div class="az-dos"><div><h3>¿Dónde está Dominion mejor o peor que el resto?</h3><div class="az-g" id="azG2"></div></div><div><h3>Cada código como % de las visitadas</h3><div class="az-g" id="azG7"></div><div class="az-ley"><span><i style="background:#1d4ed8"></i>Dominion</span><span><i style="background:#94a3b8"></i>Resto</span></div></div></div>'
+      + '<div class="az-nota">Verde: Dominion tiene menos de ese quiebre que el resto. Rojo: tiene más. Los 12 códigos de no realizada más comunes del período.</div>');
 
-    /* 4. franja, vivienda, carga */
-    h += '<details class="az-sec" open><summary>4. Franja, vivienda y carga</summary><div class="az-dos"><div><h3>Por franja y tipo de vivienda</h3>'
-      + tablaHtml(delMes('franja_vivienda'), [['valor','Franja / vivienda'],['mig_Dominion','Migr. Dominion','cp'],['mig_Resto','Migr. resto','cp'],['sm_mig_Dominion','SM migr. Dom.','pct'],['sm_mig_Resto','SM migr. resto','pct'],['alta_Dominion','Altas Dominion','cp'],['alta_Resto','Altas resto','cp']])
-      + '</div><div><h3>Carga por técnico y día</h3>'
-      + tablaHtml(delMes('carga'), [['emp','Empresa'],['tecnicos_promedio_dia','Técnicos por día','num'],['ordenes_por_tecnico','Órdenes por técnico','num'],['completadas_por_tecnico','Completadas por técnico','num']], esDom)
-      + '<div class="az-nota">Órdenes asignadas sin canceladas (altas, migraciones y reparaciones), por técnico en cada día que trabajó.</div></div></div></details>';
+    /* 4 franja, carga */
+    h += sec('az-s4', 's4', '4. Franja, vivienda y carga', '',
+      '<div class="az-dos"><div><h3>Por franja y tipo de vivienda</h3>'
+      + tablaHtml(delMes('franja_vivienda'), [['valor','Franja / vivienda'],['mig_Dominion','Migr. Dominion','cp','vis_mig_Dominion'],['mig_Resto','Migr. resto','cp','vis_mig_Resto'],['alta_Dominion','Altas Dominion','cp','vis_alta_Dominion'],['alta_Resto','Altas resto','cp','vis_alta_Resto']])
+      + '</div><div><h3>Órdenes y completadas por técnico al día</h3><div class="az-g" id="azG8"></div><div class="az-ley"><span><i style="background:#cbd5e1"></i>Órdenes asignadas</span><span><i style="background:#1d4ed8"></i>Completadas (Dominion)</span><span><i style="background:#64748b"></i>Completadas (otras)</span></div>'
+      + '<div class="az-nota">Sin canceladas; altas, migraciones y reparaciones; por técnico en cada día que trabajó.</div></div></div>');
 
-    /* 5. anticipacion */
-    h += '<details class="az-sec" open><summary>5. Días entre agendar y visitar</summary>'
-      + '<div class="az-nota">"Hora de reserva" = cuándo se fijó la cita del día; si la orden se reagenda, se actualiza. "Mismo día" = la cita se fijó o se movió esa misma mañana.</div>'
-      + '<div class="az-chips"><b>Quién</b>' + ['Dominion','Área'].map(function(q){ return '<button class="' + (AZ.quien === q ? 'on' : '') + '" onclick="azQuien(\'' + q + '\')">' + (q === 'Área' ? 'Toda el área' : q) + '</button>'; }).join('') + '</div>'
-      + '<div class="az-g" id="azG3"></div><div class="az-ley"><span><i style="background:' + ACT_COL[0] + '"></i>Altas</span><span><i style="background:' + ACT_COL[1] + '"></i>Migraciones</span><span><i style="background:' + ACT_COL[2] + '"></i>Reparaciones</span><span>Línea roja: meta 60 % · sin barra: menos de 20 visitadas</span></div>'
-      + '<h3>El detalle</h3>' + tablaHtml(delMes('tramos'), [['quien','Quién'],['tramo','Agendada'],['vis_mig','Migr. visit.','ent'],['compl_mig','Migraciones','cp'],['sm_mig','SM migr.','pct'],['desiste_mig','Desiste migr.','pct'],['compl_alta','Altas','cp'],['sm_alta','SM altas','pct'],['compl_rep','Reparaciones','cp'],['sm_rep','SM rep.','pct']], esDom)
-      + '<div class="az-dos"><div><h3>Agendadas el día anterior: ¿a qué hora?</h3>' + tablaHtml(delMes('hora_agenda'), [['hora','Hora'],['vis_mig_area','Migr. área','ent'],['compl_mig_area','Migr. área','cp'],['sm_mig_area','SM migr. área','pct'],['compl_mig_dominion','Migr. Dominion','cp'],['compl_alta_area','Altas área','cp']]) + '</div>'
-      + '<div><h3>Canceladas según la anticipación</h3>' + tablaHtml(delMes('canceladas_tramo'), [['tramo','Agendada'],['asig_alta','Altas asig.','ent'],['canc_alta','Altas canc.','pct'],['asig_mig','Migr. asig.','ent'],['canc_mig','Migr. canc.','pct'],['asig_rep','Rep. asig.','ent'],['canc_rep','Rep. canc.','pct']]) + '<div class="az-nota">Solo órdenes asignadas a técnicos (sin bucket).</div></div></div></details>';
+    /* 5 agenda */
+    const actB = [['mig','Migraciones'],['alta','Altas'],['rep','Reparaciones']];
+    h += sec('az-s5', 's5', '5. Días entre agendar y visitar', '"mismo día" = la cita se fijó o se movió esa mañana',
+      '<div class="az-chips">' + actB.map(function(a){ return '<button class="' + (AZ.tramo === a[0] ? 'on' : '') + '" onclick="azTramo(\'' + a[0] + '\')">' + a[1] + '</button>'; }).join('') + '</div>'
+      + '<div class="az-dos"><div><h3>Completitud según cuántos días antes se agendó</h3><div class="az-g" id="azG3"></div></div><div><h3>Sin moradores según cuántos días antes se agendó</h3><div class="az-g" id="azG9"></div></div></div>'
+      + '<div class="az-ley"><span><i style="background:#1d4ed8"></i>Dominion</span><span><i style="background:#94a3b8"></i>Toda el área</span></div>'
+      + '<h3>El detalle</h3>' + tablaHtml(delMes('tramos'), [['quien','Quién'],['tramo','Agendada'],['compl_mig','Migraciones','cp','vis_mig'],['sm_mig','SM migr.','pct'],['desiste_mig','Desiste migr.','pct'],['compl_alta','Altas','cp','vis_alta'],['sm_alta','SM altas','pct'],['compl_rep','Reparaciones','cp','vis_rep'],['sm_rep','SM rep.','pct']], esDom)
+      + '<div class="az-dos"><div><h3>Agendadas el día anterior: ¿a qué hora?</h3>' + tablaHtml(delMes('hora_agenda'), [['hora','Hora'],['compl_mig_area','Migr. área','cp','vis_mig_area'],['sm_mig_area','SM migr. área','pct'],['compl_mig_dominion','Migr. Dominion','cp','vis_mig_dominion'],['compl_alta_area','Altas área','cp','vis_alta_area']]) + '</div>'
+      + '<div><h3>Canceladas según la anticipación</h3>' + tablaHtml(delMes('canceladas_tramo'), [['tramo','Agendada'],['canc_alta','Altas canc.','pct','asig_alta'],['canc_mig','Migr. canc.','pct','asig_mig'],['canc_rep','Rep. canc.','pct','asig_rep']]) + '<div class="az-nota">Debajo, las asignadas (sin bucket).</div></div></div>');
 
-    /* 6. evolucion */
+    /* 6 evolucion */
     const acts = ['Migración','Alta','Reparación'], an = { 'Migración':'Migraciones', 'Alta':'Altas', 'Reparación':'Reparaciones' };
-    h += '<details class="az-sec" open><summary>6. Los meses seguidos</summary><div class="az-nota">Esta parte no cambia con el mes elegido.</div>'
-      + '<h3>Mes a mes, por empresa</h3><div class="az-chips">' + acts.map(function(a){ return '<button class="' + (AZ.act === a ? 'on' : '') + '" onclick="azAct(\'' + a + '\')">' + an[a] + '</button>'; }).join('') + '</div><div class="az-g" id="azG4"></div>'
-      + '<h3>Semana a semana: Dominion contra el resto de las empresas juntas</h3><div class="az-chips">' + acts.map(function(a){ return '<button class="' + (AZ.sem === a ? 'on' : '') + '" onclick="azSem(\'' + a + '\')">' + an[a] + '</button>'; }).join('') + '</div><div class="az-g" id="azG5"></div>'
-      + '<div class="az-nota">Semanas de lunes a sábado. Línea roja: meta 60 %.</div>'
-      + '<h3>Anticipación de las migraciones</h3>' + tablaHtml(tabla('anticipacion_mes').map(function(r){ const x = mesInfo(r.mes); return Object.assign({ nom: x ? x.nombre : r.mes }, r); }), [['nom','Mes'],['Dominion','Días promedio Dominion','num'],['Resto','Días promedio resto','num'],['mismo_dia_Dominion','Mismo día Dominion','pct'],['mismo_dia_Resto','Mismo día resto','pct']])
-      + '<div class="az-nota">Migraciones asignadas sin canceladas.</div></details>';
-    h += '<div class="az-nota">Fuente: export completos de la carpeta completos_seguimiento (generar_analisis.py). Solo fibra (NFTT, FTTH, CFTT). Los números muestran qué cosas van juntas, no prueban que una cause la otra.</div></div>';
+    h += sec('az-s6', 's6', '6. Los meses seguidos', 'no cambia con el mes elegido',
+      '<h3>Mes a mes, por empresa</h3><div class="az-chips">' + acts.map(function(a){ return '<button class="' + (AZ.act === a ? 'on' : '') + '" onclick="azAct(\'' + a + '\')">' + an[a] + '</button>'; }).join('') + '</div><div class="az-g" id="azG4"></div>'
+      + '<h3>Semana a semana: Dominion contra el resto juntas</h3><div class="az-chips">' + acts.map(function(a){ return '<button class="' + (AZ.sem === a ? 'on' : '') + '" onclick="azSem(\'' + a + '\')">' + an[a] + '</button>'; }).join('') + '</div><div class="az-g" id="azG5"></div>'
+      + '<div class="az-nota">Franja verde: sobre la meta de 60 %. Semanas de lunes a sábado.</div>'
+      + '<h3>Anticipación de las migraciones</h3>' + tablaHtml(tabla('anticipacion_mes').map(function(r){ const x = mesInfo(r.mes); return Object.assign({ nom: x ? x.nombre : r.mes }, r); }), [['nom','Mes'],['Dominion','Días promedio Dominion','num'],['Resto','Días promedio resto','num'],['mismo_dia_Dominion','Mismo día Dominion','pct'],['mismo_dia_Resto','Mismo día resto','pct']]));
+    h += '<div class="az-pie">Fuente: export completos de completos_seguimiento (generar_analisis.py). Solo fibra (NFTT, FTTH, CFTT). Completitud = completadas ÷ (completadas + no realizadas). Los números muestran qué cosas van juntas, no prueban que una cause la otra.</div></div>';
     m.innerHTML = h; m.scrollTop = y;
 
     /* graficos */
-    const W = ancho();
-    const g1 = document.getElementById('azG1'), w1 = g1 ? Math.max(300, g1.clientWidth) : W;
+    const anchoDe = function(id){ const g = document.getElementById(id); return g ? Math.max(300, g.clientWidth) : 600; };
+    const pinta = function(id, html){ const g = document.getElementById(id); if(g){ g.innerHTML = html; conGlobo(g); } };
     const e1 = delMes('empresas').filter(function(r){ return !nada(r.completitud); }).sort(function(a, b){ return b.completitud - a.completitud; });
-    if(g1){ g1.innerHTML = svgBarras(w1, e1.map(function(r){ return { lab:r.emp + ' (' + ent(r.visitadas) + ')', vals:[r.completitud] }; }), 1, ['Completitud'], [COL.DOMI], 100, META);
-      g1.querySelectorAll('rect').forEach(function(rc, i){ if(e1[i] && e1[i].emp !== 'DOMI') rc.setAttribute('fill', '#94a3b8'); }); conGlobo(g1); }
-    const g2 = document.getElementById('azG2');
-    if(g2){ const c = delMes('causas'); const mx = Math.max.apply(null, [1].concat(c.map(function(r){ return Math.max(+r.Dominion || 0, +r.Resto || 0); })));
-      g2.innerHTML = svgBarras(Math.max(300, g2.clientWidth), c.map(function(r){ return { lab:r.causa, vals:[r.Dominion, r.Resto] }; }), 2, ['Dominion','Resto'], [COL.Dominion, COL.Resto], Math.ceil(mx * 1.1), null); conGlobo(g2); }
-    const g3 = document.getElementById('azG3');
-    if(g3){ const t = delMes('tramos').filter(function(r){ return r.quien === AZ.quien; });
-      g3.innerHTML = svgBarras(Math.max(300, g3.clientWidth), t.map(function(r){ return { lab:r.tramo, vals:[r.compl_alta, r.compl_mig, r.compl_rep] }; }), 3, ['Altas','Migraciones','Reparaciones'], ACT_COL, 100, META); conGlobo(g3); }
-    const g4 = document.getElementById('azG4');
-    if(g4){ const r = tabla('mes_empresa').filter(function(x){ return x.actividad === AZ.act; }); const v = {}; EMP.forEach(function(e){ v[e] = r.map(function(x){ return x[e]; }); });
-      g4.innerHTML = svgLineas(Math.max(300, g4.clientWidth), r.map(function(x){ const i = mesInfo(x.mes); return i ? i.nombre + (i.en_curso ? '*' : '') : x.mes; }), EMP, v, META); conGlobo(g4); }
-    const g5 = document.getElementById('azG5');
-    if(g5){ const r = tabla('semana').filter(function(x){ return x.actividad === AZ.sem; }); const v = { Dominion:r.map(function(x){ return x.Dominion; }), Resto:r.map(function(x){ return x.Resto; }) };
-      g5.innerHTML = svgLineas(Math.max(300, g5.clientWidth), r.map(function(x){ return x.semana; }), ['Dominion','Resto'], v, META, r.map(function(x){ return 'desde ' + x.desde; })); conGlobo(g5); }
+    pinta('azG1', barrasH(anchoDe('azG1'), e1.map(function(r){ return { lab:r.emp, dom:r.emp === 'DOMI', vals:[r.completitud], n:[r.visitadas] }; }), 1, ['Completitud'], [function(f){ return f.dom ? '#1d4ed8' : '#cbd5e1'; }], 100, META));
+    const c = delMes('causas').filter(function(r){ return !nada(r.Dominion) && !nada(r.Resto); });
+    pinta('azG2', diverge(anchoDe('azG2'), c.map(function(r){ return { lab:r.causa, dom:+r.Dominion, res:+r.Resto }; }).sort(function(a, b){ return (a.dom - a.res) - (b.dom - b.res); })));
+    const mx7 = Math.max.apply(null, [1].concat(c.map(function(r){ return Math.max(+r.Dominion || 0, +r.Resto || 0); })));
+    pinta('azG7', barrasH(anchoDe('azG7'), c.map(function(r){ return { lab:r.causa, vals:[r.Dominion, r.Resto] }; }), 2, ['Dominion','Resto'], ['#1d4ed8','#94a3b8'], Math.ceil(mx7 * 1.15), null));
+    const fz = delMes('fuera_zona');
+    pinta('azG6', fz.length ? pesas(anchoDe('azG6'), fz.map(function(r){ return { lab:r.caso, a:+r.dominion, b:+r.resto, n:r.vis_dominion, nb:r.vis_resto }; })) : '<div class="az-nota">Este mes Dominion no tuvo 5 o más visitas de una actividad fuera de su zona.</div>');
+    const cg = delMes('carga').filter(function(r){ return !nada(r.ordenes_por_tecnico); });
+    pinta('azG8', barrasH(anchoDe('azG8'), cg.map(function(r){ return { lab:r.emp, dom:r.emp === 'DOMI', vals:[r.ordenes_por_tecnico, r.completadas_por_tecnico] }; }), 2, ['Órdenes por técnico','Completadas por técnico'], ['#cbd5e1', function(f){ return f.dom ? '#1d4ed8' : '#64748b'; }], Math.max(4, Math.ceil(Math.max.apply(null, cg.map(function(r){ return +r.ordenes_por_tecnico || 0; })))), null, num).replace(/>(\d)%</g, '>$1<'));
+    const tr = ['Mismo día','1 día antes','2-3 días','4-7 días','8 o más'];
+    const vt = function(q, campo){ return tr.map(function(t){ return fila('tramos', { mes:AZ.mes, quien:q, tramo:t })[campo]; }); };
+    const nt = function(q){ return tr.map(function(t){ const r = fila('tramos', { mes:AZ.mes, quien:q, tramo:t }); return r['vis_' + AZ.tramo] != null ? r['vis_' + AZ.tramo] + ' visit.' : ''; }); };
+    pinta('azG3', lineas(anchoDe('azG3'), tr, ['Dominion','Área'], { Dominion:vt('Dominion', 'compl_' + AZ.tramo), 'Área':vt('Área', 'compl_' + AZ.tramo) }, META, nt('Dominion')));
+    pinta('azG9', lineas(anchoDe('azG9'), tr, ['Dominion','Área'], { Dominion:vt('Dominion', 'sm_' + AZ.tramo), 'Área':vt('Área', 'sm_' + AZ.tramo) }, -1, nt('Dominion')).replace(/<rect x="[^"]*" y="[^"]*" width="[^"]*" height="[^"]*" fill="#f0fdf4"\/>/, ''));
+    const r4 = tabla('mes_empresa').filter(function(x){ return x.actividad === AZ.act; }), v4 = {}; EMP.forEach(function(e){ v4[e] = r4.map(function(x){ return x[e]; }); });
+    pinta('azG4', lineas(anchoDe('azG4'), r4.map(function(x){ const i = mesInfo(x.mes); return i ? i.nombre + (i.en_curso ? ' (en curso)' : '') : x.mes; }), EMP, v4, META));
+    const r5 = tabla('semana').filter(function(x){ return x.actividad === AZ.sem; });
+    pinta('azG5', lineas(anchoDe('azG5'), r5.map(function(x){ return x.semana; }), ['Dominion','Resto'], { Dominion:r5.map(function(x){ return x.Dominion; }), Resto:r5.map(function(x){ return x.Resto; }) }, META, r5.map(function(x){ return 'desde ' + x.desde; }), { Resto:'Resto de empresas' }));
   }
 
   window.azAbrir = function(){
@@ -26144,7 +26243,8 @@ function anRcSet(fam, m){ AN_RC[fam] = m; try { anPintar(); } catch(e){} }
   window.azMes = function(v){ AZ.mes = v; azPintar(); };
   window.azAct = function(v){ AZ.act = v; azPintar(); };
   window.azSem = function(v){ AZ.sem = v; azPintar(); };
-  window.azQuien = function(v){ AZ.quien = v; azPintar(); };
+  window.azTramo = function(v){ AZ.tramo = v; azPintar(); };
+  window.azIr = function(id){ const s = document.getElementById(id), m = document.getElementById('azPage'), h = m && m.querySelector('.az-head'); if(!s || !m) return; s.open = true; m.scrollTo({ top: s.offsetTop - (h ? h.offsetHeight : 0) - 10, behavior:'smooth' }); };
 
   /* boton "Analisis" al lado de Pantalla 3 (solo Luis, como la Pantalla 3) */
   const _ph = pzPantHtml, _ir = irPantalla;
@@ -26158,7 +26258,6 @@ function anRcSet(fam, m){ AN_RC[fam] = m; try { anPintar(); } catch(e){} }
     if(azAbierta()) azCerrar();
     return _ir.apply(this, arguments);
   };
-  /* la cabecera de Analisis de gestion ya se pinto: se repinta para que aparezca el boton */
   setTimeout(function(){ try { const p = document.getElementById('anPage'); if(p && p.classList.contains('abierto') && typeof anPintar === 'function'){ const s = p.querySelector('.an-head .pz-pant'); if(s) s.remove(); anPintar(); } } catch(e){} }, 0);
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && azAbierta()) azCerrar(); });
   let _azW = 0;
