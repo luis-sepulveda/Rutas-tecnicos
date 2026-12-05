@@ -127,6 +127,13 @@ if(PZ_ACTIVA && !pzAbierta()) document.documentElement.classList.add('pz-cerrada
       f.setAttribute('style', 'position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483646;background:#b91c1c;color:#fff;font:700 12.5px system-ui,sans-serif;padding:4px 14px;border-radius:0 0 10px 10px;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none');
       f.textContent = '🔒 Bloqueo activado: solo tú estás entrando';
       document.body.appendChild(f);
+      /* (05-12-2026) Luis: "lo único que me molesta es el aviso del bloqueo" -> se ve 5 segundos y queda
+         solo un candado chico abajo a la derecha (al pasar el mouse dice el aviso). */
+      setTimeout(function(){
+        if(!f.isConnected) return;
+        f.classList.add('chico'); f.textContent = '🔒'; f.title = 'Bloqueo activado: solo tú estás entrando';
+        f.setAttribute('style', 'position:fixed;right:14px;bottom:14px;z-index:2147483646;background:#b91c1c;color:#fff;font:15px system-ui,sans-serif;width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:50%;box-shadow:0 3px 10px rgba(0,0,0,.35);opacity:.85;cursor:default');
+      }, 5000);
     };
     if(document.body) poner(); else document.addEventListener('DOMContentLoaded', poner);
   };
@@ -25920,7 +25927,7 @@ function anRcSet(fam, m){ AN_RC[fam] = m; try { anPintar(); } catch(e){} }
 #azPage .az-carga { padding:60px; text-align:center; color:#cbd5e1; }
 #azPage .az-pie { color:#94a3b8; font-size:12px; margin-top:12px; }
 /* (05-12-2026 11:10) la franja roja "Bloqueo activado" tapaba los botones de pantallas */
-body:has(#pzSoloYo) #azPage .az-head { padding-top:30px; }
+body:has(#pzSoloYo:not(.chico)) #azPage .az-head { padding-top:30px; }
 @media (max-width:700px){ #azPage .az-body { padding:12px; } #azPage .az-dos { grid-template-columns:1fr; } #azPage .az-meses button { min-width:0; } }
 </style>
 <script>
@@ -26279,7 +26286,7 @@ body:has(#pzSoloYo) #azPage .az-head { padding-top:30px; }
 #adPage { display:none; position:fixed; inset:0; z-index:9002; background:#13213c; overflow:auto; font-family:'DM Sans','Segoe UI',Arial,sans-serif; color:#0f172a; }
 #adPage.abierto { display:block; }
 #adPage .ad-head { position:sticky; top:0; z-index:5; background:#0b1628; color:#fff; padding:12px 20px 10px; box-shadow:0 2px 12px rgba(0,0,0,.35); }
-body:has(#pzSoloYo) #adPage .ad-head { padding-top:30px; }
+body:has(#pzSoloYo:not(.chico)) #adPage .ad-head { padding-top:30px; }
 #adPage .ad-fila { display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; max-width:1240px; margin:0 auto; }
 #adPage .ad-head h1 { margin:0; font-size:20px; font-weight:800; }
 #adPage .ad-sub { color:#94a3b8; font-size:13px; }
