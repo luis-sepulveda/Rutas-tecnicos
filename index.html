@@ -25919,6 +25919,8 @@ function anRcSet(fam, m){ AN_RC[fam] = m; try { anPintar(); } catch(e){} }
 #azPage .az-chips button.on { background:#0f1d33; color:#fff; }
 #azPage .az-carga { padding:60px; text-align:center; color:#cbd5e1; }
 #azPage .az-pie { color:#94a3b8; font-size:12px; margin-top:12px; }
+/* (05-12-2026 11:10) la franja roja "Bloqueo activado" tapaba los botones de pantallas */
+body:has(#pzSoloYo) #azPage .az-head { padding-top:30px; }
 @media (max-width:700px){ #azPage .az-body { padding:12px; } #azPage .az-dos { grid-template-columns:1fr; } #azPage .az-meses button { min-width:0; } }
 </style>
 <script>
@@ -25934,7 +25936,7 @@ function anRcSet(fam, m){ AN_RC[fam] = m; try { anPintar(); } catch(e){} }
   const META = 60, AMB = 50;
   const esc = function(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); };
   const nada = function(v){ return v === null || v === undefined || v === '' || isNaN(+v); };
-  const pct = function(v){ return nada(v) ? '—' : (+v).toFixed(2).replace('.', ',') + ' %'; };
+  const pct = function(v){ return nada(v) ? '—' : (+v).toFixed(2).replace('.', ',') + '\u00a0%'; };   /* espacio que no se corta: el % no queda solo en otra linea */
   const num = function(v){ return nada(v) ? '—' : (+v).toFixed(2).replace('.', ','); };
   const ent = function(v){ return nada(v) ? '—' : Math.round(+v).toLocaleString('es-CL'); };
   const pts = function(v){ return nada(v) ? '—' : ((+v) > 0 ? '+' : '') + (+v).toFixed(2).replace('.', ','); };
@@ -26062,7 +26064,7 @@ function anRcSet(fam, m){ AN_RC[fam] = m; try { anPintar(); } catch(e){} }
       s += '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + (dom ? 3.2 : 1.8) + '"' + (dom ? '' : (sr === 'Resto' || sr === 'Área' ? ' stroke-dasharray="6 4"' : ' opacity=".75"')) + '/>';
       valores[sr].forEach(function(v, i){ if(nada(v)) return; s += '<circle cx="' + px(i) + '" cy="' + py(+v) + '" r="' + (dom ? 4.5 : 3) + '" fill="' + c + '" data-tip="' + esc(xs[i] + (extra && extra[i] ? ' (' + extra[i] + ')' : '') + ' · ' + nom + ': ' + pct(v)) + '"/>'; });
       let li = -1; valores[sr].forEach(function(v, i){ if(!nada(v)) li = i; });
-      if(li >= 0) etq.push({ x:px(li) + 8, y:py(+valores[sr][li]) + 4, c:dom ? '#1d4ed8' : c, w:dom ? 800 : 600, t:nom + (dom ? ' ' + pct(valores[sr][li]).replace(' %', '%') : '') });
+      if(li >= 0) etq.push({ x:px(li) + 8, y:py(+valores[sr][li]) + 4, c:dom ? '#1d4ed8' : c, w:dom ? 800 : 600, t:nom + (dom ? ' ' + pct(valores[sr][li]).replace('\u00a0%', '%') : '') });
     });
     etq.sort(function(a, b){ return a.y - b.y; });
     for(let k = 1; k < etq.length; k++){ if(etq[k].y - etq[k - 1].y < 13) etq[k].y = etq[k - 1].y + 13; }
@@ -26107,7 +26109,7 @@ function anRcSet(fam, m){ AN_RC[fam] = m; try { anPintar(); } catch(e){} }
     });
     const md = fila('tramos', { mes:AZ.mes, quien:'Dominion', tramo:'Mismo día' }), m23 = fila('tramos', { mes:AZ.mes, quien:'Dominion', tramo:'2-3 días' }), ma = fila('tramos', { mes:AZ.mes, quien:'Área', tramo:'Mismo día' }), ma23 = fila('tramos', { mes:AZ.mes, quien:'Área', tramo:'2-3 días' });
     if(!nada(md.compl_mig) && md.vis_mig >= 20 && !nada(m23.compl_mig)) L.push([md.compl_mig < m23.compl_mig - 3 ? 'a' : 'i', 'Agendadas el mismo día', 'Migraciones Dominion del mismo día: <b>' + pct(md.compl_mig) + '</b> (' + ent(md.vis_mig) + ' visitadas, Sin moradores ' + pct(md.sm_mig) + '); con 2-3 días, ' + pct(m23.compl_mig) + '. En toda el área: ' + pct(ma.compl_mig) + '.']);
-    else if(!nada(ma.compl_mig)) L.push(['a', 'Agendadas el mismo día', 'En toda el área las migraciones del mismo día completan <b>' + pct(ma.compl_mig) + '</b> (Sin moradores ' + pct(ma.sm_mig) + ')' + (!nada(ma23.compl_mig) ? ', contra ' + pct(ma23.compl_mig) + ' con 2-3 días' : '') + '. Dominion tuvo ' + ent(md.vis_mig) + ' este mes.']);
+    else if(!nada(ma.compl_mig)) L.push(['a', 'Agendadas el mismo día', 'En toda el área las migraciones del mismo día completan <b>' + pct(ma.compl_mig) + '</b> (Sin moradores ' + pct(ma.sm_mig) + ')' + (!nada(ma23.compl_mig) ? ', contra ' + pct(ma23.compl_mig) + ' con 2-3 días' : '') + '. Dominion tuvo solo ' + ent(md.vis_mig) + ' migraciones agendadas el mismo día este mes.']);
     const r47 = fila('tramos', { mes:AZ.mes, quien:'Área', tramo:'4-7 días' }), r0 = fila('tramos', { mes:AZ.mes, quien:'Área', tramo:'Mismo día' });
     if(!nada(r47.compl_rep) && r47.vis_rep >= 20 && !nada(r0.compl_rep)) L.push(['a', 'Reparaciones que esperan', 'En el área, con 4 a 7 días de espera completan <b>' + pct(r47.compl_rep) + '</b> (Sin moradores ' + pct(r47.sm_rep) + '); las del mismo día, ' + pct(r0.compl_rep) + '.']);
     const fz = delMes('fuera_zona').slice().sort(function(a, b){ return a.diferencia - b.diferencia; });
