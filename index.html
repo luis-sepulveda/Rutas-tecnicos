@@ -26269,5 +26269,258 @@ body:has(#pzSoloYo) #azPage .az-head { padding-top:30px; }
   setTimeout(azPorDireccion, 1500);
 })();
 </script>
+<style>
+/* ===== (05-12-2026) ANALISIS DIARIO · NO REALIZADAS QUE SE REPITEN (solo Luis) =====
+   Luis: "necesito un boton que me muestre como analisis por dia, todas las actividades no realizadas
+   que nos afectan como dominion, que estamos visitando una y otra vez ... vtr vuelve a crearla con otra
+   orden y se vuelve a derivar y le afecta a 1 2 3 tecnicos" / boton "Analisis diario" al lado de Analisis.
+   Datos: analisis_diario.json (generar_analisis.py; cifrado en Actividades-diario; trae direcciones).
+   Para quitarlo: borrar este bloque (style + script). */
+#adPage { display:none; position:fixed; inset:0; z-index:9002; background:#13213c; overflow:auto; font-family:'DM Sans','Segoe UI',Arial,sans-serif; color:#0f172a; }
+#adPage.abierto { display:block; }
+#adPage .ad-head { position:sticky; top:0; z-index:5; background:#0b1628; color:#fff; padding:12px 20px 10px; box-shadow:0 2px 12px rgba(0,0,0,.35); }
+body:has(#pzSoloYo) #adPage .ad-head { padding-top:30px; }
+#adPage .ad-fila { display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; max-width:1240px; margin:0 auto; }
+#adPage .ad-head h1 { margin:0; font-size:20px; font-weight:800; }
+#adPage .ad-sub { color:#94a3b8; font-size:13px; }
+#adPage .ad-head .pz-pant { margin-left:0; }
+#adPage .ad-cerrar { margin-left:auto; background:rgba(255,255,255,.1); color:#fff; border:1px solid rgba(255,255,255,.25); border-radius:8px; padding:6px 12px; font:700 13px inherit; cursor:pointer; }
+#adPage .ad-dia { display:flex; align-items:center; gap:8px; margin-top:10px; }
+#adPage .ad-dia button.fl { background:rgba(255,255,255,.1); color:#fff; border:1px solid rgba(255,255,255,.25); border-radius:8px; width:34px; height:34px; font:800 16px inherit; cursor:pointer; }
+#adPage .ad-dia button.fl:disabled { opacity:.3; cursor:default; }
+#adPage .ad-dia .fe { font-size:18px; font-weight:800; min-width:250px; text-align:center; }
+#adPage .ad-dia select { background:#fff; border:0; border-radius:8px; padding:7px 10px; font:600 13px inherit; }
+#adPage .ad-barras { margin-top:8px; position:relative; }
+#adPage .ad-barras svg text { font:10.5px 'DM Sans',Arial; fill:#94a3b8; }
+#adPage .ad-body { max-width:1240px; margin:0 auto; padding:16px 20px 60px; }
+#adPage .ad-kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin-bottom:14px; }
+#adPage .ad-kpi { background:#fff; border-radius:14px; padding:12px 16px; border-left:6px solid #64748b; }
+#adPage .ad-kpi .n { font-size:30px; font-weight:800; line-height:1.1; }
+#adPage .ad-kpi .t { font-size:13.5px; font-weight:800; margin-top:2px; }
+#adPage .ad-kpi .p { font-size:12.3px; color:#64748b; margin-top:2px; }
+#adPage .k-gr { border-left-color:#475569; } #adPage .k-ro { border-left-color:#dc2626; } #adPage .k-ro .n { color:#b91c1c; }
+#adPage .k-na { border-left-color:#ea580c; } #adPage .k-na .n { color:#c2410c; } #adPage .k-mo { border-left-color:#7c3aed; } #adPage .k-mo .n { color:#6d28d9; }
+#adPage .ad-dos { display:grid; grid-template-columns:minmax(0, 1fr) 360px; gap:14px; align-items:start; }
+#adPage .ad-card { background:#fff; border-radius:14px; overflow:hidden; margin-bottom:14px; }
+#adPage .ad-card > h2 { margin:0; padding:10px 14px; font-size:15px; color:#fff; display:flex; align-items:center; gap:8px; }
+#adPage .ad-card > h2 small { font-weight:500; opacity:.85; font-size:12px; }
+#adPage .h-az { background:#1d4ed8; } #adPage .h-ro { background:#b91c1c; } #adPage .h-mo { background:#7c3aed; } #adPage .h-gr { background:#334155; }
+#adPage .ad-in { padding:10px 14px 14px; }
+#adPage .ad-filtros { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; }
+#adPage .ad-chips { display:inline-flex; gap:3px; background:#f1f5f9; border-radius:999px; padding:3px; flex-wrap:wrap; }
+#adPage .ad-chips button { border:0; background:transparent; color:#334155; border-radius:999px; padding:5px 11px; font:700 12.5px inherit; cursor:pointer; }
+#adPage .ad-chips button.on { background:#0f1d33; color:#fff; }
+#adPage .ad-chips button b { font-weight:800; margin-left:4px; opacity:.75; }
+#adPage .ad-buscar { flex:1; min-width:180px; border:1px solid #cbd5e1; border-radius:999px; padding:7px 12px; font:500 13px inherit; }
+#adPage .ad-caso { border:1px solid #e2e8f0; border-radius:12px; margin:0 0 10px; overflow:hidden; }
+#adPage .ad-caso.mismo { border-color:#fca5a5; } #adPage .ad-caso.vuelve { border-color:#fdba74; }
+#adPage .ad-caso .cab { padding:9px 12px; display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; background:#f8fafc; cursor:pointer; }
+#adPage .ad-caso .cab .dr { font-weight:800; font-size:14.5px; }
+#adPage .ad-caso .cab .ci { color:#64748b; font-size:12.5px; }
+#adPage .bd { display:inline-block; border-radius:999px; padding:2px 9px; font-size:11.5px; font-weight:800; white-space:nowrap; }
+#adPage .b-tp { background:#e0e7ff; color:#3730a3; } #adPage .b-ro { background:#fee2e2; color:#991b1b; } #adPage .b-na { background:#ffedd5; color:#9a3412; }
+#adPage .b-mo { background:#ede9fe; color:#5b21b6; } #adPage .b-ok { background:#dcfce7; color:#166534; } #adPage .b-no { background:#1f2937; color:#fff; }
+#adPage .b-gr { background:#e2e8f0; color:#334155; }
+#adPage .ad-caso .lin { padding:4px 12px 10px; }
+#adPage table.ad-t { width:100%; border-collapse:collapse; font-size:12.8px; }
+#adPage table.ad-t th { text-align:left; font-size:11px; color:#64748b; text-transform:uppercase; letter-spacing:.03em; padding:6px 6px 4px; border-bottom:1px solid #e2e8f0; white-space:nowrap; }
+#adPage table.ad-t td { padding:5px 6px; border-bottom:1px solid #f1f5f9; vertical-align:top; }
+#adPage table.ad-t tr.hoy td { background:#fffbeb; }
+#adPage table.ad-t tr.otra td { color:#64748b; }
+#adPage .e-ok { color:#15803d; font-weight:800; } #adPage .e-no { color:#b91c1c; font-weight:800; }
+#adPage .ad-res table { width:100%; border-collapse:collapse; font-size:12.8px; }
+#adPage .ad-res th { text-align:right; font-size:10.8px; color:#64748b; text-transform:uppercase; padding:4px 5px; border-bottom:1px solid #e2e8f0; }
+#adPage .ad-res td { text-align:right; padding:5px; border-bottom:1px solid #f1f5f9; }
+#adPage .ad-res th:first-child, #adPage .ad-res td:first-child { text-align:left; }
+#adPage .ad-res tr.cl { cursor:pointer; } #adPage .ad-res tr.cl:hover td { background:#f8fafc; } #adPage .ad-res tr.on td { background:#eff6ff; font-weight:800; }
+#adPage .ad-nota { font-size:12.2px; color:#64748b; margin:6px 0 0; }
+#adPage .ad-vacio { padding:18px; text-align:center; color:#64748b; }
+#adPage .ad-carga { padding:60px; text-align:center; color:#cbd5e1; }
+#adPage .ad-tip { position:absolute; pointer-events:none; background:#fff; color:#0f172a; font-size:12px; padding:5px 8px; border-radius:6px; white-space:nowrap; z-index:6; display:none; box-shadow:0 4px 14px rgba(0,0,0,.35); }
+@media (max-width:980px){ #adPage .ad-dos { grid-template-columns:1fr; } }
+</style>
+<script>
+/* ===== (05-12-2026) ANALISIS DIARIO · NO REALIZADAS QUE SE REPITEN (solo Luis) ===== */
+(function(){
+  if(typeof pzPantHtml !== 'function' || typeof irPantalla !== 'function' || typeof mdSoyLuis !== 'function') return;
+  let URL_AD = 'https://luis-sepulveda.github.io/Actividades-diario/analisis_diario.json';
+  try { URL_AD = URL_ACTIVIDADES + 'analisis_diario.json'; } catch(e){}
+  const AD = { d:null, err:null, cargando:false, dia:null, ver:'rep', act:'', q:'', tec:'', abiertos:{} };
+  const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const esc = function(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); };
+  const pct = function(a, b){ return b ? (100 * a / b).toFixed(2).replace('.', ',') + ' %' : '—'; };
+  const fechaLarga = function(s){ const p = s.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]); return DIAS[d.getDay()] + ' ' + (+p[2]) + ' de ' + MESES[+p[1] - 1]; };
+  const fechaCorta = function(s){ const p = s.split('-'); return p[2] + '-' + p[1]; };
+  const grupoAct = function(t){ t = String(t || ''); return /^Alta/.test(t) ? 'Alta' : /^Migraci/.test(t) ? 'Migración' : /^Reparaci/.test(t) ? 'Reparación' : 'Otras'; };
+
+  async function adBajar(){
+    if(AD.cargando) return; AD.cargando = true; AD.err = null;
+    try {
+      const r = await fetch(URL_AD + '?t=' + Date.now(), { cache:'no-store' });
+      if(!r.ok) throw new Error(r.status === 404 ? 'todavía no está subido analisis_diario.json a Actividades-diario' : 'no se pudo bajar (' + r.status + ')');
+      const js = await r.json();
+      if(!js || !js.dias || !js.casos) throw new Error('el archivo no se pudo abrir (¿falta la clave?)');
+      AD.d = js;
+      if(!AD.dia || !js.casos[AD.dia]) AD.dia = js.dias.length ? js.dias[js.dias.length - 1].dia : null;
+    } catch(e){ AD.err = String(e && e.message || e); }
+    AD.cargando = false; adPintar();
+  }
+
+  function esRep(c){ return c.n_hoy >= 2 || c.antes_nr >= 1; }
+  function clase(c){ return c.n_hoy >= 2 ? 'mismo' : c.antes_nr >= 1 ? 'vuelve' : 'nueva'; }
+  function nrHoyDe(c){ return c.vis.filter(function(v){ return v.hoy && v.emp === 'DOMI' && v.est === 'No Realizada'; }); }
+
+  /* barras de los ultimos dias: gris = no realizadas, rojo = en direcciones repetidas; clic = ir al dia */
+  function barras(W){
+    const ds = AD.d.dias, H = 92, ml = 26, mr = 6, mt = 8, mb = 18, n = ds.length;
+    const mx = Math.max.apply(null, [5].concat(ds.map(function(d){ return d.nr; })));
+    const bw = (W - ml - mr) / n, y = function(v){ return mt + (H - mt - mb) * (1 - v / mx); };
+    let s = '<svg width="' + W + '" height="' + H + '" role="img" aria-label="No realizadas de Dominion por día">';
+    [0, Math.round(mx / 2), mx].forEach(function(v){ s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="rgba(255,255,255,.08)"/><text x="' + (ml - 4) + '" y="' + (y(v) + 3) + '" text-anchor="end">' + v + '</text>'; });
+    ds.forEach(function(d, i){
+      const x = ml + i * bw + 1, w = Math.max(2, bw - 2), on = d.dia === AD.dia;
+      const tip = fechaLarga(d.dia) + ': ' + d.nr + ' no realizadas · ' + d.nr_rep + ' en direcciones repetidas (' + pct(d.nr_rep, d.nr) + ')';
+      s += '<g data-dia="' + d.dia + '" data-tip="' + esc(tip) + '" style="cursor:pointer"><rect x="' + x + '" y="' + mt + '" width="' + w + '" height="' + (H - mt - mb) + '" fill="' + (on ? 'rgba(255,255,255,.14)' : 'transparent') + '"/>'
+        + '<rect x="' + x + '" y="' + y(d.nr) + '" width="' + w + '" height="' + (y(0) - y(d.nr)) + '" rx="2" fill="#64748b"/>'
+        + '<rect x="' + x + '" y="' + y(d.nr_rep) + '" width="' + w + '" height="' + (y(0) - y(d.nr_rep)) + '" rx="2" fill="' + (on ? '#fbbf24' : '#ef4444') + '"/></g>';
+      const p = d.dia.split('-');
+      if(p[2] === '01' || i === 0 || on) s += '<text x="' + (x + w / 2) + '" y="' + (H - 4) + '" text-anchor="middle" style="' + (on ? 'fill:#fbbf24;font-weight:800' : '') + '">' + fechaCorta(d.dia) + '</text>';
+    });
+    return s + '</svg>';
+  }
+
+  function casoHtml(c, i){
+    const k = AD.dia + '|' + c.dir, ab = AD.abiertos[k] !== undefined ? AD.abiertos[k] : (esRep(c) && i < 8);
+    let b = '<span class="bd b-tp">' + esc(c.tp) + '</span>';
+    if(c.n_hoy >= 2) b += '<span class="bd b-ro">🔁 ' + c.n_hoy + ' visitas hoy</span>';
+    if(c.antes_nr >= 1) b += '<span class="bd b-na">↩ ' + c.antes_nr + ' quiebre' + (c.antes_nr > 1 ? 's' : '') + ' antes · ' + c.antes_dias + ' día' + (c.antes_dias > 1 ? 's' : '') + '</span>';
+    if(c.tecs_total.length >= 2) b += '<span class="bd b-mo">👷 ' + c.tecs_total.length + ' técnicos</span>';
+    if(c.mismo_cod >= 2) b += '<span class="bd b-gr">' + c.mismo_cod + '× ' + esc(c.cod_rep) + '</span>';
+    if(c.otras.length) b += '<span class="bd b-gr">También fue: ' + esc(c.otras.join(', ')) + '</span>';
+    b += c.final === 'Completado' ? '<span class="bd b-ok">✔ Se completó ese día' + (c.final_emp && c.final_emp !== 'DOMI' ? ' (' + esc(c.final_emp) + ')' : '') + '</span>' : '<span class="bd b-no">✖ Quedó sin realizar</span>';
+    let h = '<div class="ad-caso ' + clase(c) + '"><div class="cab" onclick="adAbre(\'' + esc(k).replace(/'/g, "\\'") + '\')"><span class="dr">' + esc(c.dir) + '</span><span class="ci">' + esc(c.ciudad) + '</span>' + b + '<span style="margin-left:auto;color:#64748b">' + (ab ? '▾' : '▸') + '</span></div>';
+    if(ab){
+      h += '<div class="lin"><table class="ad-t"><thead><tr><th>Fecha</th><th>Franja</th><th>Hora</th><th>Técnico</th><th>Actividad</th><th>Resultado</th><th>Motivo</th><th>Área derivación</th><th>Petición</th></tr></thead><tbody>';
+      c.vis.forEach(function(v){
+        h += '<tr class="' + (v.hoy ? 'hoy' : '') + (v.emp !== 'DOMI' ? ' otra' : '') + '"><td>' + esc(v.f) + (v.hoy ? ' <b>(este día)</b>' : '') + '</td><td>' + esc(v.fr) + '</td><td>' + esc(v.h) + '</td><td>' + (v.emp === 'DOMI' ? esc(v.tec) : '<i>' + esc(v.emp) + ' (otra empresa)</i>') + '</td><td>' + esc(v.tp) + '</td>'
+          + '<td class="' + (v.est === 'Completado' ? 'e-ok' : 'e-no') + '">' + (v.est === 'Completado' ? 'Completada' : 'No realizada') + '</td><td>' + esc(v.cod) + '</td><td>' + esc(v.der) + '</td><td>' + esc(v.ot) + '</td></tr>';
+      });
+      h += '</tbody></table></div>';
+    }
+    return h + '</div>';
+  }
+
+  function adPintar(){
+    const m = document.getElementById('adPage'); if(!m || !m.classList.contains('abierto')) return;
+    const y = m.scrollTop;
+    let h = '<div class="ad-head"><div class="ad-fila"><h1>📅 Análisis diario</h1><span class="ad-sub">No realizadas de Dominion que se repiten · misma dirección el mismo día o en los 30 días antes</span>'
+      + pzPantHtml(7) + '<button class="ad-cerrar" onclick="adCerrar()">✕ Cerrar</button></div>';
+    if(!AD.d){ m.innerHTML = h + '</div><div class="ad-carga">' + (AD.err ? 'No se pudo cargar: ' + esc(AD.err) + '.' : 'Cargando…') + '</div>'; if(!AD.d && !AD.err) adBajar(); return; }
+    const ds = AD.d.dias, i = ds.findIndex(function(d){ return d.dia === AD.dia; }), di = ds[i] || {};
+    h += '<div class="ad-fila ad-dia"><button class="fl" ' + (i <= 0 ? 'disabled' : '') + ' onclick="adMover(-1)">◀</button><span class="fe">' + esc(fechaLarga(AD.dia)) + '</span><button class="fl" ' + (i >= ds.length - 1 ? 'disabled' : '') + ' onclick="adMover(1)">▶</button>'
+      + '<select onchange="adDia(this.value)">' + ds.slice().reverse().map(function(d){ return '<option value="' + d.dia + '"' + (d.dia === AD.dia ? ' selected' : '') + '>' + esc(fechaLarga(d.dia)) + ' · ' + d.nr_rep + ' de ' + d.nr + '</option>'; }).join('') + '</select>'
+      + '</div></div>';
+
+    const casos = AD.d.casos[AD.dia] || [];
+    const rep = casos.filter(esRep), mismo = casos.filter(function(c){ return c.n_hoy >= 2; }), vuelve = casos.filter(function(c){ return c.antes_nr >= 1; });
+    h += '<div class="ad-body"><div class="ad-card" style="background:#0b1628;padding:8px 12px 2px;margin-bottom:12px"><div class="ad-sub" style="margin-bottom:2px">Últimos días · gris: no realizadas de Dominion · rojo: en direcciones que se repiten · toca una barra para ir a ese día</div><div class="ad-barras" id="adBarras" style="width:100%"></div></div><div class="ad-kpis">'
+      + '<div class="ad-kpi k-gr"><div class="n">' + di.nr + '</div><div class="t">No realizadas de Dominion</div><div class="p">en ' + di.dirs + ' direcciones distintas</div></div>'
+      + '<div class="ad-kpi k-ro"><div class="n">' + di.nr_rep + '</div><div class="t">En direcciones que se repiten</div><div class="p">' + pct(di.nr_rep, di.nr) + ' de las no realizadas del día</div></div>'
+      + '<div class="ad-kpi k-na"><div class="n">' + mismo.length + ' <span style="font-size:18px;color:#64748b">/ ' + vuelve.length + '</span></div><div class="t">Mismo día / vuelven de días antes</div><div class="p">direcciones recreadas y visitadas de nuevo ese día / que ya habían fallado</div></div>'
+      + '<div class="ad-kpi k-mo"><div class="n">' + di.tecs + '</div><div class="t">Técnicos afectados</div><div class="p">pasaron por esas direcciones (ese día o en los 30 días antes)</div></div>'
+      + '</div>';
+
+    /* filtros */
+    const acts = ['', 'Alta', 'Migración', 'Reparación', 'Otras'];
+    let lista = AD.ver === 'mismo' ? mismo : AD.ver === 'vuelve' ? vuelve : AD.ver === 'nueva' ? casos.filter(function(c){ return !esRep(c); }) : AD.ver === 'todas' ? casos : rep;
+    if(AD.act) lista = lista.filter(function(c){ return grupoAct(c.tp) === AD.act; });
+    if(AD.tec) lista = lista.filter(function(c){ return c.tecs_total.indexOf(AD.tec) >= 0; });
+    if(AD.q){ const q = AD.q.toLowerCase(); lista = lista.filter(function(c){ return (c.dir + ' ' + c.ciudad + ' ' + c.vis.map(function(v){ return v.tec + ' ' + v.ot + ' ' + v.cod; }).join(' ')).toLowerCase().indexOf(q) >= 0; }); }
+    const cuenta = function(arr){ return '<b>' + arr.length + '</b>'; };
+    h += '<div class="ad-dos"><div><div class="ad-card"><h2 class="h-az">Direcciones del día <small>' + lista.length + ' de ' + casos.length + '</small></h2><div class="ad-in"><div class="ad-filtros">'
+      + '<div class="ad-chips">' + [['rep','Se repiten', rep], ['mismo','Mismo día', mismo], ['vuelve','Vuelven', vuelve], ['nueva','Primera vez', casos.filter(function(c){ return !esRep(c); })], ['todas','Todas', casos]].map(function(o){ return '<button class="' + (AD.ver === o[0] ? 'on' : '') + '" onclick="adVer(\'' + o[0] + '\')">' + o[1] + cuenta(o[2]) + '</button>'; }).join('') + '</div>'
+      + '<div class="ad-chips">' + acts.map(function(a){ return '<button class="' + (AD.act === a ? 'on' : '') + '" onclick="adAct(\'' + a + '\')">' + (a ? (a === 'Otras' ? 'Otras' : a === 'Alta' ? 'Altas' : a === 'Migración' ? 'Migraciones' : 'Reparaciones') : 'Todas') + '</button>'; }).join('') + '</div>'
+      + '<input class="ad-buscar" id="adBuscar" placeholder="Buscar dirección, técnico, petición o motivo" value="' + esc(AD.q) + '" oninput="adBuscar(this.value)"></div>'
+      + (AD.tec ? '<div class="ad-nota" style="margin:0 0 8px">Filtrando por técnico: <b>' + esc(AD.tec) + '</b> · <a href="#" onclick="adTec(\'\');return false">quitar</a></div>' : '')
+      + (lista.length ? lista.map(casoHtml).join('') : '<div class="ad-vacio">Sin direcciones con este filtro.</div>')
+      + '<div class="ad-nota">Rojo = se volvió a visitar el mismo día (VTR/CLARO la creó de nuevo con otra petición). Naranjo = la dirección ya había quedado no realizada en los 30 días anteriores. Las filas amarillas son de este día; en gris, visitas de otras empresas. Toca una dirección para abrir o cerrar su detalle.</div></div></div></div>';
+
+    /* resumen por tecnico y por motivo */
+    const porTec = {};
+    casos.forEach(function(c){
+      nrHoyDe(c).forEach(function(v){
+        const t = porTec[v.tec] || (porTec[v.tec] = { nr:0, rep:0, ajena:0 });
+        t.nr++;
+        if(esRep(c)){ t.rep++;
+          const previo = c.vis.some(function(o){ return o.est === 'No Realizada' && o.emp === 'DOMI' && o.tec !== v.tec && (!o.hoy || (o.h && v.h && o.h < v.h)); });
+          if(previo) t.ajena++; }
+      });
+    });
+    const tecs = Object.keys(porTec).sort(function(a, b){ return porTec[b].rep - porTec[a].rep || porTec[b].nr - porTec[a].nr; });
+    h += '<div><div class="ad-card ad-res"><h2 class="h-mo">Por técnico · este día</h2><div class="ad-in"><table><thead><tr><th>Técnico</th><th>No realiz.</th><th>Repetidas</th><th>Ya cayó con otro</th></tr></thead><tbody>'
+      + tecs.map(function(t){ const x = porTec[t]; return '<tr class="cl' + (AD.tec === t ? ' on' : '') + '" onclick="adTec(\'' + esc(t).replace(/'/g, "\\'") + '\')"><td>' + esc(t) + '</td><td>' + x.nr + '</td><td>' + (x.rep ? '<b style="color:#b91c1c">' + x.rep + '</b>' : '0') + '</td><td>' + x.ajena + '</td></tr>'; }).join('')
+      + '</tbody></table><div class="ad-nota">"Ya cayó con otro": la dirección ya había quedado no realizada con otro técnico de Dominion antes de esta visita. Toca un técnico para ver solo sus direcciones.</div></div></div>';
+    const porCod = {};
+    rep.forEach(function(c){ nrHoyDe(c).forEach(function(v){ const k = v.cod || '(sin código)'; porCod[k] = (porCod[k] || 0) + 1; }); });
+    const cods = Object.keys(porCod).sort(function(a, b){ return porCod[b] - porCod[a]; });
+    h += '<div class="ad-card ad-res"><h2 class="h-ro">Motivo de las repetidas · este día</h2><div class="ad-in">' + (cods.length ? '<table><thead><tr><th>Motivo</th><th>No realiz.</th></tr></thead><tbody>' + cods.map(function(k){ return '<tr><td>' + esc(k) + '</td><td>' + porCod[k] + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="ad-vacio">Sin repetidas este día.</div>') + '</div></div>';
+    const ult = ds.slice(-30), sNr = ult.reduce(function(a, d){ return a + d.nr; }, 0), sRep = ult.reduce(function(a, d){ return a + d.nr_rep; }, 0);
+    h += '<div class="ad-card ad-res"><h2 class="h-gr">Últimos ' + ult.length + ' días con export</h2><div class="ad-in"><table><tbody>'
+      + '<tr><td>No realizadas de Dominion</td><td><b>' + sNr + '</b></td></tr><tr><td>En direcciones repetidas</td><td><b style="color:#b91c1c">' + sRep + '</b> (' + pct(sRep, sNr) + ')</td></tr>'
+      + '<tr><td>Direcciones del mismo día</td><td><b>' + ult.reduce(function(a, d){ return a + d.mismo_dia; }, 0) + '</b></td></tr><tr><td>Direcciones que vuelven</td><td><b>' + ult.reduce(function(a, d){ return a + d.vuelven; }, 0) + '</b></td></tr>'
+      + '</tbody></table><div class="ad-nota">Datos hasta el ' + esc(AD.d.hasta || '') + ' (generado ' + esc(AD.d.generado || '') + '). Cuentan como visita las completadas y no realizadas (sin canceladas ni suspendidas); solo fibra.</div></div></div></div></div></div>';
+    m.innerHTML = h; m.scrollTop = y;
+
+    const g = document.getElementById('adBarras');
+    if(g){
+      g.innerHTML = barras(Math.max(320, g.clientWidth));
+      let tip = document.createElement('div'); tip.className = 'ad-tip'; g.appendChild(tip);
+      g.addEventListener('mousemove', function(ev){ const e = ev.target.closest('[data-tip]'); if(!e){ tip.style.display = 'none'; return; } const b = g.getBoundingClientRect(); tip.textContent = e.getAttribute('data-tip'); tip.style.display = 'block'; tip.style.left = Math.max(0, Math.min(ev.clientX - b.left + 12, g.clientWidth - tip.offsetWidth - 4)) + 'px'; tip.style.top = Math.max(0, ev.clientY - b.top - 34) + 'px'; });
+      g.addEventListener('mouseleave', function(){ tip.style.display = 'none'; });
+      g.addEventListener('click', function(ev){ const e = ev.target.closest('[data-dia]'); if(e) adDia(e.getAttribute('data-dia')); });
+    }
+    if(AD._foco){ const b = document.getElementById('adBuscar'); if(b){ b.focus(); b.setSelectionRange(b.value.length, b.value.length); } AD._foco = false; }
+  }
+
+  window.adAbrir = function(){
+    if(!mdSoyLuis()) return;
+    try { if(typeof mdAbierta === 'function' && mdAbierta()) mdCerrar(); } catch(e){}
+    try { if(typeof azAbierta === 'function' && azAbierta()) azCerrar(); } catch(e){}
+    let m = document.getElementById('adPage');
+    if(!m){ m = document.createElement('div'); m.id = 'adPage'; document.body.appendChild(m); }
+    m.classList.add('abierto'); document.body.style.overflow = 'hidden';
+    if(!AD.d) adBajar();
+    adPintar();
+  };
+  window.adCerrar = function(){ const m = document.getElementById('adPage'); if(m) m.classList.remove('abierto'); document.body.style.overflow = ''; };
+  window.adAbierta = function(){ const m = document.getElementById('adPage'); return !!(m && m.classList.contains('abierto')); };
+  window.adDia = function(v){ AD.dia = v; AD.tec = ''; adPintar(); const m = document.getElementById('adPage'); if(m) m.scrollTop = 0; };
+  window.adMover = function(n){ const ds = AD.d.dias, i = ds.findIndex(function(d){ return d.dia === AD.dia; }) + n; if(i >= 0 && i < ds.length) adDia(ds[i].dia); };
+  window.adVer = function(v){ AD.ver = v; adPintar(); };
+  window.adAct = function(v){ AD.act = v; adPintar(); };
+  window.adTec = function(v){ AD.tec = AD.tec === v ? '' : v; adPintar(); };
+  window.adAbre = function(k){ const c = (AD.d.casos[AD.dia] || []).find(function(x){ return AD.dia + '|' + x.dir === k; }); const ab = AD.abiertos[k] !== undefined ? AD.abiertos[k] : (c && esRep(c) && (AD.d.casos[AD.dia] || []).filter(esRep).indexOf(c) < 8); AD.abiertos[k] = !ab; adPintar(); };
+  let _adT = 0;
+  window.adBuscar = function(v){ AD.q = v; clearTimeout(_adT); _adT = setTimeout(function(){ AD._foco = true; adPintar(); }, 250); };
+
+  /* boton "Analisis diario" al lado de Analisis (solo Luis) */
+  const _ph = pzPantHtml, _ir = irPantalla;
+  pzPantHtml = function(on){
+    let s = _ph(on === 7 ? 0 : on);
+    if(mdSoyLuis()) s = s.replace(/<\/span>$/, '<button class="' + (on === 7 ? 'on' : '') + '" onclick="event.stopPropagation(); irPantalla(7)">Análisis diario</button></span>');
+    return s;
+  };
+  irPantalla = function(n){
+    if(n === 7){ adAbrir(); return; }
+    if(adAbierta()) adCerrar();
+    return _ir.apply(this, arguments);
+  };
+  setTimeout(function(){ try { const p = document.getElementById('anPage'); if(p && p.classList.contains('abierto') && typeof anPintar === 'function'){ const s = p.querySelector('.an-head .pz-pant'); if(s) s.remove(); anPintar(); } } catch(e){} }, 0);
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && adAbierta()) adCerrar(); });
+  let _adW = 0;
+  window.addEventListener('resize', function(){ if(!adAbierta()) return; clearTimeout(_adW); _adW = setTimeout(adPintar, 200); });
+})();
+</script>
 </body>
 </html>
