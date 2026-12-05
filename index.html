@@ -26289,7 +26289,8 @@ body:has(#pzSoloYo) #adPage .ad-head { padding-top:30px; }
 #adPage .ad-dia button.fl { background:rgba(255,255,255,.1); color:#fff; border:1px solid rgba(255,255,255,.25); border-radius:8px; width:34px; height:34px; font:800 16px inherit; cursor:pointer; }
 #adPage .ad-dia button.fl:disabled { opacity:.3; cursor:default; }
 #adPage .ad-dia .fe { font-size:18px; font-weight:800; min-width:250px; text-align:center; }
-#adPage .ad-dia select { background:#fff; border:0; border-radius:8px; padding:7px 10px; font:600 13px inherit; }
+#adPage .ad-dia select { background:#1e293b; color:#fff; border:1px solid rgba(255,255,255,.3); border-radius:8px; padding:7px 10px; font:600 13px inherit; cursor:pointer; }
+#adPage .ad-dia select option { background:#0f172a; color:#fff; }
 #adPage .ad-barras { margin-top:8px; position:relative; }
 #adPage .ad-barras svg text { font:10.5px 'DM Sans',Arial; fill:#94a3b8; }
 #adPage .ad-body { max-width:1240px; margin:0 auto; padding:16px 20px 60px; }
@@ -26384,8 +26385,14 @@ body:has(#pzSoloYo) #adPage .ad-head { padding-top:30px; }
       s += '<g data-dia="' + d.dia + '" data-tip="' + esc(tip) + '" style="cursor:pointer"><rect x="' + x + '" y="' + mt + '" width="' + w + '" height="' + (H - mt - mb) + '" fill="' + (on ? 'rgba(255,255,255,.14)' : 'transparent') + '"/>'
         + '<rect x="' + x + '" y="' + y(d.nr) + '" width="' + w + '" height="' + (y(0) - y(d.nr)) + '" rx="2" fill="#64748b"/>'
         + '<rect x="' + x + '" y="' + y(d.nr_rep) + '" width="' + w + '" height="' + (y(0) - y(d.nr_rep)) + '" rx="2" fill="' + (on ? '#fbbf24' : '#ef4444') + '"/></g>';
-      const p = d.dia.split('-');
-      if(p[2] === '01' || i === 0 || on) s += '<text x="' + (x + w / 2) + '" y="' + (H - 4) + '" text-anchor="middle" style="' + (on ? 'fill:#fbbf24;font-weight:800' : '') + '">' + fechaCorta(d.dia) + '</text>';
+      const p = d.dia.split('-'), cx = x + w / 2;
+      /* etiqueta: primer dia, dia 01 y el dia elegido; se salta la que quede a menos de 42 px de otra (no se pisan) */
+      const lejos = function(j){ return Math.abs(ml + j * bw + bw / 2 - cx) >= 42; };
+      const kSel = ds.findIndex(function(o){ return o.dia === AD.dia; });
+      const iniMes = function(j){ return j > 0 && ds[j - 1].dia.slice(5, 7) !== ds[j].dia.slice(5, 7); }, proxIni = ds.findIndex(function(o, j){ return iniMes(j); });
+      const mostrar = on || ((iniMes(i) || (i === 0 && (proxIni < 0 || lejos(proxIni)))) && (kSel < 0 || lejos(kSel)));
+      const anc = cx > W - mr - 18 ? 'end' : cx < ml + 18 ? 'start' : 'middle', tx = anc === 'end' ? W - mr : anc === 'start' ? x : cx;
+      if(mostrar) s += '<text x="' + tx + '" y="' + (H - 4) + '" text-anchor="' + anc + '" style="' + (on ? 'fill:#fbbf24;font-weight:800' : '') + '">' + fechaCorta(d.dia) + '</text>';
     });
     return s + '</svg>';
   }
