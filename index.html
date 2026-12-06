@@ -26675,7 +26675,11 @@ function mfCausasHtml(D, fam){
   ['cli', 'vtr', 'dom'].forEach(function(r){ Object.keys(st.rcod[r]).forEach(function(c){ let k = mpNorm(c) || 'SIN CODIGO', nom = c; if(k.indexOf('APROVISIONAMIENTO') >= 0){ k = 'GSA'; nom = 'GSA · Falla Aprovisionamiento'; } C[k] = (C[k] || 0) + st.rcod[r][c]; if(!NOM[k]) NOM[k] = nom; }); });
   const lindo = function(t){ t = String(t); return t === t.toUpperCase() ? t.charAt(0) + t.slice(1).toLowerCase() : t; };
   const T = Object.keys(C).map(function(k){ return { nom:lindo(NOM[k]), n:C[k] }; }).sort(function(a, b){ return b.n - a.n || a.nom.localeCompare(b.nom); });
-  const L3 = T.slice(0, MF_TOPN), resto = T.slice(MF_TOPN).reduce(function(a, x){ return a + x.n; }, 0);
+  /* (06-12-2026, 09:24) Luis "si porfa": si el ultimo lugar esta empatado, entran TODAS las empatadas (antes el orden
+     alfabetico dejaba afuera, por ejemplo, "Sin moradores (1)" aunque tenia lo mismo que la 3.a). */
+  let nTop = Math.min(MF_TOPN, T.length);
+  while(nTop < T.length && nTop > 0 && T[nTop].n === T[nTop - 1].n) nTop++;
+  const L3 = T.slice(0, nTop), resto = T.slice(nTop).reduce(function(a, x){ return a + x.n; }, 0);
   let n3 = 0;
   h += '<div class="mf-c">' + L3.map(function(c, i){ const p = 100 * c.n / st.nr; n3 += c.n;
       return '<div title="' + escR(c.nom) + ': ' + c.n + ' de ' + st.nr + ' no realizadas"><em>' + (i + 1) + '.</em><span>' + escR(c.nom) + ' <small>(' + c.n + ')</small></span><b>' + P2(p) + ' %</b><div class="mn"><i style="width:' + p + '%;background:' + mfBarCol(c.n, L3) + '"></i></div></div>'; }).join('')
