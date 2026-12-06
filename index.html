@@ -26548,8 +26548,8 @@ body:has(#pzSoloYo:not(.chico)) #adPage .ad-head { padding-top:30px; }
           (Luis 08:45). La lista dice quien la tiene hoy y las 3 ultimas veces que quebro (fecha, codigo, tecnico).
        2. <MES> en numeros: vs el mes anterior (completo, como cerro) en puntos · meta 60 % (mpFalta: cuantas completadas faltan
           o cuantas NR mas aguanta) · completadas / NR (GSA como NR, como VTR/CLARO).
-       3. Lo que mas nos pega: Sin moradores / Cliente reagenda / Cliente desiste (MG_FAM, la regla de Derivacion), de la que mas
-          pesa a la que menos, cuantas y su % de las no realizadas; barra roja / amarilla / verde por posicion. Abajo las tres juntas.
+       3. Lo que mas nos pega (desde 08:58): los 3 CODIGOS DE CIERRE con mas no realizadas (cualquiera, tambien la GSA), del mes
+          o de hoy (botones Mes / Hoy); cuantas y su % de las NR; barra roja / amarilla / verde por cantidad (mfBarCol).
      Mismos datos que los relojes (anFilas + anRcD + anPer + mpSt): respeta comuna, supervisor y los botones de cada tarjeta.
      Solo la ve Luis (mdSoyLuis). MF_ON = false la esconde sin borrar. Para sacarla: borrar este bloque completo (style + script).
      MF_OP guarda las otras formas que se probaron en la muestra: 'J' todo junto bajo los relojes · 'B' pestañas en cada tarjeta ·
@@ -26605,12 +26605,20 @@ body:has(#pzSoloYo:not(.chico)) #adPage .ad-head { padding-top:30px; }
 #anPage .mf-tabs button.on { background:#132a4a; color:#fff; box-shadow:0 1px 3px rgba(15,23,42,.2); }
 #anPage .an-card.mf-tabbed:is(.mf-t-mes,.mf-t-hoy) > .an-rel { display:none; }
 #anPage .mf-hoysolo .mf-hoy { margin-top:4px; }
+#anPage .mf-per { display:inline-flex; gap:2px; padding:2px; background:#eef2f7; border-radius:999px; text-transform:none; letter-spacing:0; }
+#anPage .mf-per button { border:0; background:transparent; color:#475569; border-radius:999px; padding:2px 10px; font:700 11px 'Segoe UI',Arial,sans-serif; cursor:pointer; }
+#anPage .mf-per button.on { background:#132a4a; color:#fff; }
 #anPage .mf-vac { font-size:12px; color:#64748b; font-style:italic; }
 </style>
 <script>
 var MF_ON = true;   /* false = se esconde sin borrar el bloque */
 /* (06-12-2026, 08:15) Luis: la barra mas alta en rojo, la que sigue en amarillo y la mas baja en verde (por posicion en la lista) */
 const MF_BARCOL = ['#dc2626', '#eab308', '#16a34a'];
+/* (06-12-2026, 08:56) Luis: "arregla lo del empate, la idea es mostrar lo que mas nos impacta en quiebres".
+   El color va por la cantidad, no por la posicion: la(s) que mas pesan en rojo, la(s) que menos en verde, la del medio
+   en amarillo. Si empatan, llevan el mismo color (si las tres empatan, las tres en rojo). */
+function mfBarCol(n, L){ const v = L.map(function(x){ return x.n; }), mx = Math.max.apply(null, v), mn = Math.min.apply(null, v);
+  return n === mx ? MF_BARCOL[0] : n === mn ? MF_BARCOL[2] : MF_BARCOL[1]; }
 const MF_CAU = [['sm', 'Sin moradores'], ['re', 'Cliente reagenda'], ['de', 'Cliente desiste']];
 /* cuantas visitas, completadas, no realizadas y por causa (sm/re/de) en una lista; misma regla de mpSt (GSA = NR) */
 function mfCuenta(L){
@@ -26641,16 +26649,32 @@ function mfHtml(D, fam, sinHoy){
     + '</div>';
   /* (06-12-2026, 08:18) Luis: "muestrame con acceso rapido": linea HOY en vivo con botones que abren las ordenes */
   if(!sinHoy) h += mfHoyHtml(D, fam);
-  if(!s.nr) return h + '<div class="mf-vac">Sin no realizadas este mes.</div></div>';
-  h += '<div class="mf-st">Lo que más nos pega</div>';
-  /* (06-12-2026, 08:07) Luis: "asi porfa": lista numerada con barrita, de la que mas pesa a la que menos; % de las no realizadas */
-  const L3 = MF_CAU.map(function(c){ return { k:c[0], nom:c[1], n:s[c[0]] }; }).sort(function(x, y){ return y.n - x.n; });
-  let n3 = 0;
-  h += '<div class="mf-c">' + L3.map(function(c, i){ const p = 100 * c.n / s.nr; n3 += c.n;
-      return '<div title="' + c.nom + ': ' + c.n + ' de ' + s.nr + ' no realizadas"><em>' + (i + 1) + '.</em><span>' + c.nom + ' <small>(' + c.n + ')</small></span><b>' + P2(p) + ' %</b><div class="mn"><i style="width:' + p + '%;background:' + MF_BARCOL[i] + '"></i></div></div>'; }).join('')
-    + '</div>';
-  h += '<div class="mf-tot"><span>Las tres juntas: <b>' + n3 + '</b> de ' + s.nr + ' NR</span><b>' + P2(100 * n3 / s.nr) + ' %</b></div>';
+  /* (06-12-2026, 08:58) Luis: "que esa tarjeta nos muestre las derivaciones que mas nos impactan dia a dia, no solo las 3 que
+     te di, porque algun dia va a ser otra". Ya no son 3 causas fijas: las 3 CODIGOS DE CIERRE con mas no realizadas del periodo
+     (cualquier codigo, tambien la GSA, que VTR cuenta como quiebre), agrupando el mismo codigo escrito distinto (mpNorm).
+     Botones Mes / Hoy para ver lo del mes o lo de hoy en vivo. % = de las no realizadas del periodo. */
+  h += mfCausasHtml(D, fam);
   return h + '</div>';
+}
+var MF_CPER = {};   /* por actividad: 'mes' (por defecto) u 'hoy' */
+const MF_TOPN = 3;
+function mfCausasHtml(D, fam){
+  const per = MF_CPER[fam] || 'mes';
+  const st = mpSt(anPer(D, fam, per === 'hoy' ? { t:'hoy' } : { t:'mes', k:D.mesHoy }));
+  const bt = function(k, t){ return '<button class="' + (per === k ? 'on' : '') + '" onclick="event.stopPropagation(); MF_CPER[\'' + fam + '\'] = \'' + k + '\'; mfPoner()">' + t + '</button>'; };
+  let h = '<div class="mf-st" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>Lo que más nos pega</span><span class="mf-per">' + bt('mes', AN_NOMMES[+D.mesHoy.slice(4) - 1]) + bt('hoy', 'Hoy') + '</span></div>';
+  if(!st.nr) return h + '<div class="mf-vac">' + (per === 'hoy' ? 'Sin no realizadas hoy.' : 'Sin no realizadas este mes.') + '</div>';
+  const C = {}, NOM = {};
+  ['cli', 'vtr', 'dom'].forEach(function(r){ Object.keys(st.rcod[r]).forEach(function(c){ let k = mpNorm(c) || 'SIN CODIGO', nom = c; if(k.indexOf('APROVISIONAMIENTO') >= 0){ k = 'GSA'; nom = 'GSA · Falla Aprovisionamiento'; } C[k] = (C[k] || 0) + st.rcod[r][c]; if(!NOM[k]) NOM[k] = nom; }); });
+  const lindo = function(t){ t = String(t); return t === t.toUpperCase() ? t.charAt(0) + t.slice(1).toLowerCase() : t; };
+  const T = Object.keys(C).map(function(k){ return { nom:lindo(NOM[k]), n:C[k] }; }).sort(function(a, b){ return b.n - a.n || a.nom.localeCompare(b.nom); });
+  const L3 = T.slice(0, MF_TOPN), resto = T.slice(MF_TOPN).reduce(function(a, x){ return a + x.n; }, 0);
+  let n3 = 0;
+  h += '<div class="mf-c">' + L3.map(function(c, i){ const p = 100 * c.n / st.nr; n3 += c.n;
+      return '<div title="' + escR(c.nom) + ': ' + c.n + ' de ' + st.nr + ' no realizadas"><em>' + (i + 1) + '.</em><span>' + escR(c.nom) + ' <small>(' + c.n + ')</small></span><b>' + P2(p) + ' %</b><div class="mn"><i style="width:' + p + '%;background:' + mfBarCol(c.n, L3) + '"></i></div></div>'; }).join('')
+    + '</div>';
+  h += '<div class="mf-tot"><span>' + (L3.length === 1 ? 'Esa causa' : 'Las ' + L3.length + ' juntas') + ': <b>' + n3 + '</b> de ' + st.nr + ' NR' + (resto ? ' · otras ' + (T.length - L3.length) + ' causas: ' + resto : '') + '</span><b>' + P2(100 * n3 / st.nr) + ' %</b></div>';
+  return h;
 }
 /* ---- HOY en vivo: NR, las 3 causas y por cerrar; cada boton abre la lista de ordenes (mfPopAbrir) ---- */
 var MF_HOY = {};
