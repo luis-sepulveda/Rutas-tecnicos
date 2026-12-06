@@ -26536,5 +26536,233 @@ body:has(#pzSoloYo:not(.chico)) #adPage .ad-head { padding-top:30px; }
   window.addEventListener('resize', function(){ if(!adAbierta()) return; clearTimeout(_adW); _adW = setTimeout(adPintar, 200); });
 })();
 </script>
+<!-- ===== (06-12-2026) PANTALLA 2 · FILA "HOY EN VIVO Y <MES> EN NÚMEROS" DEBAJO DE LOS RELOJES (solo Luis) =====
+     Luis: "una pantalla que me muestre numeros importantes por actividad" -> "agregar estas tarjetas en la pantalla 2 donde estan
+     los relojes" -> sin RGU (la empresa los mide en su BI) -> "lo que mas nos pega: sin moradores, cliente reagenda y desiste" ->
+     "la tarjeta con todo junto no se ve bien" -> eligio la opcion A (fila aparte) con la linea HOY arriba -> "cambia compa".
+     Las tarjetas de relojes NO se tocan. Debajo va una fila nueva de 3 tarjetas (Migraciones, Altas, Reparaciones), cada una:
+       1. HOY en vivo: no realizadas (con GSA) · sin moradores · reagenda · desiste · por cerrar · "⚠ ya quebradas".
+          Cada boton abre la lista de ordenes (mfPopAbrir: franja, tecnico, direccion, estado, codigo, orden; Esc / ✕ / afuera cierra).
+          "Ya quebradas" = ordenes CARGADAS HOY en bandejas de tecnicos (todas las comunas que baja el monitor) cuya direccion ya
+          tuvo visitas no completadas: campo 'prev' de rutas.json (lo mismo que "Direcciones ya visitadas"). El bucket NO entra
+          (Luis 08:45). La lista dice quien la tiene hoy y las 3 ultimas veces que quebro (fecha, codigo, tecnico).
+       2. <MES> en numeros: vs el mes anterior (completo, como cerro) en puntos · meta 60 % (mpFalta: cuantas completadas faltan
+          o cuantas NR mas aguanta) · completadas / NR (GSA como NR, como VTR/CLARO).
+       3. Lo que mas nos pega: Sin moradores / Cliente reagenda / Cliente desiste (MG_FAM, la regla de Derivacion), de la que mas
+          pesa a la que menos, cuantas y su % de las no realizadas; barra roja / amarilla / verde por posicion. Abajo las tres juntas.
+     Mismos datos que los relojes (anFilas + anRcD + anPer + mpSt): respeta comuna, supervisor y los botones de cada tarjeta.
+     Solo la ve Luis (mdSoyLuis). MF_ON = false la esconde sin borrar. Para sacarla: borrar este bloque completo (style + script).
+     MF_OP guarda las otras formas que se probaron en la muestra: 'J' todo junto bajo los relojes · 'B' pestañas en cada tarjeta ·
+     'C' por tema ("Hoy en vivo" en una tabla + el mes en 3 tarjetas). Queda en 'A'. -->
+<style>
+#anPage .mf { margin:10px 0 4px; border:1px solid #dbe3ee; background:#f8fafc; border-radius:10px; padding:8px 11px 9px; color:#0f172a; cursor:default; }
+#anPage .mf-t { display:flex; justify-content:space-between; align-items:baseline; font-size:11px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:#475569; margin-bottom:5px; }
+#anPage .mf-t span:last-child { font-weight:600; letter-spacing:0; text-transform:none; color:#64748b; font-size:11.5px; }
+#anPage .mf-k { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; margin-bottom:9px; }
+#anPage .mf-k > div { background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:5px 6px 6px; text-align:center; min-width:0; }
+#anPage .mf-k small { display:block; font-size:10.5px; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:.04em; }
+#anPage .mf-k b { display:block; font-size:19px; font-weight:800; line-height:1.25; font-variant-numeric:tabular-nums; white-space:nowrap; }
+#anPage .mf-k em { display:block; font-style:normal; font-size:11px; color:#475569; line-height:1.25; }
+#anPage .mf-st { font-size:11px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:#475569; margin:0 0 5px; }
+#anPage .mf-c { display:grid; gap:5px; }
+#anPage .mf-c > div { display:grid; grid-template-columns:16px minmax(0,1fr) auto; gap:2px 6px; align-items:center; font-size:12.5px; color:#1e293b; }
+#anPage .mf-c > div > em { font-style:normal; font-weight:800; color:#94a3b8; }
+#anPage .mf-c > div > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#anPage .mf-c > div > span small { color:#64748b; }
+#anPage .mf-c > div > b { font-variant-numeric:tabular-nums; }
+#anPage .mf-c .mn { grid-column:2 / 4; height:4px; border-radius:999px; background:#e2e8f0; overflow:hidden; }
+#anPage .mf-c .mn i { display:block; height:100%; background:#94a3b8; }
+#anPage .mf-tot { margin-top:6px; padding-top:6px; border-top:1px dashed #cbd5e1; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:12px; color:#334155; }
+#anPage .mf-tot b { font-variant-numeric:tabular-nums; }
+#anPage .mf-hoy { display:grid; grid-template-columns:auto repeat(6, minmax(0,1fr)); gap:4px; align-items:stretch; margin:0 0 9px; padding:5px 6px; background:#fff; border:1px solid #e2e8f0; border-left:4px solid #0ea5e9; border-radius:8px; }
+#anPage .mf-hoy .r { align-self:center; font-size:11px; font-weight:800; letter-spacing:.09em; color:#0369a1; padding:0 4px 0 2px; }
+#anPage .mf-hoy button { border:1px solid #e2e8f0; background:#f8fafc; color:#334155; border-radius:7px; padding:3px 2px 4px; font:600 10.5px 'Segoe UI',Arial,sans-serif; cursor:pointer; min-width:0; white-space:normal; line-height:1.15; }
+#anPage .mf-hoy button b { display:block; font-size:16px; font-weight:800; font-variant-numeric:tabular-nums; color:#0f172a; }
+#anPage .mf-hoy button i { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:3px; vertical-align:0; }
+#anPage .mf-hoy button:hover { border-color:#0ea5e9; background:#f0f9ff; }
+#anPage .mf-hoy button.cero { opacity:.45; cursor:default; } #anPage .mf-hoy button.cero:hover { border-color:#e2e8f0; background:#f8fafc; }
+#anPage .mf-hoy button.nr b { color:#b91c1c; } #anPage .mf-hoy button.ya { background:#fff7ed; border-color:#fed7aa; } #anPage .mf-hoy button.ya b { color:#c2410c; } #anPage .mf-hoy button.ya.cero { background:#f8fafc; border-color:#e2e8f0; } #anPage .mf-hoy button.pc b { color:#0369a1; }
+#mfPop { position:fixed; inset:0; z-index:4200; background:rgba(15,23,42,.45); display:flex; align-items:flex-start; justify-content:center; padding:70px 16px 16px; font-family:'Segoe UI',Arial,sans-serif; }
+#mfPop .bx { background:#fff; color:#0f172a; border-radius:14px; width:min(900px, 100%); max-height:calc(100vh - 100px); display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,.35); }
+#mfPop .hd { background:#132a4a; color:#fff; padding:11px 16px; display:flex; align-items:center; gap:10px; box-shadow:inset 0 -4px 0 #0ea5e9; }
+#mfPop .hd h3 { margin:0; font-size:16px; font-weight:800; } #mfPop .hd small { color:#cbd5e1; font-size:12px; }
+#mfPop .hd button { margin-left:auto; background:#1e293b; border:1px solid #334155; color:#e2e8f0; border-radius:999px; padding:4px 12px; font:600 13px inherit; cursor:pointer; }
+#mfPop .tb { overflow:auto; padding:6px 10px 10px; }
+#mfPop table { width:100%; border-collapse:collapse; font-size:13px; }
+#mfPop th { position:sticky; top:0; background:#fff; text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:#64748b; padding:7px 8px; border-bottom:2px solid #e2e8f0; }
+#mfPop td { padding:7px 8px; border-bottom:1px solid #eef2f7; vertical-align:top; }
+#mfPop tr:hover td { background:#f8fafc; }
+#mfPop .es { display:inline-block; padding:1px 8px; border-radius:999px; font-size:11.5px; font-weight:700; white-space:nowrap; }
+#mfPop .vac { padding:18px; color:#64748b; font-style:italic; }
+#anPage .mf-solo { margin:0; border:0; background:transparent; padding:2px 0 0; }
+#anPage .mf-g3 > .an-card { display:flex; flex-direction:column; } #anPage .mf-g3c .mf-solo > .mf-t { display:none; } #anPage .mf-hoyA .mf-hoy { margin:2px 0 10px; } #anPage .mf-g3:not(.mf-g3c) .mf-solo { border-top:1px dashed #cbd5e1; padding-top:8px; }
+#anPage .mf-hoytab { padding:10px 12px; display:grid; gap:6px; }
+#anPage .mf-hoytab .mf-hoy { margin:0; grid-template-columns:150px repeat(6, minmax(0,1fr)); }
+#anPage .mf-hoytab .mf-hoy .r { font-size:14px; letter-spacing:0; color:#0f172a; display:flex; align-items:center; }
+#anPage .mf-hoytab .mf-hoy button { font-size:12px; padding:4px 4px 5px; } #anPage .mf-hoytab .mf-hoy button b { font-size:19px; }
+#anPage .mf-tabs { display:flex; gap:4px; margin:8px 0 4px; padding:3px; background:#eef2f7; border-radius:9px; }
+#anPage .mf-tabs button { flex:1; border:0; background:transparent; color:#475569; border-radius:7px; padding:5px 6px; font:700 12.5px 'Segoe UI',Arial,sans-serif; cursor:pointer; }
+#anPage .mf-tabs button.on { background:#132a4a; color:#fff; box-shadow:0 1px 3px rgba(15,23,42,.2); }
+#anPage .an-card.mf-tabbed:is(.mf-t-mes,.mf-t-hoy) > .an-rel { display:none; }
+#anPage .mf-hoysolo .mf-hoy { margin-top:4px; }
+#anPage .mf-vac { font-size:12px; color:#64748b; font-style:italic; }
+</style>
+<script>
+var MF_ON = true;   /* false = se esconde sin borrar el bloque */
+/* (06-12-2026, 08:15) Luis: la barra mas alta en rojo, la que sigue en amarillo y la mas baja en verde (por posicion en la lista) */
+const MF_BARCOL = ['#dc2626', '#eab308', '#16a34a'];
+const MF_CAU = [['sm', 'Sin moradores'], ['re', 'Cliente reagenda'], ['de', 'Cliente desiste']];
+/* cuantas visitas, completadas, no realizadas y por causa (sm/re/de) en una lista; misma regla de mpSt (GSA = NR) */
+function mfCuenta(L){
+  const o = { vis:0, co:0, nr:0, sm:0, re:0, de:0 };
+  L.forEach(function(x){
+    if(x.gsa && MP_GSA_QUIEBRE && (x.e === 'Completado' || x.e === 'No Realizada')){ o.vis++; o.nr++; return; }
+    if(x.e === 'Completado'){ o.vis++; o.co++; return; }
+    if(x.e !== 'No Realizada') return;
+    o.vis++; o.nr++; const f = MG_FAM(x.cod); if(f === 'sm' || f === 're' || f === 'de') o[f]++;
+  });
+  return o;
+}
+function mfHtml(D, fam, sinHoy){
+  const mes = D.mesHoy, mesA = anMesAnt(mes), nomM = AN_NOMMES[+mes.slice(4) - 1], nomA = AN_NOMMES[+mesA.slice(4) - 1];
+  const s = mfCuenta(anPer(D, fam, { t:'mes', k:mes }));
+  let h = '<div class="mf" onclick="event.stopPropagation()"><div class="mf-t"><span>' + nomM + ' en números</span><span>' + s.vis + ' visitada' + (s.vis === 1 ? '' : 's') + '</span></div>';
+  if(!s.vis) return h + '<div class="mf-vac">Sin cierres este mes todavía.</div></div>';
+  /* (06-12-2026, 08:10) Luis: "agrega esto porfa": arriba, las 3 cajas vs mes anterior / meta / completadas y NR (mpSt + mpFalta) */
+  const st = mpSt(anPer(D, fam, { t:'mes', k:mes })), sa = mpSt(anPer(D, fam, { t:'mes', k:mesA }));
+  const dl = sa.comp === null ? null : st.comp - sa.comp, fa = mpFalta(st);
+  h += '<div class="mf-k">'
+    + '<div title="' + nomM + ' va en ' + P2(st.comp) + ' %; ' + nomA + ' cerró en ' + (sa.comp === null ? '–' : P2(sa.comp) + ' %') + '"><small>vs ' + nomA.toLowerCase() + '</small>'
+      + (dl === null ? '<b style="color:#64748b">–</b><em>sin datos</em>' : '<b style="color:' + (dl >= 0 ? '#15803d' : '#b91c1c') + '">' + (dl >= 0 ? '▲' : '▼') + ' ' + P2(Math.abs(dl)) + '</b><em>pts · cerró ' + P2(sa.comp) + ' %</em>') + '</div>'
+    + '<div title="' + (fa.ok ? 'Con ' + fa.n + ' no realizadas más (sin completar ninguna) seguiría en ' + MP_META + ' % o más' : 'Faltan ' + fa.n + ' completadas seguidas (sin ninguna no realizada) para llegar a ' + MP_META + ' %') + '"><small>Meta ' + MP_META + ' %</small>'
+      + (fa.ok ? '<b style="color:#15803d">✓ ' + fa.n + '</b><em>NR más y sigue en meta</em>' : '<b style="color:#b45309">' + fa.n + '</b><em>completadas para llegar</em>') + '</div>'
+    + '<div><small>Completadas / NR</small><b><span style="color:#1d4ed8">' + st.co + '</span> <span style="color:#94a3b8;font-weight:600">/</span> <span style="color:#b91c1c">' + st.nr + '</span></b>'
+      + '<em>' + (st.g ? 'NR incluye ' + st.g + ' GSA' : 'sin GSA') + '</em></div>'
+    + '</div>';
+  /* (06-12-2026, 08:18) Luis: "muestrame con acceso rapido": linea HOY en vivo con botones que abren las ordenes */
+  if(!sinHoy) h += mfHoyHtml(D, fam);
+  if(!s.nr) return h + '<div class="mf-vac">Sin no realizadas este mes.</div></div>';
+  h += '<div class="mf-st">Lo que más nos pega</div>';
+  /* (06-12-2026, 08:07) Luis: "asi porfa": lista numerada con barrita, de la que mas pesa a la que menos; % de las no realizadas */
+  const L3 = MF_CAU.map(function(c){ return { k:c[0], nom:c[1], n:s[c[0]] }; }).sort(function(x, y){ return y.n - x.n; });
+  let n3 = 0;
+  h += '<div class="mf-c">' + L3.map(function(c, i){ const p = 100 * c.n / s.nr; n3 += c.n;
+      return '<div title="' + c.nom + ': ' + c.n + ' de ' + s.nr + ' no realizadas"><em>' + (i + 1) + '.</em><span>' + c.nom + ' <small>(' + c.n + ')</small></span><b>' + P2(p) + ' %</b><div class="mn"><i style="width:' + p + '%;background:' + MF_BARCOL[i] + '"></i></div></div>'; }).join('')
+    + '</div>';
+  h += '<div class="mf-tot"><span>Las tres juntas: <b>' + n3 + '</b> de ' + s.nr + ' NR</span><b>' + P2(100 * n3 / s.nr) + ' %</b></div>';
+  return h + '</div>';
+}
+/* ---- HOY en vivo: NR, las 3 causas y por cerrar; cada boton abre la lista de ordenes (mfPopAbrir) ---- */
+var MF_HOY = {};
+function mfHoyHtml(D, fam, rot){
+  const L = anPer(D, fam, { t:'hoy' }), G = { nr:[], sm:[], re:[], de:[], pc:[], ya:[] };
+  /* (06-12-2026, 08:26) Luis: "acceso rapido a las que ya habiamos visitado... ver quien la tiene cargada".
+     'prev' = visitas fallidas anteriores en esa direccion (lo calcula el monitor, historial_dir.marcar_repetidas;
+     es lo mismo que usa "Direcciones ya visitadas"). Entran las de hoy, cerradas o no. */
+  const PV = {}; Object.keys(typeof DB === 'object' && DB ? DB : {}).forEach(function(t){ (DB[t] || []).forEach(function(o){ if(o.prev && o.prev.length) PV[t + '|' + (o.o || '')] = o.prev; }); });
+  L.forEach(function(x){ const pv = PV[x.tec + '|' + x.ot]; if(pv) G.ya.push(Object.assign({}, x, { prev:pv })); });
+  L.forEach(function(x){
+    const gsa = x.gsa && MP_GSA_QUIEBRE && (x.e === 'Completado' || x.e === 'No Realizada');
+    if(gsa || x.e === 'No Realizada'){ G.nr.push(x); if(!gsa){ const f = MG_FAM(x.cod); if(G[f]) G[f].push(x); } return; }
+    if(['Completado','Cancelado','Suspendido'].indexOf(x.e) < 0) G.pc.push(x);
+  });
+  MF_HOY[fam] = G;
+  const b = function(k, txt, cls, dot){ const n = G[k].length;
+    return '<button class="' + (cls || '') + (n ? '' : ' cero') + '"' + (n ? ' onclick="event.stopPropagation(); mfPopAbrir(\'' + fam + '\', \'' + k + '\')"' : '') + ' title="' + (n ? 'Ver las ' + n + ' órdenes' : 'Ninguna hoy') + '">'
+      + '<b>' + n + '</b>' + (dot ? '<i style="background:' + dot + '"></i>' : '') + txt + '</button>'; };
+  return '<div class="mf-hoy" onclick="event.stopPropagation()"><span class="r">' + (rot || 'HOY') + '</span>'
+    + b('nr', 'no realizadas', 'nr') + b('sm', 'sin moradores', '', MG_COLOR.sm) + b('re', 'reagenda', '', MG_COLOR.re) + b('de', 'desiste', '', MG_COLOR.de) + b('pc', 'por cerrar', 'pc') + b('ya', '⚠ ya quebradas', 'ya') + '</div>';
+}
+const MF_TIT = { nr:'No realizadas de hoy', sm:'Sin moradores de hoy', re:'Cliente reagenda hoy', de:'Cliente desiste hoy', pc:'Por cerrar hoy', ya:'Cargadas hoy en direcciones que ya quebraron antes' };
+function mfEstCol(e){ return e === 'Completado' ? ['#dcfce7','#166534'] : e === 'No Realizada' ? ['#fee2e2','#b91c1c'] : e === 'Iniciado' || e === 'en ruta' ? ['#e0f2fe','#0369a1'] : ['#f1f5f9','#334155']; }
+function mfPopAbrir(fam, k){
+  mfPopCerrar();
+  const L = ((MF_HOY[fam] || {})[k] || []).slice().sort(function(a, b){ return String(a.fr).localeCompare(String(b.fr)) || String(a.tec).localeCompare(String(b.tec)); });
+  const d = document.createElement('div'); d.id = 'mfPop';
+  d.onclick = function(e){ if(e.target === d) mfPopCerrar(); };
+  d.innerHTML = '<div class="bx"><div class="hd"><h3>' + fam + ' · ' + MF_TIT[k] + '</h3><small>' + L.length + ' orden' + (L.length === 1 ? '' : 'es') + '</small><button onclick="mfPopCerrar()">✕ Cerrar</button></div>'
+    + '<div class="tb">' + (k === 'ya' ? mfYaTabla(L) : !L.length ? '<div class="vac">Ninguna.</div>' : '<table><thead><tr><th>Franja</th><th>Técnico</th><th>Dirección</th><th>Estado</th><th>' + (k === 'pc' ? '' : 'Código de cierre') + '</th><th>Orden</th></tr></thead><tbody>'
+      + L.map(function(x){ const c = mfEstCol(x.e), gsa = x.gsa && (x.e === 'Completado' || x.e === 'No Realizada');
+          return '<tr><td style="white-space:nowrap">' + escR(x.fr || '–') + '</td><td>' + escR(anTec(x.tec)) + '</td><td>' + escR(x.dir || x.ciu || '–') + '</td>'
+            + '<td><span class="es" style="background:' + c[0] + ';color:' + c[1] + '">' + escR(x.e) + '</span>' + (gsa ? ' <span class="es" style="background:#ede9fe;color:#6d28d9">GSA</span>' : '') + '</td>'
+            + '<td>' + escR(x.cod || '') + '</td><td style="white-space:nowrap;color:#64748b">' + escR(x.ot || '') + '</td></tr>'; }).join('')
+      + '</tbody></table>') + '</div></div>';
+  document.body.appendChild(d);
+}
+function mfYaTabla(L){
+  if(!L.length) return '<div class="vac">Ninguna.</div>';
+  L.sort(function(a, b){ return b.prev.length - a.prev.length || String(a.fr).localeCompare(String(b.fr)); });
+  return '<table><thead><tr><th>Franja</th><th>La tiene hoy</th><th>Dirección</th><th>Estado hoy</th><th>Quebró antes</th><th>Orden</th></tr></thead><tbody>'
+    + L.map(function(x){ const c = mfEstCol(x.e), V = x.prev.slice(-3), oc = x.prev.length - V.length;
+        return '<tr><td style="white-space:nowrap">' + escR(x.fr || '–') + '</td><td><b>' + escR(anTec(x.tec)) + '</b></td><td>' + escR(x.dir || x.ciu || '–') + '</td>'
+          + '<td><span class="es" style="background:' + c[0] + ';color:' + c[1] + '">' + escR(x.e) + '</span>' + (x.cod ? '<div style="font-size:11.5px;color:#64748b;margin-top:2px">' + escR(x.cod) + '</div>' : '') + '</td>'
+          + '<td><span class="es" style="background:#ffedd5;color:#c2410c">' + x.prev.length + (x.prev.length === 1 ? ' vez' : ' veces') + '</span>'
+            + V.slice().reverse().map(function(p){ return '<div style="font-size:12px;color:#334155;margin-top:3px;white-space:nowrap">' + escR(String(p.f || '?')) + ' · ' + escR(p.cierre || 'sin código') + (p.tec ? ' · <b>' + escR(anTec(p.tec)) + '</b>' : '') + (p.gsa ? ' <span style="color:#6d28d9">(GSA)</span>' : '') + '</div>'; }).join('')
+            + (oc > 0 ? '<div style="font-size:11px;color:#94a3b8">y ' + oc + ' más antigua' + (oc === 1 ? '' : 's') + '</div>' : '') + '</td>'
+          + '<td style="white-space:nowrap;color:#64748b">' + escR(x.ot || '') + '</td></tr>'; }).join('')
+    + '</tbody></table>';
+}
+function mfPopCerrar(){ const d = document.getElementById('mfPop'); if(d) d.remove(); }
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && document.getElementById('mfPop')){ e.stopPropagation(); mfPopCerrar(); } }, true);
+/* (06-12-2026, 08:30) Luis: "la tarjeta con todo junto no se ve bien, muestrame ejemplos con la informacion separada".
+   MF_OP: 'J' = todo junto bajo los relojes (como antes) · 'A' = fila propia de 3 tarjetas debajo de los relojes
+          'B' = pestañas dentro de cada tarjeta (Relojes / El mes / Hoy) · 'C' = por tema: "Hoy en vivo" (una tabla) + "el mes" (3 tarjetas) */
+var MF_OP = 'A', MF_TAB = {};
+function mfLimpiar(){
+  document.querySelectorAll('#anPage .mf, #anPage .mf-x, #anPage .mf-tabs').forEach(function(e){ e.remove(); });
+  document.querySelectorAll('#anPage .an-g3 > .an-card.mf-tabbed').forEach(function(c){ c.classList.remove('mf-tabbed', 'mf-t-mes', 'mf-t-hoy'); });
+}
+function mfCardH3(F, txt){ return '<h3><i class="pt" style="background:' + F.c + '"></i>' + F.f + ' <small style="font-weight:600;color:#cbd5e1;font-size:13px;margin-left:2px">· ' + txt + '</small></h3>'; }
+function mfPoner(){
+  mfLimpiar();
+  if(!MF_ON || !anP3() || !(typeof mdSoyLuis === 'function' && mdSoyLuis())) return;
+  const D0 = anFilas(); if(D0.cargando) return;
+  const grid = document.querySelector('#anPage .an-g3'); if(!grid) return;
+  const nomM = AN_NOMMES[+D0.mesHoy.slice(4) - 1];
+  const fams = [];
+  grid.querySelectorAll(':scope > .an-card').forEach(function(card){
+    const t = card.querySelector('h3'); if(!t) return;
+    const F = AN_FAMS.find(function(x){ return t.textContent.indexOf(x.f) >= 0; }); if(!F) return;
+    fams.push({ F:F, card:card, D:(typeof anRcD === 'function') ? anRcD(D0, F.f) : D0 });
+  });
+  const pon = function(card, html){ const pie = card.querySelector('.an-pie'), w = document.createElement('div'); w.innerHTML = html;
+    if(pie) card.insertBefore(w.firstChild, pie); else card.appendChild(w.firstChild); };
+  if(MF_OP === 'J'){ fams.forEach(function(x){ pon(x.card, mfHtml(x.D, x.F.f)); }); }
+  else if(MF_OP === 'B'){
+    fams.forEach(function(x){
+      const tab = MF_TAB[x.F.f] || 'rel';
+      x.card.classList.add('mf-tabbed'); if(tab !== 'rel') x.card.classList.add('mf-t-' + tab);
+      const bt = function(k, t){ return '<button class="' + (tab === k ? 'on' : '') + '" onclick="event.stopPropagation(); MF_TAB[\'' + x.F.f + '\'] = \'' + k + '\'; mfPoner()">' + t + '</button>'; };
+      const rc = x.card.querySelector('.an-rc'), w = document.createElement('div');
+      w.innerHTML = '<div class="mf-tabs" onclick="event.stopPropagation()">' + bt('rel', 'Relojes') + bt('mes', nomM) + bt('hoy', 'Hoy') + '</div>';
+      if(rc) rc.parentNode.insertBefore(w.firstChild, rc.nextSibling); else x.card.insertBefore(w.firstChild, x.card.querySelector('.an-rel'));
+      if(tab === 'mes') pon(x.card, mfHtml(x.D, x.F.f, true).replace('class="mf"', 'class="mf mf-solo"'));
+      if(tab === 'hoy') pon(x.card, '<div class="mf mf-solo mf-hoysolo" onclick="event.stopPropagation()"><div class="mf-t"><span>Hoy en vivo</span><span>toca un número para ver las órdenes</span></div>' + mfHoyHtml(x.D, x.F.f) + mfHoyResumen(x.D, x.F.f) + '</div>');
+    });
+  }
+  else {
+    let h = '';
+    if(MF_OP === 'C'){
+      h += '<div class="an-sec mf-x">Hoy en vivo · toca un número para ver las órdenes</div>'
+        + '<div class="an-card mf-x mf-hoytab">' + fams.map(function(x){ return mfHoyHtml(x.D, x.F.f, '<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + AN_SEG_COL[x.F.f][0] + ';margin-right:6px"></i>' + x.F.f); }).join('') + '</div>';
+    }
+    h += '<div class="an-sec mf-x">' + (MF_OP === 'A' ? 'Hoy en vivo y ' + nomM.toLowerCase() + ' en números' : nomM + ' en números') + (MF_OP === 'A' ? '' : ' · lo que más nos pega') + '</div><div class="an-g3 mf-x mf-g3">'
+      + fams.map(function(x){ return '<div class="an-card">' + mfCardH3(x.F, MF_OP === 'A' ? 'hoy y ' + nomM.toLowerCase() : nomM)
+        /* (06-12-2026, 08:37) Luis "dale": en la opcion A la linea HOY va primero (lo que todavia se puede mover) y despues todo el mes junto */
+        + (MF_OP === 'A' ? '<div class="mf-hoyA">' + mfHoyHtml(x.D, x.F.f) + '</div>' : '')
+        + mfHtml(x.D, x.F.f, true).replace('class="mf"', 'class="mf mf-solo"') + '</div>'; }).join('') + '</div>';
+    grid.insertAdjacentHTML('afterend', h);
+  }
+  try { anAjustarPantalla(); } catch(e){}
+}
+/* resumen corto para la pestaña Hoy (opcion B): cuantas de hoy, completadas y % del dia */
+function mfHoyResumen(D, fam){
+  const s = mpSt(anPer(D, fam, { t:'hoy' }));
+  return '<div class="mf-tot"><span>Hoy: <b>' + s.co + '</b> completadas · <b style="color:#b91c1c">' + s.nr + '</b> no realizadas · <b>' + s.ab + '</b> por cerrar</span><b>' + (s.comp === null ? '–' : P2(s.comp) + ' %') + '</b></div>';
+}
+const _anPintarMF = anPintar;
+anPintar = function(){ const r = _anPintarMF.apply(this, arguments); try { mfPoner(); } catch(e){ console.warn('lo que mas nos pega:', e); } return r; };
+</script>
+
 </body>
 </html>
