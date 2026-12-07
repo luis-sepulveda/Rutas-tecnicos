@@ -26876,6 +26876,14 @@ var QUITAR_TEC_OTR = true;
   const _ol = anOrdLista;
   anOrdLista = function(){ return _ol.apply(this, arguments).filter(function(x){ return x[0] !== 'tec' && x[0] !== 'otr'; }); };
   if(typeof AN_ORD !== 'undefined' && (AN_ORD === 'tec' || AN_ORD === 'otr')) AN_ORD = null;
+})();
+/* (07-12-2026, 14:48) Luis (boton 📍 Hoy): "aca solo deja dia en curso y resumen whatsapp". Se sacan de Hoy (y del buscador)
+   Derivadas de hoy, Resumen supervisores y Quiebre por RGU. HOY_SOLO = null devuelve todas. */
+var HOY_SOLO = ['Día en curso', 'Resumen WhatsApp'];
+(function(){
+  if(!HOY_SOLO || typeof anOrdLista !== 'function') return;
+  const _ol2 = anOrdLista;
+  anOrdLista = function(){ return _ol2.apply(this, arguments).filter(function(x){ return x[0] !== 'hoy' || HOY_SOLO.indexOf(x[1]) >= 0; }); };
   setTimeout(function(){ try { const p = document.getElementById('anPage'); if(p && p.classList.contains('abierto') && typeof anPintar === 'function') anPintar(); } catch(e){} }, 0);
 })();
 </script>
