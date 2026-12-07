@@ -26655,7 +26655,7 @@ function mfHtml(D, fam, sinHoy){
     + '<div title="' + (fa.ok ? 'Con ' + fa.n + ' no realizadas más (sin completar ninguna) seguiría en ' + MP_META + ' % o más' : 'Faltan ' + fa.n + ' completadas seguidas (sin ninguna no realizada) para llegar a ' + MP_META + ' %') + '"><small>Meta ' + MP_META + ' %</small>'
       + (fa.ok ? '<b style="color:#15803d">✓ ' + fa.n + '</b><em>NR más y sigue en meta</em>' : '<b style="color:#b45309">' + fa.n + '</b><em>completadas para llegar</em>') + '</div>'
     + '<div><small>Completadas / NR</small><b><span style="color:#1d4ed8">' + st.co + '</span> <span style="color:#94a3b8;font-weight:600">/</span> <span style="color:#b91c1c">' + st.nr + '</span></b>'
-      + '<em>' + (st.g ? 'NR incluye ' + st.g + ' GSA' : 'sin GSA') + '</em></div>'
+      + '<em>' + (st.g ? 'NR incluye ' + st.g + ' GSA' : (function(){ const gc = anPer(D, fam, P0).filter(function(x){ return x.gsaC; }).length; return gc ? 'con ' + gc + ' GSA completada' + (gc === 1 ? '' : 's') : 'sin GSA'; })()) + '</em></div>'
     + '</div>';
   /* (06-12-2026, 08:18) Luis: "muestrame con acceso rapido": linea HOY en vivo con botones que abren las ordenes */
   if(!sinHoy) h += mfHoyHtml(D, fam);
@@ -26699,7 +26699,10 @@ function mfHoyHtml(D, fam, rot){
      es lo mismo que usa "Direcciones ya visitadas"). Entran las de hoy, cerradas o no. */
   const PV = {}; Object.keys(typeof DB === 'object' && DB ? DB : {}).forEach(function(t){ (DB[t] || []).forEach(function(o){ if(o.prev && o.prev.length) PV[t + '|' + (o.o || '')] = o.prev; }); });
   /* (06-12-2026, 09:15) revisado con datos reales: las CANCELADAS de hoy no entran (no se van a visitar y repetian la casa) */
-  L.forEach(function(x){ const pv = PV[x.tec + '|' + x.ot]; if(pv && x.e !== 'Cancelado') G.ya.push(Object.assign({}, x, { prev:pv })); });
+  L.forEach(function(x){ let pv = PV[x.tec + '|' + x.ot];
+    /* (07-12-2026) en Altas y Reparaciones una visita anterior cerrada por GSA cuenta como completada: no es quiebre */
+    if(pv && MF_GSA_SOLO_MIG && fam !== 'Migraciones') pv = pv.filter(function(p){ return !p.gsa; });
+    if(pv && pv.length && x.e !== 'Cancelado') G.ya.push(Object.assign({}, x, { prev:pv })); });
   L.forEach(function(x){
     const gsa = x.gsa && MP_GSA_QUIEBRE && (x.e === 'Completado' || x.e === 'No Realizada');
     if(gsa || x.e === 'No Realizada'){ G.nr.push(x); if(!gsa){ const f = MG_FAM(x.cod); if(G[f]) G[f].push(x); } return; }
@@ -26754,6 +26757,16 @@ function mfLimpiar(){
   document.querySelectorAll('#anPage .an-g3 > .an-card.mf-tabbed').forEach(function(c){ c.classList.remove('mf-tabbed', 'mf-t-mes', 'mf-t-hoy'); });
 }
 function mfCardH3(F, txt){ return '<h3><i class="pt" style="background:' + F.c + '"></i>' + F.f + ' <small style="font-weight:600;color:#cbd5e1;font-size:13px;margin-left:2px">· ' + txt + '</small></h3>'; }
+/* (07-12-2026, 13:51) Luis: "de aca no incluyas la ley de GSA, esa es solo para las migraciones en el reloj de completitud".
+   En esta fila HOY EN VIVO, Altas y Reparaciones cuentan la GSA (Falla Aprovisionamiento derivada a GSA) como COMPLETADA,
+   como la mide Dominion. Migraciones sigue con la GSA como quiebre (como VTR/CLARO). Los relojes de arriba no se tocan.
+   MF_GSA_SOLO_MIG = false vuelve a la regla anterior (GSA = quiebre en las tres). */
+var MF_GSA_SOLO_MIG = true;
+function mfSinGsa(D, fam){
+  if(!MF_GSA_SOLO_MIG || fam === 'Migraciones') return D;
+  const R = D.R.map(function(x){ return x.fam === fam && x.gsa && (x.e === 'Completado' || x.e === 'No Realizada') ? Object.assign({}, x, { e:'Completado', gsa:false, gsaC:true }) : x; });
+  return Object.assign({}, D, { R:R });
+}
 function mfPoner(){
   mfLimpiar();
   if(!MF_ON || !anP3() || !(typeof mdSoyLuis === 'function' && mdSoyLuis())) return;
@@ -26764,7 +26777,7 @@ function mfPoner(){
   grid.querySelectorAll(':scope > .an-card').forEach(function(card){
     const t = card.querySelector('h3'); if(!t) return;
     const F = AN_FAMS.find(function(x){ return t.textContent.indexOf(x.f) >= 0; }); if(!F) return;
-    fams.push({ F:F, card:card, D:(typeof anRcD === 'function') ? anRcD(D0, F.f) : D0 });
+    fams.push({ F:F, card:card, D:mfSinGsa((typeof anRcD === 'function') ? anRcD(D0, F.f) : D0, F.f) });
   });
   const pon = function(card, html){ const pie = card.querySelector('.an-pie'), w = document.createElement('div'); w.innerHTML = html;
     if(pie) card.insertBefore(w.firstChild, pie); else card.appendChild(w.firstChild); };
