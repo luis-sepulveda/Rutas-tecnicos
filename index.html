@@ -9785,7 +9785,11 @@ const DER_MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sept','oct',
 /* (11-11-2026) la GSA es quiebre tambien en altas, traslados y reparaciones (regla de Luis del 05-11: "con la regla GSA tal como
    lo mide VTR", ya aplicada en MI ANALISIS y en el detalle del mes). Antes aqui solo migraciones: Derivacion y Franjas con
    Altas contaban la GSA como completada y no calzaban con los relojes. Para volver a solo migraciones: dejar tp === 'MIGRA'. */
-function mpGsaQ(tp, gsa){ return (typeof MP_GSA_QUIEBRE === 'undefined' || MP_GSA_QUIEBRE) && (tp === 'MIGRA' || tp === 'ALTA' || tp === 'TRAS' || tp === 'REP') && String(gsa || '') === '1'; }
+/* (07-12-2026, 13:54) Luis: "solo el reloj de completitud de migraciones tiene que llevar esta regla": la GSA es quiebre
+   SOLO en migraciones. En altas, traslados y reparaciones la GSA cuenta como completada (como Dominion).
+   GSA_SOLO_MIG = false vuelve a la regla del 05/11-11 (GSA = quiebre en las cuatro). */
+var GSA_SOLO_MIG = true;
+function mpGsaQ(tp, gsa){ return (typeof MP_GSA_QUIEBRE === 'undefined' || MP_GSA_QUIEBRE) && (tp === 'MIGRA' || (!GSA_SOLO_MIG && (tp === 'ALTA' || tp === 'TRAS' || tp === 'REP'))) && String(gsa || '') === '1'; }
 function derGrupo(cod){
   const c = String(cod || '').toLowerCase();
   if(c.indexOf('sin moradores') >= 0) return 'sm';
@@ -20104,6 +20108,10 @@ function anFilas(){
     R.push({ fam:fam, iso:hoyIso, sem:semHoy, mes:mesHoy, e:String(o.e || 'Pendiente'), cod:String(o.cie || ''), gsa: !!o.gsa,
       fr:String(o.f || ''), tec:t, ciu:anCiuDir(o.d), ot:String(o.o || ''), dir:String(o.d || ''), hoy:true });
   }); });
+  /* (07-12-2026, 13:54) GSA = quiebre solo en Migraciones: en Altas y Reparaciones la GSA pasa a Completado en toda la
+     Pantalla 2 (relojes, semaforo, como cierra el mes, detalles, fila HOY). gsaC marca las que eran GSA. */
+  if(typeof GSA_SOLO_MIG === 'undefined' || GSA_SOLO_MIG) R.forEach(function(x){
+    if(x.fam !== 'Migraciones' && x.gsa && (x.e === 'Completado' || x.e === 'No Realizada')){ x.e = 'Completado'; x.gsa = false; x.gsaC = true; } });
   const F0 = AN_COM === 'Todo' ? R : R.filter(function(x){ return mpNorm(x.ciu).indexOf(AN_COM) >= 0; });
   let sinSup = 0;
   const F = AN_SUP === 'Todo' ? F0 : F0.filter(function(x){ const s = anSupDe(x.tec); if(!s) sinSup++; return s === AN_SUP; });
@@ -20281,7 +20289,7 @@ function anPintar(){
   if(AN_COM !== 'Todo' && !D.cargando){ const sc = (D.R || []).filter(function(x){ return x.fam === 'Migraciones' && !x.ciu; }).length;
     if(sc) h += '<div class="an-carga">Ojo: ' + sc + ' migraci' + (sc === 1 ? 'ón' : 'ones') + ' de días anteriores no ' + (sc === 1 ? 'trae' : 'traen') + ' comuna (vienen de los export completos y no están en datos.json): cuentan en Todo el equipo, no en este filtro.</div>'; }
   const semAnt = anSemAnt(D.semHoy), mesAnt = anMesAnt(D.mesHoy);
-  h += '<div class="an-sec">Relojes de completitud · completadas ÷ visitadas · GSA como quiebre (como VTR) · meta ' + MP_META + '%'
+  h += '<div class="an-sec">Relojes de completitud · completadas ÷ visitadas · GSA como quiebre solo en migraciones (como VTR) · meta ' + MP_META + '%'
     + '</div><div class="an-g3">';   /* (12-11-2026, 15:05) Luis eligio la vista nueva con el fondo actual: sin botones */
   /* (04-12-2026) Luis: botones por tarjeta "Quilpue y Villa" / "Otras comunas": cada tarjeta filtra sus relojes (anRcD). */
   const DX0 = D;
