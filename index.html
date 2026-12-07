@@ -26894,6 +26894,45 @@ var MES_SIN = ['Migraciones día a día', 'Derivaciones por franja', 'Resumen de
   anOrdLista = function(){ return _ol2.apply(this, arguments).filter(function(x){ return (x[0] !== 'hoy' || HOY_SOLO.indexOf(x[1]) >= 0) && !(x[0] === 'mes' && MES_SIN.indexOf(x[1]) >= 0); }); };
   setTimeout(function(){ try { const p = document.getElementById('anPage'); if(p && p.classList.contains('abierto') && typeof anPintar === 'function') anPintar(); } catch(e){} }, 0);
 })();
+/* (07-12-2026, 15:21) Luis eligio la opcion 1: los botones HOY muestran las causas que MAS pegan hoy (cualquier codigo,
+   no 3 fijas) y se saca la lista "Lo que mas nos pega hoy". Mismo agrupado que mfCausasHtml (mpNorm; aprovisionamiento = GSA).
+   Hasta 3 causas; si el 3.er lugar empata entran las empatadas (maximo 4). Cada boton abre sus ordenes (mfPopAbrir).
+   MF_CAUSAS_BTN = false vuelve a los botones fijos (sin moradores / reagenda / desiste) y a la lista de abajo. */
+var MF_CAUSAS_BTN = true, MF_CTIT = {};
+(function(){
+  if(typeof mfHoyHtml !== 'function') return;
+  const _hoy = mfHoyHtml, _cau = mfCausasHtml, _pop = mfPopAbrir;
+  const lindo = function(t){ t = String(t); return t === t.toUpperCase() ? t.charAt(0) + t.slice(1).toLowerCase() : t; };
+  mfHoyHtml = function(D, fam, rot){
+    const base = _hoy.apply(this, arguments);
+    if(!MF_CAUSAS_BTN) return base;
+    const G = MF_HOY[fam]; if(!G) return base;
+    const C = {}, NOM = {};
+    G.nr.forEach(function(x){
+      const gsa = x.gsa && MP_GSA_QUIEBRE && (x.e === 'Completado' || x.e === 'No Realizada');
+      let k = gsa ? 'GSA' : (mpNorm(x.cod) || 'SIN CODIGO'), nom = gsa ? 'GSA · Falla Aprovisionamiento' : (x.cod || 'Sin código');
+      if(k.indexOf('APROVISIONAMIENTO') >= 0){ k = 'GSA'; nom = 'GSA · Falla Aprovisionamiento'; }
+      (C[k] = C[k] || []).push(x); if(!NOM[k]) NOM[k] = lindo(nom);
+    });
+    const T = Object.keys(C).map(function(k){ return { k:k, nom:NOM[k], L:C[k], n:C[k].length }; }).sort(function(a, b){ return b.n - a.n || a.nom.localeCompare(b.nom); });
+    let nTop = Math.min(3, T.length);
+    while(nTop < T.length && nTop < 4 && T[nTop].n === T[nTop - 1].n) nTop++;
+    const L3 = T.slice(0, nTop);
+    L3.forEach(function(c, i){ G['c' + i] = c.L; MF_CTIT[fam + '|c' + i] = c.nom + ' · hoy'; });
+    const b = function(k, txt, cls, dot){ const n = (G[k] || []).length;
+      return '<button class="' + (cls || '') + (n ? '' : ' cero') + '"' + (n ? ' onclick="event.stopPropagation(); mfPopAbrir(\'' + fam + '\', \'' + k + '\')"' : '') + ' title="' + (n ? 'Ver las ' + n + ' órdenes' : 'Ninguna hoy') + '">'
+        + '<b>' + n + '</b>' + (dot ? '<i style="background:' + dot + '"></i>' : '') + txt + '</button>'; };
+    /* (07-12-2026, 15:26) Luis: "saca la tarjeta por cerrar y ajusta las otras": sin el boton por cerrar */
+    const cols = 2 + Math.max(L3.length, 1);
+    return '<div class="mf-hoy mf-hoyc" style="grid-template-columns:auto repeat(' + cols + ', minmax(0,1fr))" onclick="event.stopPropagation()"><span class="r">' + (rot || 'HOY') + '</span>'
+      + b('nr', 'no realizadas', 'nr')
+      + (L3.length ? L3.map(function(c, i){ return b('c' + i, escR(c.nom), 'cau', mfBarCol(c.n, L3)); }).join('') : '<button class="cero" title="Sin no realizadas hoy"><b>–</b>sin causas aún</button>')
+      + b('ya', '⚠ ya quebradas', 'ya') + '</div>';
+  };
+  mfCausasHtml = function(D, fam){ return (MF_CAUSAS_BTN && MF_PER === 'hoy') ? '' : _cau.apply(this, arguments); };
+  mfPopAbrir = function(fam, k){ if(/^c\d$/.test(k)) MF_TIT[k] = MF_CTIT[fam + '|' + k] || 'Causa'; return _pop.apply(this, arguments); };
+})();
+
 /* (07-12-2026, 15:02) Luis: "estos dejalos al lado derecho de luis sepulveda (Actualizado, Hoy, El mes), y lunes 07-12-2026
    datos de las 14:58 debajo del titulo". Despues de cada anPintar se reordena la cabecera: [titulo + fecha debajo]
    [Actualizado · Hoy · El mes] ... [Comuna/Supervisor y debajo el buscador]. La fila de abajo queda vacia y se esconde.
