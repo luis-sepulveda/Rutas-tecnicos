@@ -26583,7 +26583,7 @@ body:has(#pzSoloYo:not(.chico)) #adPage .ad-head { padding-top:30px; }
 #anPage .mf-hoy button.cero { opacity:.45; cursor:default; } #anPage .mf-hoy button.cero:hover { border-color:#e2e8f0; background:#f8fafc; }
 #anPage .mf-hoy button.nr b { color:#b91c1c; } #anPage .mf-hoy button.ya { background:#fff7ed; border-color:#fed7aa; } #anPage .mf-hoy button.ya b { color:#c2410c; } #anPage .mf-hoy button.ya.cero { background:#f8fafc; border-color:#e2e8f0; } #anPage .mf-hoy button.pc b { color:#0369a1; }
 #mfPop { position:fixed; inset:0; z-index:4200; background:rgba(15,23,42,.45); display:flex; align-items:flex-start; justify-content:center; padding:70px 16px 16px; font-family:'Segoe UI',Arial,sans-serif; }
-#mfPop .bx { background:#fff; color:#0f172a; border-radius:14px; width:min(900px, 100%); max-height:calc(100vh - 100px); display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,.35); }
+#mfPop .bx { background:#fff; color:#0f172a; border-radius:14px; width:min(1400px, 96vw); /* (07-12-2026) Luis: "agranda mas para que la info se lea bien" (antes 900px) */ max-height:calc(100vh - 100px); display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,.35); }
 #mfPop .hd { background:#132a4a; color:#fff; padding:11px 16px; display:flex; align-items:center; gap:10px; box-shadow:inset 0 -4px 0 #0ea5e9; }
 #mfPop .hd h3 { margin:0; font-size:16px; font-weight:800; } #mfPop .hd small { color:#cbd5e1; font-size:12px; }
 #mfPop .hd button { margin-left:auto; background:#1e293b; border:1px solid #334155; color:#e2e8f0; border-radius:999px; padding:4px 12px; font:600 13px inherit; cursor:pointer; }
@@ -26594,6 +26594,9 @@ body:has(#pzSoloYo:not(.chico)) #adPage .ad-head { padding-top:30px; }
 #mfPop tr:hover td { background:#f8fafc; }
 #mfPop .es { display:inline-block; padding:1px 8px; border-radius:999px; font-size:11.5px; font-weight:700; white-space:nowrap; }
 #mfPop .vac { padding:18px; color:#64748b; font-style:italic; }
+/* (07-12-2026) ventana mas ancha: cada visita de "Quebró antes" en un solo renglon y el tecnico de hoy sin cortarse */
+#mfPop td.qa div { white-space:nowrap; }
+#mfPop td.tq { white-space:nowrap; }
 #anPage .mf-solo { margin:0; border:0; background:transparent; padding:2px 0 0; }
 #anPage .mf-g3 > .an-card { display:flex; flex-direction:column; } #anPage .mf-g3c .mf-solo > .mf-t { display:none; } #anPage .mf-hoyA .mf-hoy { margin:2px 0 10px; } #anPage .mf-g3:not(.mf-g3c) .mf-solo { border-top:1px dashed #cbd5e1; padding-top:8px; }
 #anPage .mf-hoytab { padding:10px 12px; display:grid; gap:6px; }
@@ -26732,9 +26735,9 @@ function mfYaTabla(L){
   L.sort(function(a, b){ return b.prev.length - a.prev.length || String(a.fr).localeCompare(String(b.fr)); });
   return '<table><thead><tr><th>Franja</th><th>La tiene hoy</th><th>Dirección</th><th>Estado hoy</th><th>Quebró antes</th><th>Orden</th></tr></thead><tbody>'
     + L.map(function(x){ const c = mfEstCol(x.e), V = x.prev.slice(-3), oc = x.prev.length - V.length;
-        return '<tr><td style="white-space:nowrap">' + escR(x.fr || '–') + '</td><td><b>' + escR(mfTec(x.tec)) + '</b></td><td>' + escR(x.dir || x.ciu || '–') + '</td>'
+        return '<tr><td style="white-space:nowrap">' + escR(x.fr || '–') + '</td><td class="tq"><b>' + escR(mfTec(x.tec)) + '</b></td><td>' + escR(x.dir || x.ciu || '–') + '</td>'
           + '<td><span class="es" style="background:' + c[0] + ';color:' + c[1] + '">' + escR(x.e) + '</span>' + (x.cod ? '<div style="font-size:11.5px;color:#64748b;margin-top:2px">' + escR(x.cod) + '</div>' : '') + '</td>'
-          + '<td><span class="es" style="background:#ffedd5;color:#c2410c">' + x.prev.length + (x.prev.length === 1 ? ' vez' : ' veces') + '</span>'
+          + '<td class="qa"><span class="es" style="background:#ffedd5;color:#c2410c">' + x.prev.length + (x.prev.length === 1 ? ' vez' : ' veces') + '</span>'
             + V.slice().reverse().map(function(p){ return '<div style="font-size:12px;color:#334155;margin-top:3px">' + escR(String(p.f || '?')) + ' · ' + escR(p.cierre || 'sin código') + (p.tec ? ' · <b>' + escR(mfTec(p.tec)) + '</b>' : '') + (p.gsa ? ' <span style="color:#6d28d9">(GSA)</span>' : '') + '</div>'; }).join('')
             + (oc > 0 ? '<div style="font-size:11px;color:#94a3b8">y ' + oc + ' más antigua' + (oc === 1 ? '' : 's') + '</div>' : '') + '</td>'
           + '<td style="white-space:nowrap;color:#64748b">' + escR(x.ot || '') + '</td></tr>'; }).join('')
