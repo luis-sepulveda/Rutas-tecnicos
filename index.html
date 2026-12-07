@@ -21443,9 +21443,12 @@ function anSonidoHtml(){
 }
 function anSonido(e){ try { derToggleSonido(e); } catch(x){} anDetPintar(); }
 function anSonidoProbar(e){ try { derProbarSonido(e); } catch(x){} }
+var AN_AVISO_DER = false;
 function anAvisosHtml(){
   let nd = 0, ns = 0, sal = [];
-  try { nd = (typeof DER_AVISO !== 'undefined' && DER_AVISO) ? DER_AVISO.length : 0; } catch(x){}
+  /* (07-12-2026, 14:30) Luis: "elimina esta porfa" (boton rojo "⚠ 1 migracion derivada nueva" arriba de los relojes).
+     AN_AVISO_DER = true lo devuelve. El sonido y el aviso flotante de migracion derivada no se tocan. */
+  try { nd = (typeof AN_AVISO_DER !== 'undefined' && AN_AVISO_DER && typeof DER_AVISO !== 'undefined' && DER_AVISO) ? DER_AVISO.length : 0; } catch(x){}
   try { sal = saludProblemas(); ns = sal.length; } catch(x){}
   /* (06-11-2026, 17:20) Luis: el aviso "Falta export completo" tambien en la pantalla de Mi analisis (compPendientes / abrirFaltaCompleto) */
   let fc = []; try { fc = compPendientes(); } catch(x){}
