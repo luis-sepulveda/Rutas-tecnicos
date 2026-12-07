@@ -26894,6 +26894,43 @@ var MES_SIN = ['Migraciones día a día', 'Derivaciones por franja', 'Resumen de
   anOrdLista = function(){ return _ol2.apply(this, arguments).filter(function(x){ return (x[0] !== 'hoy' || HOY_SOLO.indexOf(x[1]) >= 0) && !(x[0] === 'mes' && MES_SIN.indexOf(x[1]) >= 0); }); };
   setTimeout(function(){ try { const p = document.getElementById('anPage'); if(p && p.classList.contains('abierto') && typeof anPintar === 'function') anPintar(); } catch(e){} }, 0);
 })();
+/* (07-12-2026, 15:02) Luis: "estos dejalos al lado derecho de luis sepulveda (Actualizado, Hoy, El mes), y lunes 07-12-2026
+   datos de las 14:58 debajo del titulo". Despues de cada anPintar se reordena la cabecera: [titulo + fecha debajo]
+   [Actualizado · Hoy · El mes] ... [Comuna/Supervisor y debajo el buscador]. La fila de abajo queda vacia y se esconde.
+   CAB_NUEVA = false vuelve a la cabecera anterior. */
+var CAB_NUEVA = true;
+var SIN_BUSCADOR = true;
+(function(){
+  if(!CAB_NUEVA || typeof anPintar !== 'function') return;
+  const st = document.createElement('style');
+  st.textContent = '#anPage .an-head { position:relative; flex-wrap:nowrap !important; align-items:center; gap:14px; }'
+    + '#anPage .an-head .an-tit { display:flex; flex-direction:column; gap:3px; min-width:0; }'
+    + '#anPage .an-head .an-tit h1 { white-space:nowrap; }'
+    + '#anPage .an-head .an-tit .an-fecha { font-size:12.5px; margin:0; }'
+    + '#anPage .an-head .an-hb { display:flex; align-items:center; gap:8px; flex-wrap:nowrap; }'
+    + '#anPage .an-head .an-hb > * { white-space:nowrap; flex-shrink:0; }'
+    + '#anPage .an-head .an-der { display:flex; flex-direction:column; align-items:flex-end; gap:6px; margin-left:auto; flex-shrink:0; }'
+    + '#anPage .an-head .an-der .an-fil { flex-wrap:nowrap; margin-left:0; }'
+    + '#anPage .an-head .an-der .an-ordq { margin-left:0; } #anPage .an-head .an-der .an-ordq input { width:260px; }'
+    + '#anPage .an-btns.vacia { display:none; }'
+    /* (07-12-2026, 15:04) Luis: "elimina este buscador porfa": sin el buscador de la cabecera. SIN_BUSCADOR = false lo devuelve. */
+    + (SIN_BUSCADOR ? '#anPage .an-ordq { display:none !important; }' : '');
+  document.head.appendChild(st);
+  window.anHeadOrdenar = function(){
+    const p = document.getElementById('anPage'); if(!p) return;
+    const head = p.querySelector('.an-head'), h1 = head && head.querySelector(':scope > h1'), row = p.querySelector('.an-btns');
+    if(!head || !h1 || !row || head.querySelector('.an-tit')) return;
+    const tit = document.createElement('div'); tit.className = 'an-tit'; head.insertBefore(tit, h1); tit.appendChild(h1);
+    const f = row.querySelector('.an-fecha'); if(f) tit.appendChild(f);
+    const hb = document.createElement('div'); hb.className = 'an-hb'; tit.after(hb);
+    Array.prototype.slice.call(row.childNodes).forEach(function(n){ hb.appendChild(n); }); row.classList.add('vacia');
+    const fil = head.querySelector('.an-fil'), q = hb.querySelector('.an-ordq');
+    if(fil){ const d = document.createElement('div'); d.className = 'an-der'; fil.before(d); d.appendChild(fil); if(q) d.appendChild(q); }
+  };
+  const _ap = anPintar;
+  anPintar = function(){ const r = _ap.apply(this, arguments); try { anHeadOrdenar(); } catch(e){ console.warn('cabecera:', e); } return r; };
+  setTimeout(function(){ try { const p = document.getElementById('anPage'); if(p && p.classList.contains('abierto')) anPintar(); } catch(e){} }, 0);
+})();
 </script>
 </body>
 </html>
