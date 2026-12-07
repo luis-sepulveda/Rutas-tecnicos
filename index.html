@@ -26853,10 +26853,13 @@ anPintar = function(){ const r = _anPintarMF.apply(this, arguments); try { mfPon
    detalles pero con calma". Se sacan los botones Pantalla 3 (Mi despacho, irPantalla 4), Analisis (6) y Analisis diario (7);
    queda solo la Pantalla 2. El codigo de esas pantallas sigue en el archivo, dormido: QUITAR_P3_AN = false los devuelve. */
 var QUITAR_P3_AN = true;
+var PANT_BOTONES = false;
 (function(){
   if(!QUITAR_P3_AN || typeof pzPantHtml !== 'function' || typeof irPantalla !== 'function') return;
   const _ph = pzPantHtml, _ir = irPantalla;
-  pzPantHtml = function(){ return String(_ph.apply(this, arguments)).replace(/<button[^>]*irPantalla\((?:4|6|7)\)[^>]*>[^<]*<\/button>/g, ''); };
+  /* (07-12-2026, 14:58) Luis: "elimina boton pantalla 2, ya no es necesario ya que analisis de gestion es la unica pantalla":
+     sin botones de pantallas (PANT_BOTONES = true devuelve el de Pantalla 2). */
+  pzPantHtml = function(){ if(!PANT_BOTONES) return ''; return String(_ph.apply(this, arguments)).replace(/<button[^>]*irPantalla\((?:4|6|7)\)[^>]*>[^<]*<\/button>/g, ''); };
   irPantalla = function(n){ if(n === 4 || n === 6 || n === 7) return; return _ir.apply(this, arguments); };
   function cerrarTodo(){
     try { if(typeof mdAbierta === 'function' && mdAbierta()) mdCerrar(); } catch(e){}
@@ -26873,17 +26876,22 @@ var QUITAR_TEC_OTR = true;
 (function(){
   if(!QUITAR_TEC_OTR || typeof AN_ORD_G !== 'object' || typeof anOrdLista !== 'function') return;
   delete AN_ORD_G.tec; delete AN_ORD_G.otr;
+  /* (07-12-2026, 14:56) Luis: "borra boton direcciones": tambien sale 🏠 Direcciones (dir: Por direccion, Direcciones ya visitadas) */
+  delete AN_ORD_G.dir;
   const _ol = anOrdLista;
-  anOrdLista = function(){ return _ol.apply(this, arguments).filter(function(x){ return x[0] !== 'tec' && x[0] !== 'otr'; }); };
-  if(typeof AN_ORD !== 'undefined' && (AN_ORD === 'tec' || AN_ORD === 'otr')) AN_ORD = null;
+  anOrdLista = function(){ return _ol.apply(this, arguments).filter(function(x){ return x[0] !== 'tec' && x[0] !== 'otr' && x[0] !== 'dir'; }); };
+  if(typeof AN_ORD !== 'undefined' && (AN_ORD === 'tec' || AN_ORD === 'otr' || AN_ORD === 'dir')) AN_ORD = null;
 })();
 /* (07-12-2026, 14:48) Luis (boton 📍 Hoy): "aca solo deja dia en curso y resumen whatsapp". Se sacan de Hoy (y del buscador)
    Derivadas de hoy, Resumen supervisores y Quiebre por RGU. HOY_SOLO = null devuelve todas. */
 var HOY_SOLO = ['Día en curso', 'Resumen WhatsApp'];
+var MES_SIN = ['Migraciones día a día', 'Derivaciones por franja', 'Resumen de derivación'];
 (function(){
   if(!HOY_SOLO || typeof anOrdLista !== 'function') return;
   const _ol2 = anOrdLista;
-  anOrdLista = function(){ return _ol2.apply(this, arguments).filter(function(x){ return x[0] !== 'hoy' || HOY_SOLO.indexOf(x[1]) >= 0; }); };
+  /* (07-12-2026, 14:57) Luis (boton 📅 El mes): "borra la linea migraciones porfa": salen Migraciones dia a dia,
+     Derivaciones por franja y Resumen de derivacion. Queda "Detalle de cada mes". MES_SIN = [] las devuelve. */
+  anOrdLista = function(){ return _ol2.apply(this, arguments).filter(function(x){ return (x[0] !== 'hoy' || HOY_SOLO.indexOf(x[1]) >= 0) && !(x[0] === 'mes' && MES_SIN.indexOf(x[1]) >= 0); }); };
   setTimeout(function(){ try { const p = document.getElementById('anPage'); if(p && p.classList.contains('abierto') && typeof anPintar === 'function') anPintar(); } catch(e){} }, 0);
 })();
 </script>
