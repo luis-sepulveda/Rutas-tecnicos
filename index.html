@@ -27046,7 +27046,7 @@ window.RMD = window.RMD || { hist:null, db:null, act:'', err:'', cargando:false,
   st.textContent = '#anPage .rm-sw { display:inline-flex; border:1px solid rgba(255,255,255,.35); border-radius:999px; overflow:hidden; flex-shrink:0; }'
     + '#anPage .rm-sw button { background:transparent; color:#cbd5e1; border:0; padding:5px 12px; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }'
     + '#anPage .rm-sw button.on { background:#facc15; color:#0f172a; }'
-    + '#anPage.rm-on .an-fil, #anPage.rm-on .an-updbox, #anPage.rm-on .an-tit .an-fecha { display:none !important; }'   /* (08-12-2026) .an-ordb ya no se oculta: en RM hay Hoy y El mes */
+    + '#anPage.rm-on .an-fil, #anPage.rm-on .an-tit .an-fecha { display:none !important; }'   /* (08-12-2026) .an-ordb ya no se oculta: en RM hay Hoy y El mes */
     + '#anPage .rm-est { font-size:12px; color:#cbd5e1; white-space:nowrap; }';
   document.head.appendChild(st);
   function cabecera(){
@@ -27449,6 +27449,45 @@ var RM_VENTANAS = true;
   };
 })();
 
+
+/* (08-12-2026, 09:45) CABECERA IGUAL EN V REGION Y RM. Luis (capturas de las dos cabeceras): "dejamelas igual que la rm, y con
+   el indicador de la automatizacion al final a la derecha porfa". Las dos quedan en una linea:
+   [titulo] [V Region | RM] [area · datos de las HH:MM] [Hoy] [El mes] ........ [● Actualizado hace Xm]
+   En la V Region se saca la fecha de debajo del titulo (queda "V Región · datos de las HH:MM" al lado del selector) y en la
+   RM vuelve el indicador del monitor (antes estaba oculto). CAB_IGUAL = false vuelve a como estaba. */
+var CAB_IGUAL = true;
+(function(){
+  if(!CAB_IGUAL || typeof anPintar !== 'function' || window.__cabIgual) return; window.__cabIgual = 1;
+  const st = document.createElement('style');
+  st.textContent = '#anPage .an-head .an-tit .an-fecha { display:none !important; }'
+    + '#anPage .an-head > .an-updbox { margin-left:auto; flex-shrink:0; white-space:nowrap; }'
+    + '#anPage .an-head .an-der:empty, #anPage .an-head .an-der.sin { display:none !important; }';
+  document.head.appendChild(st);
+  function ordenar(){
+    const p = document.getElementById('anPage'); if(!p) return;
+    const head = p.querySelector('.an-head'); if(!head) return;
+    const sw = head.querySelector('.rm-sw');
+    if(window.AN_AREA !== 'RM' && sw){
+      let es = head.querySelector('.rm-est');
+      if(!es){ es = document.createElement('span'); es.className = 'rm-est'; sw.after(es); }
+      es.textContent = 'V Región · datos de las ' + String(typeof SELLO_ULTIMO !== 'undefined' && SELLO_ULTIMO ? SELLO_ULTIMO : '').slice(-5);
+    }
+    /* (09:46) Luis: "dejalos iguales, me gusta eso que la RM aparece en negrita y con color": el area va al lado del nombre
+       en las dos (" · V Región" / " · RM"), en negrita y con color; el nombre queda igual en ambas */
+    const h1 = head.querySelector('h1');
+    if(h1){ let t = h1.querySelector('.rm-t');
+      if(!t){ t = document.createElement('span'); t.className = 'rm-t'; h1.appendChild(t); }
+      t.textContent = window.AN_AREA === 'RM' ? ' · RM' : ' · V Región'; }   /* color y negrita: los del CSS de la cabecera (los mismos que ya tenia la RM) */
+    /* el filtro de comuna/supervisor ya no esta (SIN_FILTROS): su caja vacia no debe empujar */
+    const der = head.querySelector('.an-der');
+    if(der) der.classList.toggle('sin', !Array.prototype.some.call(der.children, function(c){ return getComputedStyle(c).display !== 'none'; }));
+    const up = head.querySelector('.an-updbox');
+    if(up && up.parentNode !== head) head.appendChild(up); else if(up && head.lastElementChild !== up) head.appendChild(up);
+  }
+  const _ap = anPintar;
+  anPintar = function(){ const r = _ap.apply(this, arguments); try { ordenar(); } catch(e){ console.warn('cabecera igual:', e); } return r; };
+  setTimeout(function(){ try { const p = document.getElementById('anPage'); if(p && p.classList.contains('abierto')) anPintar(); } catch(e){} }, 0);
+})();
 </script>
 </body>
 </html>
