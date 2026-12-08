@@ -26977,6 +26977,13 @@ var SIN_BUSCADOR = true;
    El boton "RM" de la cabecera cambia de area; "V Región" vuelve. Mientras esta en RM: sin filtros de comuna ni de
    supervisor (los supervisores de la RM llegan el 09-12), sin Hoy / El mes (son de la V Region) y sin la tarjeta
    "Otras comunas". La regla GSA es la misma (quiebre solo en migraciones). RM_BOTON = false lo apaga. */
+/* (08-12-2026, 08:16) Luis: "elimina los filtros por super y comuna porfa": sin los filtros COMUNA y SUPERVISOR de la
+   cabecera, en V Region y en RM. La pantalla queda siempre con Todas / Todos. SIN_FILTROS = false los devuelve. */
+var SIN_FILTROS = true;
+if(SIN_FILTROS){
+  try { AN_COM = 'Todo'; AN_SUP = 'Todo'; } catch(e){}
+  (function(){ const st = document.createElement('style'); st.textContent = '#anPage .an-fil { display:none !important; }'; document.head.appendChild(st); })();
+}
 var RM_BOTON = true;
 window.AN_AREA = window.AN_AREA || 'V';
 window.RMD = window.RMD || { hist:null, db:null, act:'', err:'', cargando:false, t:0 };
