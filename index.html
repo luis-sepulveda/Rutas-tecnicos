@@ -27499,6 +27499,128 @@ var CAB_IGUAL = true;
   anPintar = function(){ const r = _ap.apply(this, arguments); try { ordenar(); } catch(e){ console.warn('cabecera igual:', e); } return r; };
   setTimeout(function(){ try { const p = document.getElementById('anPage'); if(p && p.classList.contains('abierto')) anPintar(); } catch(e){} }, 0);
 })();
+
+/* (08-12-2026, 19:00) BOTON "FUERA DE RUTA" (solo en la RM). Luis: "que me avise cuando aparezca una migra nueva de 2 o 3
+   play cargada a alguno de los tecnicos que debemos fiscalizar y yo se las envio", "el boton en la pantalla de la RM, al lado
+   izquierdo del reloj de la automatizacion". Lo arma generar_rm.py en cada ciclo (rutas_rm.json -> 'super'): migraciones de
+   Dominion en La Florida, de 2 o 3 play o de un tecnico en rojo, que NO quedaron en la ruta de las 9:15 (armar_rutas_super.py).
+   Cuando aparece una que no habias visto: suena (el mismo sonido de migracion derivada) y el boton se pone ambar.
+   Al abrirlo: a que supervisor le toca y "Copiar aviso" para pegarlo en su WhatsApp. FUERA_RUTA = false lo apaga. */
+var FUERA_RUTA = true;
+(function(){
+  if(!FUERA_RUTA || typeof anPintar !== 'function' || window.__fueraRuta) return; window.__fueraRuta = 1;
+  const e = function(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); };
+  const tit = function(t){ return String(t || '').toLowerCase().replace(/(^|\s)\S/g, function(c){ return c.toUpperCase(); }); };
+  const CERR = { 'Completado':1, 'No Realizada':1, 'Cancelado':1, 'Suspendido':1 };
+  const K = function(){ return 'fueraRuta_vistas_' + String((RMD.db && RMD.db.fecha_datos) || ''); };
+  let vistas = {}, sonadas = {};
+  function leer(){ try { vistas = JSON.parse(localStorage.getItem(K()) || '{}'); } catch(x){ vistas = {}; } }
+  function guardar(){ try { localStorage.setItem(K(), JSON.stringify(vistas)); } catch(x){} }
+  const st = document.createElement('style');
+  st.textContent = '#anPage .fr-btn { flex-shrink:0; margin-left:auto; display:inline-flex; align-items:center; gap:7px; border:1px solid #334155; background:#0f172a; color:#cbd5e1; border-radius:999px; padding:5px 13px; font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap; }'
+    + '#anPage .fr-btn b { background:#334155; color:#fff; border-radius:999px; padding:0 8px; font-size:12px; }'
+    + '#anPage .fr-btn.hay { border-color:#14b8a6; color:#fff; } #anPage .fr-btn.hay b { background:#0e7c7b; }'
+    + '#anPage .fr-btn.nueva { background:#facc15; border-color:#facc15; color:#0f172a; animation:frLatido 1.2s ease-in-out infinite; } #anPage .fr-btn.nueva b { background:#0f172a; color:#facc15; }'
+    + '#anPage .an-head .fr-btn + .an-updbox { margin-left:10px !important; }'
+    + '@keyframes frLatido { 0%,100% { box-shadow:0 0 0 0 rgba(250,204,21,.6); } 50% { box-shadow:0 0 0 6px rgba(250,204,21,0); } }'
+    + '@media (prefers-reduced-motion:reduce){ #anPage .fr-btn.nueva { animation:none; } }'
+    + '#frVen { position:fixed; inset:0; background:rgba(15,23,42,.72); z-index:10050; display:none; align-items:flex-start; justify-content:center; overflow:auto; padding:30px 14px; }'
+    + '#frVen.abierto { display:flex; } #frVen .fr-box { background:#1e293b; color:#e2e8f0; border-radius:14px; width:min(760px,100%); padding:16px 18px 20px; }'
+    + '#frVen .fr-top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; } #frVen h2 { margin:0; font-size:18px; } #frVen h2 small { display:block; color:#94a3b8; font-size:12.5px; font-weight:400; margin-top:3px; }'
+    + '#frVen .fr-x { background:#334155; color:#fff; border:0; border-radius:8px; padding:7px 12px; cursor:pointer; font:inherit; font-size:13px; }'
+    + '#frVen h3 { font-size:13px; color:#94a3b8; margin:16px 2px 8px; text-transform:uppercase; letter-spacing:.03em; }'
+    + '#frVen .fr-card { background:#fff; color:#0f172a; border-radius:12px; padding:12px 14px; margin-bottom:10px; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 14px; align-items:center; }'
+    + '#frVen .fr-card.cerr { opacity:.6; } #frVen .fr-card.nv { box-shadow:inset 5px 0 0 #facc15; }'
+    + '#frVen .fr-sec { grid-column:1/-1; display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px; }'
+    + '#frVen .fr-sec span.s { color:#fff; font-weight:800; border-radius:8px; padding:3px 10px; } #frVen .s.Norte { background:#14213d; } #frVen .s.Sur { background:#0e7c7b; }'
+    + '#frVen .fr-sec .h { color:#64748b; } #frVen .fr-sec .nvb { background:#facc15; color:#0f172a; font-weight:800; border-radius:999px; padding:1px 8px; font-size:11.5px; }'
+    + '#frVen .fr-dir { font-size:16px; font-weight:700; } #frVen .fr-sub { font-size:13px; color:#475569; }'
+    + '#frVen .pl { font-size:11.5px; font-weight:800; border-radius:999px; padding:1px 8px; color:#fff; background:#64748b; } #frVen .pl.p3 { background:#d64933; } #frVen .pl.p2 { background:#e9a23b; color:#14213d; }'
+    + '#frVen .rj { font-size:11.5px; font-weight:700; color:#d64933; border:1.5px solid #d64933; border-radius:999px; padding:0 7px; }'
+    + '#frVen .fr-cp { grid-row:2 / span 2; grid-column:2; background:#facc15; color:#0f172a; border:0; border-radius:10px; padding:10px 14px; font:inherit; font-size:13.5px; font-weight:800; cursor:pointer; white-space:nowrap; }'
+    + '#frVen .fr-card.cerr .fr-cp { background:#e2e8f0; color:#475569; }'
+    + '#frVen .fr-nada { background:#0f172a; border:1px dashed #334155; border-radius:12px; padding:16px; color:#94a3b8; text-align:center; margin-top:14px; }'
+    + '#frVen .fr-nota { color:#94a3b8; font-size:12.5px; margin:14px 2px 0; }';
+  document.head.appendChild(st);
+
+  function datos(){ return (RMD.db && RMD.db.super) || null; }
+  function abiertas(S){ return (S && S.nuevas || []).filter(function(o){ return !CERR[o.e]; }); }
+  function aviso(o){ return 'Aviso: ' + o.tec + ' tiene una migración de ' + o.play + ' play que no estaba en tu ruta · ' + tit(o.d)
+    + ' · OT ' + o.ot + ' · franja ' + o.fr + (o.rojo ? ' · técnico en rojo' : '') + '. Sector ' + o.sector + ': te toca a ti, ' + String(o.sup).split(' ')[0] + '. Agrégala en "Aviso recibido".'; }
+
+  function boton(sinVen){
+    const p = document.getElementById('anPage'); if(!p) return;
+    const head = p.querySelector('.an-head'); if(!head) return;
+    let b = head.querySelector('.fr-btn');
+    if(window.AN_AREA !== 'RM'){ if(b) b.remove(); return; }
+    const S = datos();
+    if(!b){ b = document.createElement('button'); b.type = 'button'; b.className = 'fr-btn'; b.addEventListener('click', function(ev){ ev.stopPropagation(); abrir(); }); }
+    const up = head.querySelector('.an-updbox');
+    if(up && up.parentNode === head){ if(b.nextElementSibling !== up) head.insertBefore(b, up); } else if(b.parentNode !== head) head.appendChild(b);
+    leer();
+    const A = abiertas(S), nv = A.filter(function(o){ return !vistas[o.ot]; });
+    b.classList.toggle('hay', A.length > 0); b.classList.toggle('nueva', nv.length > 0);
+    b.innerHTML = '🔔 Fuera de ruta <b>' + (!S ? '–' : S.sin_ruta ? 'sin ruta' : A.length) + '</b>';
+    b.title = !S ? 'Esperando los datos de la RM' : S.sin_ruta ? 'Hoy todavía no se arma la ruta de los supervisores (armar_rutas_super.bat)'
+      : (nv.length ? nv.length + ' nueva(s) sin revisar. ' : '') + 'Migraciones de 2 o 3 play (o de técnicos en rojo) de La Florida que no están en la ruta de las ' + (S.ruta_hora || '9:15');
+    /* suena una vez por orden nueva (no en cada repintado) */
+    const sin = nv.filter(function(o){ return !sonadas[o.ot]; });
+    if(sin.length){ sin.forEach(function(o){ sonadas[o.ot] = 1; }); try { if(typeof derSonar === 'function') derSonar(); } catch(x){} }
+    const m = document.getElementById('frVen'); if(!sinVen && m && m.classList.contains('abierto')) pintarVentana(false);
+  }
+
+  function tarjeta(o, i){
+    const c = !!CERR[o.e], n = !c && !vistas[o.ot];
+    return '<div class="fr-card' + (c ? ' cerr' : '') + (n ? ' nv' : '') + '">'
+      + '<div class="fr-sec"><span class="s ' + e(o.sector) + '">Sector ' + e(o.sector) + ' · ' + e(o.sup) + '</span><span class="h">apareció a las ' + e(o.vista) + '</span>'
+      + (n ? '<span class="nvb">NUEVA</span>' : '') + (c ? '<span class="h">· ' + e(o.e) + '</span>' : '') + '</div>'
+      + '<div class="fr-dir">' + e(tit(o.d)) + '</div>'
+      + '<button class="fr-cp" data-i="' + i + '">' + (c ? 'Ya cerrada' : 'Copiar aviso para ' + e(String(o.sup).split(' ')[0])) + '</button>'
+      + '<div class="fr-sub"><span class="pl p' + o.play + '">' + o.play + ' play</span> ' + (o.rojo ? '<span class="rj">Técnico en rojo</span> ' : '')
+      + e(o.tec) + ' · franja ' + e(o.fr) + ' · OT ' + e(o.ot) + (c ? '' : ' · ' + e(o.e)) + (o.sin_coord ? ' · sin coordenadas: revisa el sector' : '') + '</div></div>';
+  }
+  let LISTA = [];
+  function pintarVentana(marcar){
+    const m = document.getElementById('frVen'); if(!m) return;
+    const S = datos() || {}; leer();
+    const N = S.nuevas || [], A = N.filter(function(o){ return !CERR[o.e]; }), C = N.filter(function(o){ return CERR[o.e]; });
+    LISTA = A.concat(C);
+    let h = '';
+    if(!RMD.db) h = '<div class="fr-nada">Cargando la RM…</div>';
+    else if(S.sin_ruta) h = '<div class="fr-nada">Hoy todavía no se arma la ruta de los supervisores. Corre <b>armar_rutas_super.bat</b> y desde el próximo ciclo del monitor (5 min) se empieza a revisar.</div>';
+    else if(!N.length) h = '<div class="fr-nada">Todo en orden: no hay migraciones de 2 o 3 play (ni de técnicos en rojo) en La Florida fuera de la ruta de las ' + e(S.ruta_hora || '9:15') + '.</div>';
+    else {
+      if(A.length) h += '<h3>Para avisar (' + A.length + ')</h3>' + A.map(function(o, i){ return tarjeta(o, i); }).join('');
+      if(C.length) h += '<h3>Ya cerradas (' + C.length + ')</h3>' + C.map(function(o, i){ return tarjeta(o, A.length + i); }).join('');
+    }
+    h += '<p class="fr-nota">Misma regla de la ruta: migraciones de Dominion en La Florida, de 2 o 3 play o de un técnico en rojo, que no quedaron en la ruta publicada'
+      + (S.ruta_hora ? ' a las ' + e(S.ruta_hora) : '') + '. El sector sale de la coordenada de la orden. Se revisa en cada ciclo del monitor (5 min).</p>';
+    m.querySelector('.fr-cuerpo').innerHTML = h;
+    if(marcar){ A.forEach(function(o){ vistas[o.ot] = 1; }); guardar(); }
+  }
+  function abrir(){
+    let m = document.getElementById('frVen');
+    if(!m){ m = document.createElement('div'); m.id = 'frVen'; document.body.appendChild(m);
+      m.innerHTML = '<div class="fr-box"><div class="fr-top"><h2>Migraciones fuera de la ruta de los supervisores<small>La Florida · 2 y 3 play · técnicos en rojo</small></h2><button class="fr-x">✕ Cerrar</button></div><div class="fr-cuerpo"></div></div>';
+      m.addEventListener('click', function(ev){
+        if(ev.target === m || ev.target.closest('.fr-x')){ m.classList.remove('abierto'); boton(); return; }
+        const c = ev.target.closest('.fr-cp'); if(!c) return;
+        const o = LISTA[+c.dataset.i]; if(!o || CERR[o.e]) return;
+        const t = aviso(o);
+        (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function(){ c.textContent = 'Copiado: pégalo en su WhatsApp'; })
+          .catch(function(){ window.prompt('Copia el aviso:', t); });
+      });
+      document.addEventListener('keydown', function(ev){ if(ev.key === 'Escape' && m.classList.contains('abierto')){ m.classList.remove('abierto'); boton(); } });
+    }
+    m.classList.add('abierto');
+    pintarVentana(false);   /* primero se pintan con la marca NUEVA ... */
+    leer(); abiertas(datos()).forEach(function(o){ vistas[o.ot] = 1; }); guardar();   /* ... y quedan vistas: el boton deja de latir */
+    boton(true);
+  }
+  const _ap = anPintar;
+  anPintar = function(){ const r = _ap.apply(this, arguments); try { boton(); } catch(x){ console.warn('fuera de ruta:', x); } return r; };
+  setTimeout(function(){ try { const p = document.getElementById('anPage'); if(p && p.classList.contains('abierto')) anPintar(); } catch(x){} }, 0);
+})();
 </script>
 </body>
 </html>
