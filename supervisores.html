@@ -96,6 +96,22 @@ h2{font-size:15px;margin:18px 2px 8px;color:var(--mut);font-weight:600}
 .vacio{color:var(--mut);text-align:center;padding:16px}
 @media(max-width:380px){.acts{grid-template-columns:repeat(3,minmax(0,1fr))}.acts a.btn{grid-column:1/-1}}
 </style>
+<style>
+.busca{background:var(--card);border:2px solid var(--amber);border-radius:14px;padding:12px;margin:10px 0}
+.busca b{display:block;margin-bottom:6px}
+.busca input{font:inherit;font-size:16px;min-height:44px;width:100%;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink)}
+.res1{border-top:1px solid var(--line);padding:10px 0 2px;margin-top:10px}
+.sec{display:inline-block;font-size:13px;font-weight:700;color:#fff;border-radius:999px;padding:2px 10px;margin-bottom:4px}
+.sec.N{background:var(--navy)}.sec.S{background:var(--teal)}
+.res1 .acts2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;margin-top:8px}
+.res1 .acts2 button{border:0;background:var(--amber);color:#14213d;font-weight:600}
+.busca .nada{color:var(--mut);font-size:14px;margin-top:8px}
+</style>
+  <div class="busca" id="busca" hidden>
+    <b>¿A quién le corresponde?</b>
+    <input id="q" type="search" placeholder="OT o dirección que avisó el despacho" autocomplete="off">
+    <div id="qRes" aria-live="polite"></div>
+  </div>
   <div class="base"><div><b>Tu base</b><small id="baseTx">Punto de espera del sector</small></div><a class="btn" id="baseGo" href="#">Ir</a></div>
   <div id="lista"></div>
 
@@ -110,10 +126,10 @@ h2{font-size:15px;margin:18px 2px 8px;color:var(--mut);font-weight:600}
 .res button{width:100%;background:var(--teal);color:#fff;border:0;font-weight:600}
 .res .ok{font-size:13px;color:var(--teal);text-align:center;margin-top:6px;min-height:18px}
 </style>
-  <h2>Aviso del despacho</h2>
+  <h2>Aviso recibido</h2>
   <div class="aviso">
     <form id="fAv">
-      <input id="aDir" class="full" placeholder="Dirección que avisa el despacho" required>
+      <input id="aDir" class="full" placeholder="Dirección que te avisaron" required>
       <input id="aTec" placeholder="Técnico">
       <select id="aPlay" aria-label="Play"><option value="3">3 play</option><option value="2">2 play</option><option value="1">1 play</option></select>
       <button class="full" type="submit">Agregar a mi ruta</button>
@@ -132,7 +148,7 @@ h2{font-size:15px;margin:18px 2px 8px;color:var(--mut);font-weight:600}
 <script>
 {
 const URL_DATOS = 'https://api.github.com/repos/luis-sepulveda/Rutas-tecnicos/contents/rutas_super.json?ref=data';
-let FECHA = '', RUTAS = {}, QUIEN = '', HORA = '';
+let FECHA = '', RUTAS = {}, QUIEN = '', HORA = '', TODAS = [];
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const maps = (la, lo) => 'https://www.google.com/maps/dir/?api=1&destination=' + la + ',' + lo;
 const limpiaDir = (d) => String(d || '').split(',')[0].replace(/\s+(DEPTO|DPTO|DEP|EDIF|EDIFICIO|BLOCK|BLOQUE|TORRE|CASA|PISO|OF|LOCAL)\b.*$/i, '').trim();
@@ -221,7 +237,8 @@ async function entrar(pw, silencioso) {
     const d = await abrir(pw, await r.json());
     if (!d) { $('err').textContent = 'Clave incorrecta.'; $('login').hidden = false; $('app').hidden = true; return; }
     try { localStorage.setItem('rutaSup_pw', pw); } catch (e) {}
-    FECHA = d.fecha; HORA = d.hora; QUIEN = d.quien; RUTAS = {};
+    FECHA = d.fecha; HORA = d.hora; QUIEN = d.quien; RUTAS = {}; TODAS = d.todas || [];
+    $('busca').hidden = !TODAS.length;
     d.rutas.forEach((x) => { RUTAS[x.sector] = x; });
     cargarMarcas(); if (QUIEN !== 'Todos') st.sector = QUIEN;
     $('login').hidden = true; $('app').hidden = false; $('err').textContent = ''; draw();
@@ -229,6 +246,26 @@ async function entrar(pw, silencioso) {
     $('err').textContent = 'No se pudo bajar la ruta. Revisa la señal y prueba de nuevo.'; $('login').hidden = false; $('app').hidden = true;
   } finally { $('bLog').disabled = false; }
 }
+
+const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+function buscar() {
+  const q = norm($('q').value);
+  if (q.length < 3) { $('qRes').innerHTML = ''; return; }
+  const R = TODAS.filter((o) => norm(o.ot).includes(q) || norm(o.dir).includes(q)).slice(0, 6);
+  if (!R.length) { $('qRes').innerHTML = '<p class="nada">No está en la carga de La Florida de las ' + esc(HORA) + '. Si es nueva, vuelve a correr el .bat y toca Actualizar ruta.</p>'; return; }
+  $('qRes').innerHTML = R.map((o, i) => '<div class="res1"><span class="sec ' + o.sector[0] + '">Sector ' + esc(o.sector) + ' · avisar a ' + esc(o.nombre) + '</span>' +
+    '<div><span class="play p' + o.play + '">' + o.play + ' play</span>' + esc(o.tec) + ' · franja ' + esc(o.fr) + '</div>' +
+    '<div class="dir">' + esc(tit(o.dir)) + '</div><div class="ot">OT ' + esc(o.ot) + (o.estado ? ' · ' + esc(o.estado) : '') + '</div>' +
+    '<div class="acts2"><a class="btn" href="' + mapsDir(o.dir) + '">Ir</a><button data-i="' + i + '" class="cpAv">Copiar aviso para ' + esc(o.nombre.split(' ')[0]) + '</button></div></div>').join('');
+  $('qRes').dataset.r = JSON.stringify(R);
+}
+$('q').addEventListener('input', buscar);
+$('qRes').addEventListener('click', (e) => {
+  const b = e.target.closest('.cpAv'); if (!b) return;
+  const o = JSON.parse($('qRes').dataset.r || '[]')[+b.dataset.i]; if (!o) return;
+  const t = 'Aviso: ' + o.tec + ' va en ruta a una de ' + o.play + ' play · ' + tit(o.dir) + ' · OT ' + o.ot + ' · franja ' + o.fr + '. Sector ' + o.sector + ': te toca a ti, ' + o.nombre.split(' ')[0] + '.';
+  navigator.clipboard.writeText(t).then(() => { b.textContent = 'Copiado: pégalo en su WhatsApp'; }).catch(() => { b.textContent = 'No se pudo copiar'; });
+});
 $('fLog').addEventListener('submit', (e) => { e.preventDefault(); entrar($('pw').value); });
 $('bAct').addEventListener('click', () => { let pw = ''; try { pw = localStorage.getItem('rutaSup_pw') || ''; } catch (e) {} if (pw) entrar(pw, true); });
 $('bSal').addEventListener('click', () => { try { localStorage.removeItem('rutaSup_pw'); } catch (e) {} $('pw').value = ''; $('app').hidden = true; $('login').hidden = false; });
