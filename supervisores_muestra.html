@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ruta del supervisor · diseño nuevo</title>
+<meta name="claude:search" content="Muestra de diseño de una app de celular para supervisores en terreno: la próxima visita destacada arriba, una barra de avance del día, la lista de visitas por franja con botones grandes y un buscador para saber a qué supervisor le corresponde una orden. Parecida a una hoja de ruta de reparto.">
+<style>
+/* VOICE: herramienta de calle, clara, se usa con una mano y al sol
+   IDEA: la hoja de ruta de un repartidor: lo próximo arriba, lo hecho abajo
+   PICTURE: la tarjeta "Próxima visita" grande, con la barra de avance encima
+   COLOUR and TYPE: azul marino Dominion dominante, verde azulado = completó, coral = 3 play / no se pudo; Inter
+   LAYOUT: una columna, pestañas arriba, barra fija abajo con Actualizar y Resumen */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0b111d);--card:light-dark(#fff,#141c2c);--ink:light-dark(#14213d,#e8edf6);--mut:light-dark(#5b6576,#9aa6ba);--line:light-dark(#dde2ea,#26314a);--navy:#14213d;--teal:#0e7c7b;--coral:#d64933;--amber:#e9a23b;--soft:light-dark(#f6f8fb,#101827)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip;padding-bottom:84px}
+button,a.btn{font:inherit;min-height:46px;border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+svg{width:20px;height:20px;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:560px;margin:0 auto;padding:0 14px}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--navy);color:#fff;padding:14px 16px 12px}
+.top .in{max-width:560px;margin:0 auto}
+.top small{color:#b9c5dc;font-size:13px;display:block}
+.top h1{margin:2px 0 0;font-size:22px;line-height:1.15}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;background:#24345a;color:#dfe7f5}
+.tabs{display:flex;gap:6px;margin-top:12px;background:#0d1730;border-radius:12px;padding:4px}
+.tabs button{flex:1;min-height:40px;border:0;background:transparent;color:#c9d3e6;font-size:14px;font-weight:600;border-radius:9px}
+.tabs button[aria-selected=true]{background:#fff;color:var(--navy)}
+.muestra{font-size:12px;color:var(--mut);margin:10px 2px 0}
+</style>
+<header class="top"><div class="in">
+  <small id="hoy">Martes 08-12 · ruta publicada a las 09:15</small>
+  <h1 id="tit">Rubén Murillo · La Florida Norte</h1>
+  <div class="chips"><span class="chip">Solo migraciones</span><span class="chip">3 play primero</span><span class="chip">Llegar con el técnico</span></div>
+  <div class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-t="Norte" aria-selected="true">Rubén · Norte</button>
+    <button role="tab" data-t="Sur" aria-selected="false">Alfredo · Sur</button>
+    <button role="tab" data-t="buscar" aria-selected="false">¿A quién?</button>
+  </div>
+</div></header>
+<div class="wrap">
+<p class="muestra">Muestra de diseño con datos inventados (no son órdenes reales). Las pestañas Norte, Sur y ¿A quién? solo las ve Luis; cada supervisor ve solo la suya.</p>
+
+<style>
+.avance{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+.avance .l{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.avance b{font-size:20px}
+.avance span{color:var(--mut);font-size:14px}
+.bar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--soft);margin:10px 0 8px;border:1px solid var(--line)}
+.bar i{display:block;height:100%}
+.ley{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.ley em{font-style:normal;display:inline-flex;align-items:center;gap:5px}
+.ley em::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
+</style>
+<section id="vRuta">
+  <div class="avance">
+    <div class="l"><b id="avTx">0 de 4 visitas</b><span id="avRgu">0 RGU completados</span></div>
+    <div class="bar" id="bar"></div>
+    <div class="ley"><em style="--c:var(--teal)" id="lC">Completó 0</em><em style="--c:var(--coral)" id="lN">No se pudo 0</em><em style="--c:var(--mut)" id="lX">No llegué 0</em></div>
+  </div>
+
+<style>
+.prox{background:var(--navy);color:#fff;border-radius:18px;padding:16px;margin-top:14px;box-shadow:0 8px 20px -12px rgba(20,33,61,.7)}
+.prox .k{font-size:12px;font-weight:700;letter-spacing:.02em;color:#9fb1d4}
+.prox h2{margin:6px 0 2px;font-size:22px;line-height:1.2}
+.prox p{margin:0;color:#c9d3e6;font-size:15px}
+.prox .meta{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px}
+.prox .meta span{font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px;background:#24345a}
+.prox .meta .p3{background:var(--coral)}.prox .meta .p2{background:var(--amber);color:var(--navy)}
+.prox .meta .rj{background:#fff;color:var(--coral)}
+.prox a.btn{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:var(--navy);font-weight:700;text-decoration:none;font-size:17px;min-height:52px}
+.prox .acts.pa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.prox .acts.pa button{border:1.5px solid #3a4a6e;background:transparent;color:#fff;font-weight:700;font-size:14px}
+.prox .acts.pa button.C{background:var(--teal);border-color:var(--teal)}
+.listo{background:var(--card);border:1px dashed var(--line);border-radius:18px;padding:18px;margin-top:14px;text-align:center;color:var(--mut)}
+</style>
+  <div id="prox"></div>
+
+<style>
+h3{font-size:14px;margin:20px 2px 8px;color:var(--mut);font-weight:700;display:flex;align-items:center;gap:8px}
+h3::after{content:"";flex:1;height:1px;background:var(--line)}
+.v{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;display:grid;gap:4px}
+.v .hr{grid-row:span 2;display:grid;place-items:center;align-self:start;width:44px;height:44px;border-radius:12px;background:var(--soft);font-weight:800;font-size:13px;line-height:1.05;text-align:center;border:1px solid var(--line)}
+.v .t{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pl{font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px;color:#fff;background:var(--mut)}
+.pl.p3{background:var(--coral)}.pl.p2{background:var(--amber);color:var(--navy)}
+.rj{font-size:12px;font-weight:700;color:var(--coral);border:1.5px solid var(--coral);border-radius:999px;padding:1px 8px}
+.v .dir{font-size:17px;font-weight:700;line-height:1.25}
+.v .sub{font-size:14px;color:var(--mut)}
+.v .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.v .acts a.btn{grid-column:1/-1;justify-content:center}
+.v .acts a.btn{display:inline-flex;align-items:center;gap:6px;padding:0 14px;background:var(--navy);color:#fff;text-decoration:none;font-weight:700}
+:root[data-theme=dark] .v .acts a.btn{background:#2c3d63}
+.v .acts button{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-size:13px;font-weight:600;padding:0 4px}
+.v .acts button.C[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+.v .acts button.N[aria-pressed=true]{background:var(--coral);border-color:var(--coral);color:#fff}
+.v .acts button.X[aria-pressed=true]{background:var(--mut);border-color:var(--mut);color:#fff}
+.v.hecha{background:var(--soft)}
+.v.hecha .dir{font-size:15px}
+.v.C{box-shadow:inset 4px 0 0 var(--teal)}.v.N{box-shadow:inset 4px 0 0 var(--coral)}.v.X{box-shadow:inset 4px 0 0 var(--mut)}
+
+</style>
+  <div id="lista"></div>
+
+<style>
+details.box{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:12px}
+details.box summary{list-style:none;padding:14px;font-weight:700;display:flex;align-items:center;justify-content:space-between;cursor:pointer;min-height:48px}
+details.box summary::-webkit-details-marker{display:none}
+details.box summary::after{content:"+";font-size:22px;color:var(--mut)}
+details.box[open] summary::after{content:"–"}
+details.box .in{padding:0 14px 14px}
+.box form{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:8px}
+.box input,.box select{font:inherit;font-size:16px;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);color:var(--ink);width:100%}
+.box .full{grid-column:1/-1}
+.box form button{background:var(--navy);color:#fff;border:0;font-weight:700}
+.base{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--mut);font-size:14px}
+.base a.btn{display:inline-flex;align-items:center;padding:0 16px;background:var(--soft);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700}
+</style>
+  <details class="box"><summary>Mi base y reglas</summary><div class="in">
+    <div class="base"><span>Espera en tu base y sal a las de 2 y 3 play cuando Luis te avise que el técnico va en ruta.</span><a class="btn" id="baseGo" href="#">Ir</a></div>
+  </div></details>
+  <details class="box"><summary>Aviso recibido: agregar visita</summary><div class="in">
+    <form id="fAv"><input id="aDir" class="full" placeholder="Dirección que te avisó Luis" required><input id="aTec" placeholder="Técnico"><select id="aPlay" aria-label="Play"><option value="3">3 play</option><option value="2">2 play</option><option value="1">1 play</option></select><button class="full" type="submit">Agregar a mi ruta</button></form>
+  </div></details>
+</section>
+
+<style>
+.bus{background:var(--card);border:2px solid var(--amber);border-radius:16px;padding:14px;margin-top:12px}
+.bus label{font-weight:700;display:block;margin-bottom:8px}
+.bus input{font:inherit;font-size:17px;min-height:50px;width:100%;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);color:var(--ink)}
+.bus .ay{font-size:13px;color:var(--mut);margin:8px 2px 0}
+.hit{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:10px}
+.sec{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;color:#fff;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.sec.Norte{background:var(--navy)}.sec.Sur{background:var(--teal)}
+.hit .dir{font-size:17px;font-weight:700}
+.hit .sub{font-size:14px;color:var(--mut)}
+.hit .a2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;margin-top:10px}
+.hit .a2 a.btn{display:inline-flex;align-items:center;padding:0 16px;background:var(--navy);color:#fff;text-decoration:none;font-weight:700}
+.hit .a2 button{border:0;background:var(--amber);color:var(--navy);font-weight:800}
+.nada{color:var(--mut);text-align:center;padding:14px}
+</style>
+<section id="vBus" hidden>
+  <div class="bus"><label for="q">¿A quién le corresponde?</label><input id="q" type="search" placeholder="OT o parte de la dirección" autocomplete="off"><p class="ay">Escribe lo que te pasó el despacho. Prueba con "prueba" o "ficticia".</p></div>
+  <div id="qRes" aria-live="polite"></div>
+</section>
+</div>
+
+<style>
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.dock .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px}
+.dock button{border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.dock button.pri{background:var(--teal);border-color:var(--teal);color:#fff}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+</style>
+<div class="dock"><div class="in"><button id="bAct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Actualizar</button><button class="pri" id="cp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg>Copiar resumen</button></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const IC = {
+  ir: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-8-8 18-2-8z"/></svg>',
+  ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  no: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  nl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>'
+};
+const RUTAS = {
+  Norte: { nombre: 'Rubén Murillo', base: [-33.52538, -70.57521], paradas: [
+    { ot: 'DEMO-0001', fr: '10-13', play: 3, tec: 'Técnico A', dir: 'Calle Ejemplo 100' },
+    { ot: 'DEMO-0002', fr: '10-13', play: 3, tec: 'Técnico B', dir: 'Pasaje Prueba 200' },
+    { ot: 'DEMO-0003', fr: '10-13', play: 2, tec: 'Técnico C', dir: 'Avenida Muestra 300' },
+    { ot: 'DEMO-0004', fr: '13-16', play: 3, tec: 'Técnico A', dir: 'Calle Demo 400' } ] },
+  Sur: { nombre: 'Alfredo Cumberbatch', base: [-33.5507, -70.58388], paradas: [
+    { ot: 'DEMO-0005', fr: '13-16', play: 3, tec: 'Técnico D', dir: 'Avenida Ficticia 500' },
+    { ot: 'DEMO-0006', fr: '16-19', play: 3, tec: 'Técnico E', dir: 'Pasaje Inventado 600', rojo: true } ] }
+};
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const mapsDir = (d) => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(d + ', La Florida, Chile');
+const mapsLL = (b) => 'https://www.google.com/maps/dir/?api=1&destination=' + b[0] + ',' + b[1];
+const norm = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+let st = { tab: 'Norte', marca: {}, extra: { Norte: [], Sur: [] } };
+try { const g = JSON.parse(localStorage.getItem('rutaSupV2_muestra') || 'null'); if (g) st = Object.assign(st, g); } catch (e) {}
+const save = () => { try { localStorage.setItem('rutaSupV2_muestra', JSON.stringify(st)); } catch (e) {} };
+const sector = () => (st.tab === 'buscar' ? (st.ult || 'Norte') : st.tab);
+const P = () => RUTAS[sector()].paradas.concat(st.extra[sector()] || []);
+const toast = (t) => { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove('on'), 2200); };
+
+function tarjeta(p, n, hecha) {
+  const m = st.marca[p.ot] || '';
+  const b = (k, txt, ic) => '<button class="' + k + '" data-ot="' + esc(p.ot) + '" data-m="' + k + '" aria-pressed="' + (m === k) + '">' + ic + txt + '</button>';
+  return '<article class="v ' + (hecha ? 'hecha ' : '') + m + '">' +
+    '<div class="t"><span class="pl p' + p.play + '">' + p.play + ' play</span>' + (p.rojo ? '<span class="rj">Técnico en rojo</span>' : '') + '</div>' +
+    '<div><div class="dir">' + esc(p.dir) + '</div><div class="sub">' + esc(p.tec || 'Técnico sin dato') + (p.aviso ? '' : ' · OT ' + esc(p.ot)) + '</div></div>' +
+    '<div class="acts"><a class="btn" href="' + mapsDir(p.dir) + '">' + IC.ir + 'Ir a la dirección</a>' + b('C', 'Completó', IC.ok) + b('N', 'No se pudo', '') + b('X', 'No llegué', '') + '</div></article>';
+}
+function draw() {
+  document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.t === st.tab));
+  const bus = st.tab === 'buscar';
+  $('vRuta').hidden = bus; $('vBus').hidden = !bus;
+  if (bus) { $('tit').textContent = 'Luis · ¿a quién le corresponde?'; return; }
+  const r = RUTAS[st.tab], L = P();
+  $('tit').textContent = r.nombre + ' · La Florida ' + st.tab;
+  $('baseGo').href = mapsLL(r.base);
+  const c = { C: 0, N: 0, X: 0 }; L.forEach((p) => { const m = st.marca[p.ot]; if (m) c[m]++; });
+  const hechas = c.C + c.N + c.X, rgu = L.filter((p) => st.marca[p.ot] === 'C').reduce((a, p) => a + p.play, 0);
+  $('avTx').textContent = hechas + ' de ' + L.length + ' visitas';
+  $('avRgu').textContent = rgu + ' RGU completados';
+  $('bar').innerHTML = [['C', 'var(--teal)'], ['N', 'var(--coral)'], ['X', 'var(--mut)']].map(([k, col]) => '<i style="width:' + (L.length ? 100 * c[k] / L.length : 0) + '%;background:' + col + '"></i>').join('');
+  $('lC').textContent = 'Completó ' + c.C; $('lN').textContent = 'No se pudo ' + c.N; $('lX').textContent = 'No llegué ' + c.X;
+  const pend = L.filter((p) => !st.marca[p.ot]), hech = L.filter((p) => st.marca[p.ot]);
+  const nx = pend[0];
+  if (pend.length > 1) {} 
+  $('prox').innerHTML = nx ? '<div class="prox"><div class="k">PRÓXIMA VISITA · FRANJA ' + esc(nx.fr || 'aviso') + '</div><h2>' + esc(nx.dir) + '</h2><p>' + esc(nx.tec || '') + (nx.aviso ? '' : ' · OT ' + esc(nx.ot)) + '</p>' +
+    '<div class="meta"><span class="p' + nx.play + '">' + nx.play + ' play</span>' + (nx.rojo ? '<span class="rj">Técnico en rojo</span>' : '') + '<span>Llega con el técnico</span></div>' +
+    '<a class="btn" href="' + mapsDir(nx.dir) + '">' + IC.ir + 'Ir con Google Maps</a>' +
+    '<div class="acts pa">' + ['C', 'N', 'X'].map((k) => '<button class="' + k + '" data-ot="' + esc(nx.ot) + '" data-m="' + k + '" aria-pressed="false">' + { C: 'Completó', N: 'No se pudo', X: 'No llegué' }[k] + '</button>').join('') + '</div></div>' : '<div class="listo">Sin visitas pendientes. Espera en tu base el próximo aviso de Luis.</div>';
+  let h = pend.length > 1 ? '<h3>Después</h3>' : '', fr = 'Después';
+  pend.slice(1).forEach((p, i) => { const g = p.aviso ? 'Avisos de Luis' : 'Franja ' + p.fr; if (g !== fr && fr !== 'Después') { h += '<h3>' + esc(g) + '</h3>'; } fr = g; h += tarjeta(p, i + 1, false); });
+  if (hech.length) { h += '<h3>Ya marcadas</h3>' + hech.map((p) => tarjeta(p, 0, true)).join(''); }
+  $('lista').innerHTML = h;
+}
+function buscar() {
+  const q = norm($('q').value.trim());
+  if (q.length < 3) { $('qRes').innerHTML = ''; return; }
+  const T = [];
+  Object.entries(RUTAS).forEach(([s, r]) => r.paradas.forEach((p) => T.push(Object.assign({ s, nombre: r.nombre }, p))));
+  const R = T.filter((o) => norm(o.ot).includes(q) || norm(o.dir).includes(q)).slice(0, 5);
+  $('qRes').innerHTML = R.length ? R.map((o, i) => '<div class="hit"><div class="sec ' + o.s + '">Sector ' + o.s + ' · avisar a ' + esc(o.nombre) + '</div>' +
+    '<div class="dir">' + esc(o.dir) + '</div><div class="sub"><span class="pl p' + o.play + '">' + o.play + ' play</span> ' + esc(o.tec) + ' · franja ' + esc(o.fr) + ' · OT ' + esc(o.ot) + '</div>' +
+    '<div class="a2"><a class="btn" href="' + mapsDir(o.dir) + '">Ir</a><button data-i="' + i + '">Copiar aviso para ' + esc(o.nombre.split(' ')[0]) + '</button></div></div>').join('')
+    : '<p class="nada">No está en la carga de las 09:15. Si es nueva, vuelve a correr el programa y toca Actualizar.</p>';
+  $('qRes').dataset.r = JSON.stringify(R);
+}
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('#tabs button');
+  if (t) { st.tab = t.dataset.t; if (t.dataset.t !== 'buscar') st.ult = t.dataset.t; save(); draw(); return; }
+  const b = e.target.closest('.acts button');
+  if (b) { const ot = b.dataset.ot, m = b.dataset.m; st.marca[ot] = st.marca[ot] === m ? '' : m; save(); draw(); toast(st.marca[ot] ? 'Marcada: ' + b.textContent.trim() : 'Marca quitada'); return; }
+  const a = e.target.closest('.hit button');
+  if (a) { const o = JSON.parse($('qRes').dataset.r || '[]')[+a.dataset.i]; if (!o) return;
+    const txt = 'Aviso: ' + o.tec + ' va en ruta a una de ' + o.play + ' play · ' + o.dir + ' · OT ' + o.ot + ' · franja ' + o.fr + '. Sector ' + o.s + ': te toca a ti, ' + o.nombre.split(' ')[0] + '.';
+    navigator.clipboard.writeText(txt).then(() => toast('Aviso copiado: pégalo en su WhatsApp')).catch(() => toast('No se pudo copiar')); }
+});
+$('q').addEventListener('input', buscar);
+$('fAv').addEventListener('submit', (e) => { e.preventDefault(); const dir = $('aDir').value.trim(); if (!dir) return;
+  const s = sector(); st.extra[s] = (st.extra[s] || []).concat([{ ot: 'AV-' + Date.now().toString(36).slice(-5).toUpperCase(), aviso: true, play: +$('aPlay').value, tec: $('aTec').value.trim(), dir }]);
+  $('aDir').value = ''; $('aTec').value = ''; save(); draw(); toast('Visita agregada a tu ruta'); });
+$('bAct').addEventListener('click', () => toast('En la app real baja la última ruta publicada'));
+$('cp').addEventListener('click', () => {
+  if (st.tab === 'buscar') { toast('Elige primero la pestaña de un supervisor'); return; }
+  const r = RUTAS[st.tab], L = P(); const c = { C: 0, N: 0, X: 0 }; L.forEach((p) => { const m = st.marca[p.ot]; if (m) c[m]++; });
+  const rgu = L.filter((p) => st.marca[p.ot] === 'C').reduce((a, p) => a + p.play, 0);
+  const txt = 'Visitas acompañadas 08-12 · ' + r.nombre + ' (La Florida ' + st.tab + ')\nAcompañadas: ' + (c.C + c.N) + ' · Se completaron: ' + c.C + ' (' + rgu + ' RGU) · No se pudo: ' + c.N + ' · No llegué: ' + c.X + '\n' +
+    L.filter((p) => st.marca[p.ot]).map((p) => '- ' + ({ C: 'Completó', N: 'No se pudo', X: 'No llegué' }[st.marca[p.ot]]) + ' · ' + p.play + ' play · ' + (p.tec || '') + ' · ' + p.dir).join('\n');
+  navigator.clipboard.writeText(txt).then(() => toast('Resumen copiado: pégalo en el WhatsApp de Luis')).catch(() => toast('No se pudo copiar'));
+});
+draw();
+}
+</script>
+</body>
+</html>
