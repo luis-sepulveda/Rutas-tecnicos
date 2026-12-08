@@ -27015,6 +27015,9 @@ window.RMD = window.RMD || { hist:null, db:null, act:'', err:'', cargando:false,
     try { if(typeof anOrdCerrar === 'function') anOrdCerrar(); } catch(e){}
     anPintar();
   };
+  /* (08-12-2026, 09:30) VTR saco el "MM_" de los nombres (16-11): en la RM venian como "NFTT_DOMI_JUAN PEREZ",
+     "FS_NFTT_DOMI_...", "QA_B2B_NFTT_DOMI_...", "VERTIC_DOMI_...". Se deja solo el nombre (hoy y dias anteriores igual). */
+  window.rmTecLimpio = function(t){ return String(t || '').replace(/^.*?_(DOMI|TRAZ)_/i, '').trim(); };
   function rmIso(s){ const p = /^(\d{2})-(\d{2})-(\d{4})/.exec(String(s || '')); return p ? p[3] + p[2] + p[1] : ''; }
   const _filas = anFilas;
   anFilas = function(){
@@ -27025,12 +27028,12 @@ window.RMD = window.RMD || { hist:null, db:null, act:'', err:'', cargando:false,
     if(H && H.filas) H.filas.forEach(function(r){
       const iso = String(r[0]); if(!(iso < hoyIso)) return;
       R.push({ fam:H.fams[r[1]], iso:iso, sem:mgLunes(iso), mes:iso.slice(0, 6), e:H.ests[r[2]], cod:String(H.cods[r[3]] || ''), gsa:!!r[4],
-        fr:String(H.frs[r[5]] || ''), tec:String(H.tecs[r[6]] || ''), ciu:String(H.coms[r[7]] || ''), ot:String(r[8] || ''), dir:(H.dirs && r[9] !== undefined) ? String(H.dirs[r[9]] || '') : '', cx:String(H.coms[r[7]] || ''), comp:true });   /* (08-12-2026, 09:15) con direccion (rm_hist v2) */
+        fr:String(H.frs[r[5]] || ''), tec:rmTecLimpio(H.tecs[r[6]]), ciu:String(H.coms[r[7]] || ''), ot:String(r[8] || ''), dir:(H.dirs && r[9] !== undefined) ? String(H.dirs[r[9]] || '') : '', cx:String(H.coms[r[7]] || ''), comp:true });   /* (08-12-2026, 09:15) con direccion (rm_hist v2) */
     });
     Object.keys(DBR).forEach(function(t){ (DBR[t] || []).forEach(function(o){
       const fam = familiaCat(o.cat || o.t); if(fam !== 'Migraciones' && fam !== 'Altas' && fam !== 'Reparaciones') return;
       R.push({ fam:fam, iso:hoyIso, sem:semHoy, mes:mesHoy, e:String(o.e || 'Pendiente'), cod:String(o.cie || ''), gsa:!!o.gsa,
-        fr:String(o.f || ''), tec:t, ciu:String(o.com || ''), ot:String(o.o || ''), dir:String(o.d || ''), cx:String(o.com || ''), hoy:true });
+        fr:String(o.f || ''), tec:rmTecLimpio(t), ciu:String(o.com || ''), ot:String(o.o || ''), dir:String(o.d || ''), cx:String(o.com || ''), hoy:true });
     }); });
     if(typeof GSA_SOLO_MIG === 'undefined' || GSA_SOLO_MIG) R.forEach(function(x){
       if(x.fam !== 'Migraciones' && x.gsa && (x.e === 'Completado' || x.e === 'No Realizada')){ x.e = 'Completado'; x.gsa = false; x.gsaC = true; } });
@@ -27226,7 +27229,7 @@ var RM_VIVO = true;
     if(!esRM()) return await _rdir.apply(this, arguments);
     try {
       for(let i = 0; i < 60 && RMD.cargando; i++) await new Promise(function(r){ setTimeout(r, 250); });
-      if(!RMD.hist) await rmCargar(true);
+      if(!RMD.hist || !RMD.hist.dirs) await rmCargar(true);   /* rm_hist viejo (sin direcciones) en memoria: se vuelve a bajar */
       const H = RMD.hist; if(!H || !H.filas || !H.dirs) throw new Error('rm_hist.json sin direcciones (falta correr armar_rm_hist.bat)');
       const m = {}, CAT = { Migraciones:'Migración', Altas:'Alta', Reparaciones:'Reparación' };
       RDIR_OT = {};
@@ -27236,7 +27239,7 @@ var RM_VIVO = true;
         if(est !== 'Completado' && est !== 'No Realizada') return;
         const iso = String(r[0]), k = claveDir(d);
         (m[k] = m[k] || []).push({ iso: iso, f: iso.slice(6, 8) + '-' + iso.slice(4, 6) + '-' + iso.slice(0, 4), o: ot,
-          tec: String(H.tecs[r[6]] || ''), cat: CAT[H.fams[r[1]]] || '', ok: est === 'Completado' ? 1 : 0, cie: String(H.cods[r[3]] || '') });
+          tec: rmTecLimpio(H.tecs[r[6]]), cat: CAT[H.fams[r[1]]] || '', ok: est === 'Completado' ? 1 : 0, cie: String(H.cods[r[3]] || '') });
       });
       Object.keys(m).forEach(function(k){ m[k].sort(function(a, b){ return b.iso.localeCompare(a.iso); }); });
       RDIR = m;
