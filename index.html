@@ -14491,6 +14491,11 @@ function mesDetalleHtml(k){
         if(iso.slice(0, 6) !== mk || !(iso < hoyIso) || diasC[iso]) return;
         l.push({ e:String(r['Estado'] || '').trim(), cod:String(r['Código de Cierre'] || '').trim(), gsa:String(r['gsa'] || '') === '1' }); });
     }
+    /* (08-12-2026, 10:05) revision de datos: el Detalle del mes contaba la GSA como quiebre tambien en altas y reparaciones
+       (Altas dic 62,50 % vs 62,80 % del reloj; Reparaciones 87,30 % vs 88,11 %). Regla de Luis del 07-12 (GSA_SOLO_MIG):
+       la GSA es quiebre SOLO en migraciones; en las otras cuenta como completada, igual que los relojes. */
+    if(f !== 'Migraciones' && (typeof GSA_SOLO_MIG === 'undefined' || GSA_SOLO_MIG))
+      l.forEach(function(x){ if(x.gsa && (x.e === 'Completado' || x.e === 'No Realizada')){ x.e = 'Completado'; x.gsa = false; } });
     const s = mpSt(l); s.L = l; return s;
   };
   const VF = ['Migraciones', 'Altas', 'Reparaciones'].map(f => ({ f:f, s:vtrFam(f, mesK), b:vtrFam(f, mesKA) }));
@@ -27064,7 +27069,7 @@ window.RMD = window.RMD || { hist:null, db:null, act:'', err:'', cargando:false,
     if(AN_AREA === 'RM'){
       if(!es){ es = document.createElement('span'); es.className = 'rm-est'; sw.after(es); }
       es.textContent = RMD.err ? ('RM: no se pudo cargar (' + RMD.err + ')') : RMD.cargando && !RMD.db ? 'Cargando la RM…'
-        : ('RM · datos de las ' + String((RMD.db && RMD.db.actualizado) || '').slice(-5) + ' · historia hasta el ' + (RMD.hist && RMD.hist.dias ? (function(d){ return d.slice(6) + '-' + d.slice(4, 6); })(RMD.hist.dias[RMD.hist.dias.length - 1]) : '–'));
+        : ('RM · datos de las ' + String((RMD.db && RMD.db.actualizado) || '').slice(-5) + ' · historia hasta el ' + (RMD.hist && RMD.hist.dias ? (function(){ const h = anHoyIso(), L = RMD.hist.dias.filter(function(x){ return String(x) < h; }); const d = String(L.length ? L[L.length - 1] : ''); return d ? d.slice(6) + '-' + d.slice(4, 6) : '–'; })() : '–'));
       const h1 = head.querySelector('h1'); if(h1 && !h1.querySelector('.rm-t')){ const s = document.createElement('span'); s.className = 'rm-t'; s.textContent = ' · RM'; s.style.color = '#facc15'; h1.appendChild(s); }
     } else {
       if(es) es.remove(); const t = head.querySelector('h1 .rm-t'); if(t) t.remove();
