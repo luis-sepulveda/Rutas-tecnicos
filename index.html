@@ -27181,11 +27181,14 @@ var RM_VIVO = true;
     return l;
   };
   /* en la RM no hay Excel de la manana: los textos dicen "Foto" */
+  const SEC_CORTO = { 'Nor-Poniente':'Nor-Pon.', 'Sur-Oriente':'Sur-Ori.', 'Sur-Poniente':'Sur-Pon.' };
   const exFoto = function(t){ return String(t).split('Excel de las').join('Foto de las').split('(Excel ').join('(foto ').split('Excel de la mañana').join('foto de la mañana'); };
   const _tj = tjDibujar;
   tjDibujar = function(o){
     if(esRM() && o){ if(o.sub) o.sub = exFoto(o.sub);
-      (o.bloques || []).forEach(function(b){ if(b && b.nota) b.nota = exFoto(b.nota); if(b && typeof b.txt === 'string') b.txt = exFoto(b.txt); }); }
+      (o.bloques || []).forEach(function(b){ if(b && b.nota) b.nota = exFoto(b.nota); if(b && typeof b.txt === 'string') b.txt = exFoto(b.txt);
+        /* (08-12-2026, 08:55) en las franjas (4 columnas) "Nor-Poniente" se montaba sobre la cifra: nombre corto */
+        if(b && b.tipo === 'franjas') (b.items || []).forEach(function(it){ (it.com || []).forEach(function(c){ c.nom = SEC_CORTO[c.nom] || c.nom; }); }); }); }
     return _tj.apply(this, arguments);
   };
   const _tw = textoWspInicio;
