@@ -27110,11 +27110,17 @@ var RM_VIVO = true;
     if(js && js.cifrado) js = await pzDescifrar(js);
     ORIGEN_DATOS = 'raw';
     RMD.db = js; RMD.t = Date.now();
+    window.__RM_TOA = js.toa || null;   /* (08-12) desenlace de las que salieron de las bandejas: sale del export (generar_rm.py) */
     if(INICIO_V === null) INICIO_V = INICIO || {};
     const o = {}; if(js.inicio && Array.isArray(js.inicio.ots)) o[hoyClave()] = js.inicio;
     INICIO = o;
     return js;
   };
+  /* (08-12-2026, 11:50) Luis: "no esta registrando en la rm que paso con las ordenes que sacaron desde la bandeja".
+     estados_toa.json (buscador de TOA) es solo de la V Region. En RM el desenlace viene en rutas_rm.json -> toa,
+     con el mismo formato, armado por generar_rm.py desde el export nacional. */
+  const _btoa = bajarToa;
+  bajarToa = async function(){ return esRM() ? (window.__RM_TOA || null) : await _btoa.apply(this, arguments); };
   /* el Inicio de jornada de la V Region (inicio_jornada.json) no se baja estando en RM */
   const _aseg = asegurarInicio;
   asegurarInicio = function(cb){ if(esRM()){ if(cb) cb(); return; } return _aseg.apply(this, arguments); };
