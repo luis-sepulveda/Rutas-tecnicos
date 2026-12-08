@@ -27025,7 +27025,7 @@ window.RMD = window.RMD || { hist:null, db:null, act:'', err:'', cargando:false,
     if(H && H.filas) H.filas.forEach(function(r){
       const iso = String(r[0]); if(!(iso < hoyIso)) return;
       R.push({ fam:H.fams[r[1]], iso:iso, sem:mgLunes(iso), mes:iso.slice(0, 6), e:H.ests[r[2]], cod:String(H.cods[r[3]] || ''), gsa:!!r[4],
-        fr:String(H.frs[r[5]] || ''), tec:String(H.tecs[r[6]] || ''), ciu:String(H.coms[r[7]] || ''), ot:String(r[8] || ''), dir:'', cx:String(H.coms[r[7]] || ''), comp:true });
+        fr:String(H.frs[r[5]] || ''), tec:String(H.tecs[r[6]] || ''), ciu:String(H.coms[r[7]] || ''), ot:String(r[8] || ''), dir:(H.dirs && r[9] !== undefined) ? String(H.dirs[r[9]] || '') : '', cx:String(H.coms[r[7]] || ''), comp:true });   /* (08-12-2026, 09:15) con direccion (rm_hist v2) */
     });
     Object.keys(DBR).forEach(function(t){ (DBR[t] || []).forEach(function(o){
       const fam = familiaCat(o.cat || o.t); if(fam !== 'Migraciones' && fam !== 'Altas' && fam !== 'Reparaciones') return;
@@ -27214,6 +27214,39 @@ var RM_VIVO = true;
       }
     }
     return out;
+  };
+
+
+  /* 5. (08-12-2026, 09:15) Luis: "en la de altas no me muestra las direcciones y las repetidas". Las visitas por direccion
+     (RDIR, que usan el detalle de las tarjetas y "Direcciones ya visitadas") salen de visitas_dir.json, que es solo de la
+     V Region. En RM se arman con rm_hist.json (desde el 01-10, con direccion desde la version 2) + lo de hoy (DB).
+     Al cambiar de area se vacian para que se vuelvan a armar con la otra. */
+  const _rdir = bajarRdir;
+  bajarRdir = async function(){
+    if(!esRM()) return await _rdir.apply(this, arguments);
+    try {
+      for(let i = 0; i < 60 && RMD.cargando; i++) await new Promise(function(r){ setTimeout(r, 250); });
+      if(!RMD.hist) await rmCargar(true);
+      const H = RMD.hist; if(!H || !H.filas || !H.dirs) throw new Error('rm_hist.json sin direcciones (falta correr armar_rm_hist.bat)');
+      const m = {}, CAT = { Migraciones:'Migración', Altas:'Alta', Reparaciones:'Reparación' };
+      RDIR_OT = {};
+      H.filas.forEach(function(r){
+        const d = H.dirs[r[9]]; if(!d) return;
+        const est = H.ests[r[2]], ot = String(r[8] || ''); if(ot) RDIR_OT[ot] = d;
+        if(est !== 'Completado' && est !== 'No Realizada') return;
+        const iso = String(r[0]), k = claveDir(d);
+        (m[k] = m[k] || []).push({ iso: iso, f: iso.slice(6, 8) + '-' + iso.slice(4, 6) + '-' + iso.slice(0, 4), o: ot,
+          tec: String(H.tecs[r[6]] || ''), cat: CAT[H.fams[r[1]]] || '', ok: est === 'Completado' ? 1 : 0, cie: String(H.cods[r[3]] || '') });
+      });
+      Object.keys(m).forEach(function(k){ m[k].sort(function(a, b){ return b.iso.localeCompare(a.iso); }); });
+      RDIR = m;
+      const de = String((H.dias || [])[0] || ''); rdirDesde = de.length === 8 ? de.slice(6, 8) + '-' + de.slice(4, 6) : '';
+    } catch(e){ console.warn('RM direcciones:', e); RDIR = 'error'; }
+  };
+  const _area2 = rmArea;
+  rmArea = function(a){
+    const antes = window.AN_AREA; _area2.apply(this, arguments);
+    if(window.AN_AREA !== antes){ RDIR = null; RDIR_OT = {}; anDirBajando = false; anDirErrT = 0; }
   };
 
   /* si la pagina ya estaba en RM al cargar este bloque, se recarga la RM */
