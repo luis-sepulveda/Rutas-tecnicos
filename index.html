@@ -26727,7 +26727,7 @@ function mfHoyHtml(D, fam, rot){
   /* (06-12-2026, 08:26) Luis: "acceso rapido a las que ya habiamos visitado... ver quien la tiene cargada".
      'prev' = visitas fallidas anteriores en esa direccion (lo calcula el monitor, historial_dir.marcar_repetidas;
      es lo mismo que usa "Direcciones ya visitadas"). Entran las de hoy, cerradas o no. */
-  const PV = {}; Object.keys(typeof DB === 'object' && DB ? DB : {}).forEach(function(t){ (DB[t] || []).forEach(function(o){ if(o.prev && o.prev.length) PV[t + '|' + (o.o || '')] = o.prev; }); });
+  const PV = {}; Object.keys(typeof DB === 'object' && DB ? DB : {}).forEach(function(t){ (DB[t] || []).forEach(function(o){ if(o.prev && o.prev.length) PV[(window.AN_AREA === 'RM' && window.rmTecLimpio ? rmTecLimpio(t) : t) + '|' + (o.o || '')] = o.prev;   /* (08-12-2026) en RM el tecnico va sin prefijo */ }); });
   /* (06-12-2026, 09:15) revisado con datos reales: las CANCELADAS de hoy no entran (no se van a visitar y repetian la casa) */
   L.forEach(function(x){ let pv = PV[x.tec + '|' + x.ot];
     /* (07-12-2026) en Altas y Reparaciones una visita anterior cerrada por GSA cuenta como completada: no es quiebre */
