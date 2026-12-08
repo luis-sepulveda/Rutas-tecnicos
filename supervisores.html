@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ruta del supervisor</title>
 <meta name="robots" content="noindex">
-<meta name="claude:search" content="App de celular para supervisores en terreno: muestra la ruta del día con las paradas ordenadas por franja y play, un botón para abrir cada dirección en el mapa y botones para marcar cada orden como rescatada o no. Lleva el conteo de rescates del día y arma un resumen para enviar. Parecida a una hoja de ruta de reparto.">
+<meta name="claude:search" content="App de celular para supervisores en terreno: muestra la ruta del día con las paradas ordenadas por franja y play, un botón para abrir cada dirección en el mapa y botones para marcar cada visita acompañada como completada o no. Lleva el conteo de visitas del día y arma un resumen para enviar. Parecida a una hoja de ruta de reparto.">
 <style>
 /* VOICE: herramienta de terreno, directa, se usa con una mano en la calle
    IDEA: la hoja de ruta de un repartidor, parada por parada
-   PICTURE: la lista de paradas misma, con el contador de rescates arriba
-   COLOUR and TYPE: azul marino de Dominion, verde azulado para rescatada, coral para 3 play; Inter
+   PICTURE: la lista de paradas misma, con el contador de visitas arriba
+   COLOUR and TYPE: azul marino de Dominion, verde azulado para completada, coral para 3 play; Inter
    LAYOUT: una columna de celular, botones grandes, nada al costado */
 :root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0c1220);--card:light-dark(#fff,#151d2e);--ink:light-dark(#14213d,#e8edf6);--mut:light-dark(#5b6576,#9aa6ba);--line:light-dark(#d9dee5,#26314a);--navy:#14213d;--teal:#0e7c7b;--coral:#d64933;--amber:#e9a23b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -64,7 +64,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--amber);outline-offs
 </header>
 <div class="wrap">
   <div class="cnt" aria-live="polite">
-    <div><b id="cR" style="color:var(--teal)">0</b><span>rescatadas</span></div>
+    <div><b id="cR" style="color:var(--teal)">0</b><span>completadas</span></div>
     <div><b id="cN" style="color:var(--coral)">0</b><span>no se pudo</span></div>
     <div><b id="cP">0</b><span>pendientes</span></div>
   </div>
@@ -157,7 +157,7 @@ function draw() {
   $('sub').textContent = 'Migraciones La Florida ' + st.sector + ' · ' + FECHA + ' · 3 play primero';
   $('bN').textContent = (RUTAS.Norte ? RUTAS.Norte.nombre.split(' ')[0] + ' · ' : '') + 'Norte'; $('bS').textContent = (RUTAS.Sur ? RUTAS.Sur.nombre.split(' ')[0] + ' · ' : '') + 'Sur';
   $('baseGo').href = maps(r.base[0], r.base[1]);
-  $('baseTx').textContent = 'Sector ' + st.sector + ': esperar aquí y salir solo por avisos cercanos';
+  $('baseTx').textContent = 'Sector ' + st.sector + ': espera aquí y sal a las de 2 y 3 play cuando el técnico va en ruta';
   let fr = null, html = '';
   P.forEach((p, i) => {
     const m = st.marca[p.ot] || '';
@@ -170,17 +170,17 @@ function draw() {
       '<div class="tec">' + esc(p.tec || 'Técnico sin dato') + '</div><div class="dir">' + esc(tit(p.dir)) + '</div>' +
       (p.ot ? '<div class="ot">OT ' + esc(p.ot) + '</div>' : '') + '</div></div>' +
       '<div class="acts"><a class="btn" href="' + (p.lat ? maps(p.lat, p.lon) : mapsDir(p.dir)) + '">Ir</a>' +
-      '<button class="bR" data-ot="' + esc(p.ot) + '" data-m="R" aria-pressed="' + (m === 'R') + '">Rescatada</button>' +
+      '<button class="bR" data-ot="' + esc(p.ot) + '" data-m="R" aria-pressed="' + (m === 'R') + '">Completó</button>' +
       '<button class="bN" data-ot="' + esc(p.ot) + '" data-m="N" aria-pressed="' + (m === 'N') + '">No se pudo</button>' +
-      '<button class="bX" data-ot="' + esc(p.ot) + '" data-m="X" aria-pressed="' + (m === 'X') + '">No alcancé</button></div></article>';
+      '<button class="bX" data-ot="' + esc(p.ot) + '" data-m="X" aria-pressed="' + (m === 'X') + '">No llegué</button></div></article>';
   });
   $('lista').innerHTML = (html || '<p class="vacio">Sin paradas de 2 o 3 play por ahora.</p>') + (r.unoPlay ? '<p class="vacio">' + r.unoPlay + ' de 1 play en tu sector: solo si el despacho avisa.</p>' : '');
   const c = { R: 0, N: 0, X: 0 }; P.forEach((p) => { const m = st.marca[p.ot]; if (m) c[m]++; });
   $('cR').textContent = c.R; $('cN').textContent = c.N; $('cP').textContent = P.length - c.R - c.N - c.X;
   const rg = P.filter((p) => st.marca[p.ot] === 'R').reduce((a, p) => a + p.play, 0);
-  $('resTx').textContent = 'Rescates ' + FECHA + ' · ' + r.nombre + ' (La Florida ' + st.sector + ')\n' +
-    'Rescatadas: ' + c.R + ' (' + rg + ' RGU) · No se pudo: ' + c.N + ' · No alcancé: ' + c.X + ' · Pendientes: ' + (P.length - c.R - c.N - c.X) + '\n' +
-    P.filter((p) => st.marca[p.ot]).map((p) => '- ' + ({ R: 'Rescatada', N: 'No se pudo', X: 'No alcancé' }[st.marca[p.ot]]) + ' · ' + p.play + ' play · ' + (p.tec || '') + ' · ' + (p.ot || p.dir)).join('\n');
+  $('resTx').textContent = 'Visitas acompañadas ' + FECHA + ' · ' + r.nombre + ' (La Florida ' + st.sector + ')\n' +
+    'Acompañadas: ' + (c.R + c.N) + ' · Se completaron: ' + c.R + ' (' + rg + ' RGU) · No se pudo: ' + c.N + ' · No llegué: ' + c.X + ' · Pendientes: ' + (P.length - c.R - c.N - c.X) + '\n' +
+    P.filter((p) => st.marca[p.ot]).map((p) => '- ' + ({ R: 'Completó', N: 'No se pudo', X: 'No llegué' }[st.marca[p.ot]]) + ' · ' + p.play + ' play · ' + (p.tec || '') + ' · ' + (p.ot || p.dir)).join('\n');
 }
 document.addEventListener('click', (e) => {
   const s = e.target.closest('.who button');
