@@ -26970,6 +26970,100 @@ var SIN_BUSCADOR = true;
   anPintar = function(){ const r = _ap.apply(this, arguments); try { anHeadOrdenar(); } catch(e){ console.warn('cabecera:', e); } return r; };
   setTimeout(function(){ try { const p = document.getElementById('anPage'); if(p && p.classList.contains('abierto')) anPintar(); } catch(e){} }, 0);
 })();
+/* (08-12-2026) BOTON RM. Luis: "todo lo mismo porfa" -> la misma pantalla de Analisis de gestion (relojes,
+   Hoy en vivo, semaforo de 8 semanas, Como cierra el mes y sus detalles) pero con la RM.
+   Datos: hoy en vivo = rutas_rm.json (generar_rm.py en el monitor, cada 5 min, del export nacional "VTR");
+   dias anteriores = rm_hist.json (armar_rm_hist.py con los export de la carpeta RM). Ambos cifrados en la rama data.
+   El boton "RM" de la cabecera cambia de area; "V Región" vuelve. Mientras esta en RM: sin filtros de comuna ni de
+   supervisor (los supervisores de la RM llegan el 09-12), sin Hoy / El mes (son de la V Region) y sin la tarjeta
+   "Otras comunas". La regla GSA es la misma (quiebre solo en migraciones). RM_BOTON = false lo apaga. */
+var RM_BOTON = true;
+window.AN_AREA = window.AN_AREA || 'V';
+window.RMD = window.RMD || { hist:null, db:null, act:'', err:'', cargando:false, t:0 };
+(function(){
+  if(!RM_BOTON || typeof anFilas !== 'function' || window.__rmModo) return; window.__rmModo = 1;
+  const RAW = function(f){ return 'https://raw.githubusercontent.com/' + REPO_BASE + '/' + RAMA_DATOS + '/' + f + '?t=' + Date.now(); };
+  async function bajar(f){
+    const r = await fetch(RAW(f), { cache:'no-store' });
+    if(!r.ok) throw new Error(f + ': ' + r.status);
+    let js = await r.json();
+    if(js && js.cifrado === 'aesgcm1') js = await pzDescifrar(js);
+    return js;
+  }
+  window.rmCargar = async function(forzar){
+    if(RMD.cargando) return; if(!forzar && RMD.db && Date.now() - RMD.t < 4 * 60 * 1000) return;
+    RMD.cargando = true; RMD.err = '';
+    try {
+      const pr = [bajar('rutas_rm.json')]; if(!RMD.hist || forzar) pr.push(bajar('rm_hist.json'));
+      const res = await Promise.all(pr);
+      RMD.db = res[0]; if(res[1]) RMD.hist = res[1]; RMD.t = Date.now();
+    } catch(e){ RMD.err = String(e && e.message || e); }
+    RMD.cargando = false;
+    if(AN_AREA === 'RM') anPintar();
+  };
+  setInterval(function(){ if(AN_AREA === 'RM') rmCargar(true); }, 5 * 60 * 1000);
+  window.rmArea = function(a){
+    AN_AREA = a === 'RM' ? 'RM' : 'V';
+    if(AN_AREA === 'RM'){ AN_COM = 'Todo'; AN_SUP = 'Todo'; AN_RC = {}; rmCargar(); }
+    try { if(typeof anOrdCerrar === 'function') anOrdCerrar(); } catch(e){}
+    anPintar();
+  };
+  function rmIso(s){ const p = /^(\d{2})-(\d{2})-(\d{4})/.exec(String(s || '')); return p ? p[3] + p[2] + p[1] : ''; }
+  const _filas = anFilas;
+  anFilas = function(){
+    if(AN_AREA !== 'RM') return _filas.apply(this, arguments);
+    const H = RMD.hist, DBR = (RMD.db && RMD.db.tecnicos) || {};
+    const hoyIso = rmIso(RMD.db && RMD.db.fecha_datos) || anHoyIso(), semHoy = mgLunes(hoyIso), mesHoy = hoyIso.slice(0, 6);
+    const R = [];
+    if(H && H.filas) H.filas.forEach(function(r){
+      const iso = String(r[0]); if(!(iso < hoyIso)) return;
+      R.push({ fam:H.fams[r[1]], iso:iso, sem:mgLunes(iso), mes:iso.slice(0, 6), e:H.ests[r[2]], cod:String(H.cods[r[3]] || ''), gsa:!!r[4],
+        fr:String(H.frs[r[5]] || ''), tec:String(H.tecs[r[6]] || ''), ciu:String(H.coms[r[7]] || ''), ot:String(r[8] || ''), dir:'', cx:String(H.coms[r[7]] || ''), comp:true });
+    });
+    Object.keys(DBR).forEach(function(t){ (DBR[t] || []).forEach(function(o){
+      const fam = familiaCat(o.cat || o.t); if(fam !== 'Migraciones' && fam !== 'Altas' && fam !== 'Reparaciones') return;
+      R.push({ fam:fam, iso:hoyIso, sem:semHoy, mes:mesHoy, e:String(o.e || 'Pendiente'), cod:String(o.cie || ''), gsa:!!o.gsa,
+        fr:String(o.f || ''), tec:t, ciu:String(o.com || ''), ot:String(o.o || ''), dir:String(o.d || ''), cx:String(o.com || ''), hoy:true });
+    }); });
+    if(typeof GSA_SOLO_MIG === 'undefined' || GSA_SOLO_MIG) R.forEach(function(x){
+      if(x.fam !== 'Migraciones' && x.gsa && (x.e === 'Completado' || x.e === 'No Realizada')){ x.e = 'Completado'; x.gsa = false; x.gsaC = true; } });
+    return { R:R, cargando:!H, hoyIso:hoyIso, semHoy:semHoy, mesHoy:mesHoy, sinSup:0 };
+  };
+  const _rc = anRcHtml; anRcHtml = function(){ return AN_AREA === 'RM' ? '' : _rc.apply(this, arguments); };
+  const _rd = anRcD; anRcD = function(D){ return AN_AREA === 'RM' ? D : _rd.apply(this, arguments); };
+  if(typeof anOtrasCardHtml === 'function'){ const _ot = anOtrasCardHtml; anOtrasCardHtml = function(){ return AN_AREA === 'RM' ? '' : _ot.apply(this, arguments); }; }
+  const st = document.createElement('style');
+  st.textContent = '#anPage .rm-sw { display:inline-flex; border:1px solid rgba(255,255,255,.35); border-radius:999px; overflow:hidden; flex-shrink:0; }'
+    + '#anPage .rm-sw button { background:transparent; color:#cbd5e1; border:0; padding:5px 12px; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }'
+    + '#anPage .rm-sw button.on { background:#facc15; color:#0f172a; }'
+    + '#anPage.rm-on .an-fil, #anPage.rm-on .an-ordb, #anPage.rm-on .an-updbox, #anPage.rm-on .an-tit .an-fecha { display:none !important; }'
+    + '#anPage .rm-est { font-size:12px; color:#cbd5e1; white-space:nowrap; }';
+  document.head.appendChild(st);
+  function cabecera(){
+    const p = document.getElementById('anPage'); if(!p) return;
+    p.classList.toggle('rm-on', AN_AREA === 'RM');
+    const head = p.querySelector('.an-head'); if(!head) return;
+    const hb = head.querySelector('.an-hb') || head;
+    let sw = head.querySelector('.rm-sw');
+    if(!sw){ sw = document.createElement('div'); sw.className = 'rm-sw';
+      sw.innerHTML = '<button type="button" data-a="V">V Región</button><button type="button" data-a="RM">RM</button>';
+      sw.addEventListener('click', function(ev){ const b = ev.target.closest('button'); if(b){ ev.stopPropagation(); rmArea(b.dataset.a); } });
+      hb.insertBefore(sw, hb.firstChild); }
+    sw.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.dataset.a === AN_AREA); });
+    let es = head.querySelector('.rm-est');
+    if(AN_AREA === 'RM'){
+      if(!es){ es = document.createElement('span'); es.className = 'rm-est'; sw.after(es); }
+      es.textContent = RMD.err ? ('RM: no se pudo cargar (' + RMD.err + ')') : RMD.cargando && !RMD.db ? 'Cargando la RM…'
+        : ('RM · datos de las ' + String((RMD.db && RMD.db.actualizado) || '').slice(-5) + ' · historia hasta el ' + (RMD.hist && RMD.hist.dias ? (function(d){ return d.slice(6) + '-' + d.slice(4, 6); })(RMD.hist.dias[RMD.hist.dias.length - 1]) : '–'));
+      const h1 = head.querySelector('h1'); if(h1 && !h1.querySelector('.rm-t')){ const s = document.createElement('span'); s.className = 'rm-t'; s.textContent = ' · RM'; s.style.color = '#facc15'; h1.appendChild(s); }
+    } else {
+      if(es) es.remove(); const t = head.querySelector('h1 .rm-t'); if(t) t.remove();
+    }
+  }
+  const _ap = anPintar;
+  anPintar = function(){ const r = _ap.apply(this, arguments); try { cabecera(); } catch(e){ console.warn('rm:', e); } return r; };
+  setTimeout(function(){ try { const p = document.getElementById('anPage'); if(p && p.classList.contains('abierto')) anPintar(); } catch(e){} }, 0);
+})();
 </script>
 </body>
 </html>
