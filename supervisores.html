@@ -5,218 +5,292 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ruta del supervisor</title>
 <meta name="robots" content="noindex">
-<meta name="claude:search" content="App de celular para supervisores en terreno: muestra la ruta del día con las paradas ordenadas por franja y play, un botón para abrir cada dirección en el mapa y botones para marcar cada visita acompañada como completada o no. Lleva el conteo de visitas del día y arma un resumen para enviar. Parecida a una hoja de ruta de reparto.">
+<meta name="claude:search" content="App de celular para supervisores en terreno: la próxima visita destacada arriba, una barra de avance del día, la lista de visitas por franja con botones grandes para marcar cada visita acompañada y un buscador para saber a qué supervisor le corresponde una orden. Parecida a una hoja de ruta de reparto.">
 <style>
-/* VOICE: herramienta de terreno, directa, se usa con una mano en la calle
-   IDEA: la hoja de ruta de un repartidor, parada por parada
-   PICTURE: la lista de paradas misma, con el contador de visitas arriba
-   COLOUR and TYPE: azul marino de Dominion, verde azulado para completada, coral para 3 play; Inter
-   LAYOUT: una columna de celular, botones grandes, nada al costado */
-:root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0c1220);--card:light-dark(#fff,#151d2e);--ink:light-dark(#14213d,#e8edf6);--mut:light-dark(#5b6576,#9aa6ba);--line:light-dark(#d9dee5,#26314a);--navy:#14213d;--teal:#0e7c7b;--coral:#d64933;--amber:#e9a23b}
+/* VOICE: herramienta de calle, clara, se usa con una mano y al sol
+   IDEA: la hoja de ruta de un repartidor: lo próximo arriba, lo hecho abajo
+   PICTURE: la tarjeta "Próxima visita" grande, con la barra de avance encima
+   COLOUR and TYPE: azul marino Dominion dominante, verde azulado = completó, coral = 3 play / no se pudo; Inter
+   LAYOUT: una columna, pestañas arriba solo para Luis, barra fija abajo con Actualizar y Resumen */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0b111d);--card:light-dark(#fff,#141c2c);--ink:light-dark(#14213d,#e8edf6);--mut:light-dark(#5b6576,#9aa6ba);--line:light-dark(#dde2ea,#26314a);--navy:#14213d;--teal:#0e7c7b;--coral:#d64933;--amber:#e9a23b;--soft:light-dark(#f6f8fb,#101827)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip}
-button,a.btn{font:inherit;min-height:44px;border-radius:10px;cursor:pointer}
-button:focus-visible,a:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+body.conDock{padding-bottom:84px}
+button,a.btn{font:inherit;min-height:46px;border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+svg{width:20px;height:20px;flex:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.wrap{max-width:560px;margin:0 auto;padding:0 12px 40px}
+.wrap{max-width:560px;margin:0 auto;padding:0 14px 20px}
 </style>
 </head>
 <body>
 <style>
-.top{background:var(--navy);color:#fff;padding:14px 16px 16px}
-.top h1{margin:0;font-size:22px;line-height:1.15}
-.top p{margin:4px 0 0;color:#c9d3e6;font-size:14px}
-.who{display:flex;gap:8px;margin-top:12px}
-.who button{flex:1;border:1px solid #3a4a6e;background:transparent;color:#fff}
-.who button[aria-pressed=true]{background:#fff;color:var(--navy);font-weight:600}
-.cnt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px}
-.cnt div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
-.cnt b{display:block;font-size:28px;line-height:1.1}
-.cnt span{font-size:13px;color:var(--mut)}
-.muestra{font-size:13px;color:var(--mut);margin:8px 2px}
+.lgTop{background:var(--navy);color:#fff;padding:28px 18px 46px;text-align:center}
+.lgTop h1{margin:0;font-size:24px}.lgTop p{margin:6px 0 0;color:#b9c5dc;font-size:14px}
+.login{max-width:420px;margin:-28px auto 40px;padding:0 16px}
+.login form{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;gap:12px;box-shadow:0 10px 24px -16px rgba(20,33,61,.6)}
+.login input{font:inherit;font-size:17px;min-height:52px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);color:var(--ink)}
+.login button{background:var(--navy);color:#fff;border:0;font-weight:700;font-size:17px;min-height:52px}
+.login .err{color:var(--coral);font-size:14px;min-height:20px;text-align:center}
 </style>
-<style>
-.login{max-width:420px;margin:40px auto;padding:0 16px}
-.login form{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:10px}
-.login input{font:inherit;font-size:16px;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink)}
-.login button{background:var(--navy);color:#fff;border:0;font-weight:600}
-.login .err{color:var(--coral);font-size:14px;min-height:20px}
-.pie{display:flex;justify-content:space-between;gap:10px;margin-top:18px}
-.pie button{flex:1;border:1px solid var(--line);background:transparent;color:var(--ink)}
-</style>
-<div class="login" id="login" hidden>
-  <form id="fLog">
+<div id="login" hidden>
+  <div class="lgTop"><h1>Ruta del supervisor</h1><p>Migraciones La Florida · Dominion</p></div>
+  <div class="login"><form id="fLog">
     <b>Entra con tu clave</b>
     <input id="pw" type="password" autocomplete="current-password" placeholder="Clave" required>
     <button type="submit" id="bLog">Entrar</button>
     <div class="err" id="err" aria-live="polite"></div>
-  </form>
+  </form></div>
 </div>
+
 <div id="app" hidden>
-<header class="top">
-  <h1 id="tit">Ruta del día</h1>
-  <p id="sub">Migraciones La Florida</p>
-  <div class="who" role="group" aria-label="Supervisor" id="who" hidden>
-    <button id="bN" data-s="Norte">Norte</button>
-    <button id="bS" data-s="Sur">Sur</button>
+<style>
+.top{background:var(--navy);color:#fff;padding:14px 16px 12px}
+.top .in{max-width:560px;margin:0 auto}
+.top small{color:#b9c5dc;font-size:13px;display:block}
+.top h1{margin:2px 0 0;font-size:22px;line-height:1.15}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;background:#24345a;color:#dfe7f5}
+.tabs{display:flex;gap:6px;margin-top:12px;background:#0d1730;border-radius:12px;padding:4px}
+.tabs button{flex:1;min-height:40px;border:0;background:transparent;color:#c9d3e6;font-size:14px;font-weight:600;border-radius:9px}
+.tabs button[aria-selected=true]{background:#fff;color:var(--navy)}
+</style>
+<header class="top"><div class="in">
+  <small id="hoy">Ruta del día</small>
+  <h1 id="tit">Ruta del supervisor</h1>
+  <div class="chips"><span class="chip">Solo migraciones</span><span class="chip">3 play primero</span><span class="chip">Llegar con el técnico</span></div>
+  <div class="tabs" role="tablist" id="tabs" hidden>
+    <button role="tab" data-t="Norte" aria-selected="true" id="tN">Norte</button>
+    <button role="tab" data-t="Sur" aria-selected="false" id="tS">Sur</button>
+    <button role="tab" data-t="buscar" aria-selected="false">¿A quién?</button>
   </div>
-</header>
+</div></header>
 <div class="wrap">
-  <div class="cnt" aria-live="polite">
-    <div><b id="cR" style="color:var(--teal)">0</b><span>completadas</span></div>
-    <div><b id="cN" style="color:var(--coral)">0</b><span>no se pudo</span></div>
-    <div><b id="cP">0</b><span>pendientes</span></div>
-  </div>
-  <p class="muestra" id="pub"></p>
 
 <style>
-.base{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}
-.base small{color:var(--mut);display:block;font-size:13px}
-a.btn{display:inline-flex;align-items:center;justify-content:center;padding:0 16px;text-decoration:none;background:var(--navy);color:#fff;font-weight:600;white-space:nowrap}
-:root[data-theme=dark] a.btn,.dk a.btn{background:#2c3d63}
-h2{font-size:15px;margin:18px 2px 8px;color:var(--mut);font-weight:600}
-.stop{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
-.stop.r{border-color:var(--teal);box-shadow:inset 4px 0 0 var(--teal)}
-.stop.n{border-color:var(--coral);box-shadow:inset 4px 0 0 var(--coral);opacity:.85}
-.stop.x{opacity:.6}
-.row{display:flex;align-items:flex-start;gap:10px}
-.num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
-.play{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;margin-right:6px;color:#fff;background:var(--mut)}
-.play.p3{background:var(--coral)}.play.p2{background:var(--amber);color:#14213d}
-.rojo{display:inline-block;font-size:13px;font-weight:600;color:var(--coral);border:1px solid var(--coral);border-radius:999px;padding:1px 8px}
-.tec{font-weight:600;margin-top:4px}
-.dir{color:var(--mut);font-size:15px}
-.ot{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
-.acts{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:10px}
-.acts button{border:1px solid var(--line);background:transparent;color:var(--ink);font-size:14px;padding:0 6px}
-.acts button[aria-pressed=true].bR{background:var(--teal);border-color:var(--teal);color:#fff}
-.acts button[aria-pressed=true].bN{background:var(--coral);border-color:var(--coral);color:#fff}
-.acts button[aria-pressed=true].bX{background:var(--mut);border-color:var(--mut);color:#fff}
-.vacio{color:var(--mut);text-align:center;padding:16px}
-@media(max-width:380px){.acts{grid-template-columns:repeat(3,minmax(0,1fr))}.acts a.btn{grid-column:1/-1}}
+.avance{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+.avance .l{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.avance b{font-size:20px}
+.avance span{color:var(--mut);font-size:14px}
+.bar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--soft);margin:10px 0 8px;border:1px solid var(--line)}
+.bar i{display:block;height:100%}
+.ley{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.ley em{font-style:normal;display:inline-flex;align-items:center;gap:5px}
+.ley em::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
+.prox{background:var(--navy);color:#fff;border-radius:18px;padding:16px;margin-top:14px;box-shadow:0 8px 20px -12px rgba(20,33,61,.7)}
+.prox .k{font-size:12px;font-weight:700;letter-spacing:.02em;color:#9fb1d4}
+.prox h2{margin:6px 0 2px;font-size:22px;line-height:1.2}
+.prox p{margin:0;color:#c9d3e6;font-size:15px}
+.prox .meta{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px}
+.prox .meta span{font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px;background:#24345a}
+.prox .meta .p3{background:var(--coral)}.prox .meta .p2{background:var(--amber);color:var(--navy)}
+.prox .meta .rj{background:#fff;color:var(--coral)}
+.prox a.btn{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:var(--navy);font-weight:700;text-decoration:none;font-size:17px;min-height:52px}
+.prox .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.prox .acts button{border:1.5px solid #3a4a6e;background:transparent;color:#fff;font-weight:700;font-size:14px;padding:0 4px}
+.listo{background:var(--card);border:1px dashed var(--line);border-radius:18px;padding:18px;margin-top:14px;text-align:center;color:var(--mut)}
+h3{font-size:14px;margin:20px 2px 8px;color:var(--mut);font-weight:700;display:flex;align-items:center;gap:8px}
+h3::after{content:"";flex:1;height:1px;background:var(--line)}
+.v{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;display:grid;gap:4px}
+.t{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pl{font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px;color:#fff;background:var(--mut)}
+.pl.p3{background:var(--coral)}.pl.p2{background:var(--amber);color:var(--navy)}
+.rj{font-size:12px;font-weight:700;color:var(--coral);border:1.5px solid var(--coral);border-radius:999px;padding:1px 8px}
+.v .dir{font-size:17px;font-weight:700;line-height:1.25}
+.sub{font-size:14px;color:var(--mut)}
+.v .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.v .acts a.btn{grid-column:1/-1;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--navy);color:#fff;text-decoration:none;font-weight:700}
+:root[data-theme=dark] .v .acts a.btn{background:#2c3d63}
+.v .acts button{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-size:13px;font-weight:600;padding:0 4px}
+.acts button.R[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+.acts button.N[aria-pressed=true]{background:var(--coral);border-color:var(--coral);color:#fff}
+.acts button.X[aria-pressed=true]{background:var(--mut);border-color:var(--mut);color:#fff}
+.v.hecha{background:var(--soft)}.v.hecha .dir{font-size:15px}
+.v.R{box-shadow:inset 4px 0 0 var(--teal)}.v.N{box-shadow:inset 4px 0 0 var(--coral)}.v.X{box-shadow:inset 4px 0 0 var(--mut)}
+.nota{color:var(--mut);text-align:center;font-size:14px;padding:6px 10px}
 </style>
-<style>
-.busca{background:var(--card);border:2px solid var(--amber);border-radius:14px;padding:12px;margin:10px 0}
-.busca b{display:block;margin-bottom:6px}
-.busca input{font:inherit;font-size:16px;min-height:44px;width:100%;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink)}
-.res1{border-top:1px solid var(--line);padding:10px 0 2px;margin-top:10px}
-.sec{display:inline-block;font-size:13px;font-weight:700;color:#fff;border-radius:999px;padding:2px 10px;margin-bottom:4px}
-.sec.N{background:var(--navy)}.sec.S{background:var(--teal)}
-.res1 .acts2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;margin-top:8px}
-.res1 .acts2 button{border:0;background:var(--amber);color:#14213d;font-weight:600}
-.busca .nada{color:var(--mut);font-size:14px;margin-top:8px}
-</style>
-  <div class="busca" id="busca" hidden>
-    <b>¿A quién le corresponde?</b>
-    <input id="q" type="search" placeholder="OT o dirección que avisó el despacho" autocomplete="off">
-    <div id="qRes" aria-live="polite"></div>
+<section id="vRuta">
+  <div class="avance">
+    <div class="l"><b id="avTx">0 de 0 visitas</b><span id="avRgu">0 RGU completados</span></div>
+    <div class="bar" id="bar"></div>
+    <div class="ley"><em style="--c:var(--teal)" id="lR">Completó 0</em><em style="--c:var(--coral)" id="lN">No se pudo 0</em><em style="--c:var(--mut)" id="lX">No llegué 0</em></div>
   </div>
-  <div class="base"><div><b>Tu base</b><small id="baseTx">Punto de espera del sector</small></div><a class="btn" id="baseGo" href="#">Ir</a></div>
+  <div id="prox"></div>
   <div id="lista"></div>
 
 <style>
-.aviso{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:12px;margin-top:6px}
-.aviso form{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px}
-.aviso input,.aviso select{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);width:100%}
-.aviso .full{grid-column:1/-1}
-.aviso button{background:var(--navy);color:#fff;border:0;font-weight:600}
-.res{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:18px}
-.res pre{white-space:pre-wrap;font:14px/1.45 Inter,system-ui,sans-serif;margin:8px 0;background:var(--bg);border-radius:10px;padding:10px}
-.res button{width:100%;background:var(--teal);color:#fff;border:0;font-weight:600}
-.res .ok{font-size:13px;color:var(--teal);text-align:center;margin-top:6px;min-height:18px}
+details.box{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:12px}
+details.box summary{list-style:none;padding:14px;font-weight:700;display:flex;align-items:center;justify-content:space-between;cursor:pointer;min-height:48px}
+details.box summary::-webkit-details-marker{display:none}
+details.box summary::after{content:"+";font-size:22px;color:var(--mut)}
+details.box[open] summary::after{content:"–"}
+details.box .in{padding:0 14px 14px}
+.box form{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:8px}
+.box input,.box select{font:inherit;font-size:16px;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);color:var(--ink);width:100%}
+.box .full{grid-column:1/-1}
+.box form button{background:var(--navy);color:#fff;border:0;font-weight:700}
+.base{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--mut);font-size:14px}
+.base a.btn{display:inline-flex;align-items:center;padding:0 16px;background:var(--soft);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700}
+.salir{display:block;margin:18px auto 0;border:0;background:transparent;color:var(--mut);text-decoration:underline;font-size:14px}
+.pub{font-size:12px;color:var(--mut);text-align:center;margin:10px 4px 0}
 </style>
-  <h2>Aviso recibido</h2>
-  <div class="aviso">
-    <form id="fAv">
-      <input id="aDir" class="full" placeholder="Dirección que te avisaron" required>
-      <input id="aTec" placeholder="Técnico">
-      <select id="aPlay" aria-label="Play"><option value="3">3 play</option><option value="2">2 play</option><option value="1">1 play</option></select>
-      <button class="full" type="submit">Agregar a mi ruta</button>
-    </form>
-  </div>
-  <div class="res">
-    <b>Resumen para enviar</b>
-    <pre id="resTx"></pre>
-    <button id="cp">Copiar resumen</button>
-    <div class="ok" id="cpOk"></div>
-  </div>
-  <div class="pie"><button id="bAct">Actualizar ruta</button><button id="bSal">Salir</button></div>
+  <details class="box"><summary>Mi base y reglas</summary><div class="in">
+    <div class="base"><span id="baseTx">Espera en tu base y sal a las de 2 y 3 play cuando te avisen que el técnico va en ruta.</span><a class="btn" id="baseGo" href="#">Ir</a></div>
+  </div></details>
+  <details class="box"><summary>Aviso recibido: agregar visita</summary><div class="in">
+    <form id="fAv"><input id="aDir" class="full" placeholder="Dirección que te avisaron" required><input id="aTec" placeholder="Técnico"><select id="aPlay" aria-label="Play"><option value="3">3 play</option><option value="2">2 play</option><option value="1">1 play</option></select><button class="full" type="submit">Agregar a mi ruta</button></form>
+  </div></details>
+  <p class="pub" id="pub"></p>
+  <button class="salir" id="bSal">Salir (cerrar sesión)</button>
+</section>
+
+<style>
+.bus{background:var(--card);border:2px solid var(--amber);border-radius:16px;padding:14px;margin-top:12px}
+.bus label{font-weight:700;display:block;margin-bottom:8px}
+.bus input{font:inherit;font-size:17px;min-height:50px;width:100%;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);color:var(--ink)}
+.bus .ay{font-size:13px;color:var(--mut);margin:8px 2px 0}
+.hit{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:10px}
+.sec{font-weight:800;font-size:16px;color:#fff;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.sec.Norte{background:var(--navy)}.sec.Sur{background:var(--teal)}
+.hit .dir{font-size:17px;font-weight:700}
+.hit .a2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;margin-top:10px}
+.hit .a2 a.btn{display:inline-flex;align-items:center;padding:0 16px;background:var(--navy);color:#fff;text-decoration:none;font-weight:700}
+.hit .a2 button{border:0;background:var(--amber);color:var(--navy);font-weight:800}
+</style>
+<section id="vBus" hidden>
+  <div class="bus"><label for="q">¿A quién le corresponde?</label><input id="q" type="search" placeholder="OT o parte de la dirección" autocomplete="off"><p class="ay">Escribe lo que te pasó el despacho (mínimo 3 letras).</p></div>
+  <div id="qRes" aria-live="polite"></div>
+</section>
 </div>
+
+<style>
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.dock .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px}
+.dock button{border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.dock button.pri{background:var(--teal);border-color:var(--teal);color:#fff}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+</style>
+<div class="dock"><div class="in"><button id="bAct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Actualizar</button><button class="pri" id="cp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg>Copiar resumen</button></div></div>
 </div>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 {
 const URL_DATOS = 'https://api.github.com/repos/luis-sepulveda/Rutas-tecnicos/contents/rutas_super.json?ref=data';
 let FECHA = '', RUTAS = {}, QUIEN = '', HORA = '', TODAS = [];
+const IC = {
+  ir: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-8-8 18-2-8z"/></svg>',
+  ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+};
+const TX = { R: 'Completó', N: 'No se pudo', X: 'No llegué' };
+const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const tit = (t) => String(t || '').toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 const maps = (la, lo) => 'https://www.google.com/maps/dir/?api=1&destination=' + la + ',' + lo;
 const limpiaDir = (d) => String(d || '').split(',')[0].replace(/\s+(DEPTO|DPTO|DEP|EDIF|EDIFICIO|BLOCK|BLOQUE|TORRE|CASA|PISO|OF|LOCAL)\b.*$/i, '').trim();
 const mapsDir = (d) => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(limpiaDir(d) + ', La Florida, Región Metropolitana, Chile');
+const irA = (p) => (p.dir && !/xx$/i.test(p.dir) ? mapsDir(p.dir) : p.lat ? maps(p.lat, p.lon) : mapsDir(p.dir));
+const norm = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+const toast = (t) => { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove('on'), 2400); };
+
 let st = { sector: 'Norte', marca: {}, extra: { Norte: [], Sur: [] } };
+let vista = 'ruta';
 const K = () => 'rutaSup_v1_' + FECHA;
 const save = () => { try { localStorage.setItem(K(), JSON.stringify(st)); } catch (e) {} };
 const cargarMarcas = () => { st = { sector: st.sector, marca: {}, extra: { Norte: [], Sur: [] } }; try { const g = JSON.parse(localStorage.getItem(K()) || 'null'); if (g) st = Object.assign(st, g); } catch (e) {} };
-const $ = (id) => document.getElementById(id);
+const paradas = () => RUTAS[st.sector].paradas.concat(st.extra[st.sector] || []);
 
-const tit = (t) => String(t || '').toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
-function paradas() {
-  const r = RUTAS[st.sector];
-  return r.paradas.concat(st.extra[st.sector] || []);
+function botones(p) {
+  const m = st.marca[p.ot] || '';
+  return ['R', 'N', 'X'].map((k) => '<button class="' + k + '" data-ot="' + esc(p.ot) + '" data-m="' + k + '" aria-pressed="' + (m === k) + '">' + (k === 'R' ? IC.ok : '') + TX[k] + '</button>').join('');
 }
+function tarjeta(p, hecha) {
+  const m = st.marca[p.ot] || '';
+  return '<article class="v ' + (hecha ? 'hecha ' : '') + m + '">' +
+    '<div class="t"><span class="pl p' + p.play + '">' + p.play + ' play</span>' + (p.rojo ? '<span class="rj">Técnico en rojo</span>' : '') + '</div>' +
+    '<div class="dir">' + esc(tit(p.dir)) + '</div><div class="sub">' + esc(p.tec || 'Técnico sin dato') + (p.aviso ? ' · aviso' : p.ot ? ' · OT ' + esc(p.ot) : '') + '</div>' +
+    '<div class="acts"><a class="btn" href="' + irA(p) + '">' + IC.ir + 'Ir a la dirección</a>' + botones(p) + '</div></article>';
+}
+function conteo(P) { const c = { R: 0, N: 0, X: 0 }; P.forEach((p) => { const m = st.marca[p.ot]; if (m) c[m]++; }); return c; }
+
 function draw() {
   if (!RUTAS[st.sector]) st.sector = Object.keys(RUTAS)[0];
-  const r = RUTAS[st.sector], P = paradas();
-  $('who').hidden = Object.keys(RUTAS).length < 2;
-  $('pub').textContent = 'Ruta publicada el ' + FECHA + ' a las ' + HORA + '. Tus marcas quedan en este celular; envía el resumen al final del día.';
-  $('bN').setAttribute('aria-pressed', st.sector === 'Norte'); $('bS').setAttribute('aria-pressed', st.sector === 'Sur');
-  $('tit').textContent = 'Ruta de ' + r.nombre;
-  $('sub').textContent = 'Migraciones La Florida ' + st.sector + ' · ' + FECHA + ' · 3 play primero';
-  $('bN').textContent = (RUTAS.Norte ? RUTAS.Norte.nombre.split(' ')[0] + ' · ' : '') + 'Norte'; $('bS').textContent = (RUTAS.Sur ? RUTAS.Sur.nombre.split(' ')[0] + ' · ' : '') + 'Sur';
+  const varios = Object.keys(RUTAS).length > 1;
+  $('tabs').hidden = !varios;
+  if (!TODAS.length) $('tabs').querySelector('[data-t=buscar]').hidden = true; else $('tabs').querySelector('[data-t=buscar]').hidden = false;
+  $('tN').textContent = (RUTAS.Norte ? RUTAS.Norte.nombre.split(' ')[0] + ' · ' : '') + 'Norte';
+  $('tS').textContent = (RUTAS.Sur ? RUTAS.Sur.nombre.split(' ')[0] + ' · ' : '') + 'Sur';
+  document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', vista === 'buscar' ? b.dataset.t === 'buscar' : b.dataset.t === st.sector));
+  $('hoy').textContent = FECHA + ' · ruta publicada a las ' + HORA;
+  const bus = vista === 'buscar';
+  $('vRuta').hidden = bus; $('vBus').hidden = !bus;
+  if (bus) { $('tit').textContent = '¿A quién le corresponde?'; return; }
+
+  const r = RUTAS[st.sector], P = paradas(), c = conteo(P);
+  $('tit').textContent = r.nombre + ' · La Florida ' + st.sector;
   $('baseGo').href = maps(r.base[0], r.base[1]);
-  $('baseTx').textContent = 'Sector ' + st.sector + ': espera aquí y sal a las de 2 y 3 play cuando el técnico va en ruta';
-  let fr = null, html = '';
-  P.forEach((p, i) => {
-    const m = st.marca[p.ot] || '';
-    const grupo = p.aviso ? 'Avisos del despacho' : 'Franja ' + p.fr;
-    if (grupo !== fr) { fr = grupo; html += '<h2>' + esc(grupo) + '</h2>'; }
-    const rojo = !!p.rojo;
-    html += '<article class="stop ' + ({ R: 'r', N: 'n', X: 'x' }[m] || '') + '">' +
-      '<div class="row"><div class="num">' + (i + 1) + '</div><div>' +
-      '<span class="play p' + p.play + '">' + p.play + ' play</span>' + (rojo ? '<span class="rojo">Técnico en rojo</span>' : '') +
-      '<div class="tec">' + esc(p.tec || 'Técnico sin dato') + '</div><div class="dir">' + esc(tit(p.dir)) + '</div>' +
-      (p.ot ? '<div class="ot">OT ' + esc(p.ot) + '</div>' : '') + '</div></div>' +
-      '<div class="acts"><a class="btn" href="' + (p.dir && !/xx$/i.test(p.dir) ? mapsDir(p.dir) : p.lat ? maps(p.lat, p.lon) : mapsDir(p.dir)) + '">Ir</a>' +
-      '<button class="bR" data-ot="' + esc(p.ot) + '" data-m="R" aria-pressed="' + (m === 'R') + '">Completó</button>' +
-      '<button class="bN" data-ot="' + esc(p.ot) + '" data-m="N" aria-pressed="' + (m === 'N') + '">No se pudo</button>' +
-      '<button class="bX" data-ot="' + esc(p.ot) + '" data-m="X" aria-pressed="' + (m === 'X') + '">No llegué</button></div></article>';
-  });
-  $('lista').innerHTML = (html || '<p class="vacio">Sin paradas de 2 o 3 play por ahora.</p>') + (r.unoPlay ? '<p class="vacio">' + r.unoPlay + ' de 1 play en tu sector: solo si el despacho avisa.</p>' : '');
-  const c = { R: 0, N: 0, X: 0 }; P.forEach((p) => { const m = st.marca[p.ot]; if (m) c[m]++; });
-  $('cR').textContent = c.R; $('cN').textContent = c.N; $('cP').textContent = P.length - c.R - c.N - c.X;
-  const rg = P.filter((p) => st.marca[p.ot] === 'R').reduce((a, p) => a + p.play, 0);
-  $('resTx').textContent = 'Visitas acompañadas ' + FECHA + ' · ' + r.nombre + ' (La Florida ' + st.sector + ')\n' +
-    'Acompañadas: ' + (c.R + c.N) + ' · Se completaron: ' + c.R + ' (' + rg + ' RGU) · No se pudo: ' + c.N + ' · No llegué: ' + c.X + ' · Pendientes: ' + (P.length - c.R - c.N - c.X) + '\n' +
-    P.filter((p) => st.marca[p.ot]).map((p) => '- ' + ({ R: 'Completó', N: 'No se pudo', X: 'No llegué' }[st.marca[p.ot]]) + ' · ' + p.play + ' play · ' + (p.tec || '') + ' · ' + (p.ot || p.dir)).join('\n');
+  const hechas = c.R + c.N + c.X;
+  const rgu = P.filter((p) => st.marca[p.ot] === 'R').reduce((a, p) => a + p.play, 0);
+  $('avTx').textContent = hechas + ' de ' + P.length + ' visitas';
+  $('avRgu').textContent = rgu + ' RGU completados';
+  $('bar').innerHTML = [['R', 'var(--teal)'], ['N', 'var(--coral)'], ['X', 'var(--mut)']].map(([k, col]) => '<i style="width:' + (P.length ? 100 * c[k] / P.length : 0) + '%;background:' + col + '"></i>').join('');
+  $('lR').textContent = 'Completó ' + c.R; $('lN').textContent = 'No se pudo ' + c.N; $('lX').textContent = 'No llegué ' + c.X;
+
+  const pend = P.filter((p) => !st.marca[p.ot]), hech = P.filter((p) => st.marca[p.ot]);
+  const nx = pend[0];
+  $('prox').innerHTML = nx
+    ? '<div class="prox"><div class="k">PRÓXIMA VISITA · ' + (nx.aviso ? 'AVISO' : 'FRANJA ' + esc(nx.fr)) + '</div><h2>' + esc(tit(nx.dir)) + '</h2><p>' + esc(nx.tec || 'Técnico sin dato') + (nx.ot && !nx.aviso ? ' · OT ' + esc(nx.ot) : '') + '</p>' +
+      '<div class="meta"><span class="p' + nx.play + '">' + nx.play + ' play</span>' + (nx.rojo ? '<span class="rj">Técnico en rojo</span>' : '') + '<span>Llega con el técnico</span></div>' +
+      '<a class="btn" href="' + irA(nx) + '">' + IC.ir + 'Ir con Google Maps</a><div class="acts">' + botones(nx) + '</div></div>'
+    : '<div class="listo">' + (P.length ? 'Sin visitas pendientes. Espera en tu base el próximo aviso.' : 'Hoy no hay migraciones de 2 o 3 play en tu sector por ahora. Espera en tu base el aviso.') + '</div>';
+  const resto = pend.slice(1), gr = (p) => (p.aviso ? 'Avisos recibidos' : 'Franja ' + p.fr);
+  let h = resto.length ? '<h3>Después</h3>' : '', fr = resto.length ? gr(resto[0]) : null;
+  resto.forEach((p) => { if (gr(p) !== fr) { fr = gr(p); h += '<h3>' + esc(fr) + '</h3>'; } h += tarjeta(p, false); });
+  if (r.unoPlay) h += '<p class="nota">Además hay ' + r.unoPlay + (r.unoPlay == 1 ? ' orden' : ' órdenes') + ' de 1 play en tu sector: vas solo si te avisan.</p>';
+  if (hech.length) h += '<h3>Ya marcadas</h3>' + hech.map((p) => tarjeta(p, true)).join('');
+  $('lista').innerHTML = h;
+  $('pub').textContent = 'Tus marcas quedan guardadas en este celular. Al final del día toca "Copiar resumen" y envíalo por WhatsApp.';
 }
+
+function resumen() {
+  const r = RUTAS[st.sector], P = paradas(), c = conteo(P);
+  const rg = P.filter((p) => st.marca[p.ot] === 'R').reduce((a, p) => a + p.play, 0);
+  return 'Visitas acompañadas ' + FECHA + ' · ' + r.nombre + ' (La Florida ' + st.sector + ')\n' +
+    'Acompañadas: ' + (c.R + c.N) + ' · Se completaron: ' + c.R + ' (' + rg + ' RGU) · No se pudo: ' + c.N + ' · No llegué: ' + c.X + ' · Pendientes: ' + (P.length - c.R - c.N - c.X) + '\n' +
+    P.filter((p) => st.marca[p.ot]).map((p) => '- ' + TX[st.marca[p.ot]] + ' · ' + p.play + ' play · ' + (p.tec || '') + ' · ' + (p.aviso ? tit(p.dir) : p.ot || tit(p.dir))).join('\n');
+}
+const copiar = (t, ok) => navigator.clipboard.writeText(t).then(() => toast(ok)).catch(() => toast('No se pudo copiar. Prueba de nuevo.'));
+
 document.addEventListener('click', (e) => {
-  const s = e.target.closest('.who button');
-  if (s) { st.sector = s.dataset.s; save(); draw(); return; }
+  const t = e.target.closest('#tabs button');
+  if (t) { if (t.dataset.t === 'buscar') vista = 'buscar'; else { vista = 'ruta'; st.sector = t.dataset.t; save(); } draw(); window.scrollTo(0, 0); return; }
   const b = e.target.closest('.acts button');
-  if (b) { const ot = b.dataset.ot, m = b.dataset.m; st.marca[ot] = st.marca[ot] === m ? '' : m; save(); draw(); }
+  if (b) { const ot = b.dataset.ot, m = b.dataset.m; st.marca[ot] = st.marca[ot] === m ? '' : m; save(); draw(); toast(st.marca[ot] ? 'Marcada: ' + TX[m] : 'Marca quitada'); return; }
+  const a = e.target.closest('.hit button');
+  if (a) { const o = JSON.parse($('qRes').dataset.r || '[]')[+a.dataset.i]; if (!o) return;
+    copiar('Aviso: ' + o.tec + ' va en ruta a una de ' + o.play + ' play · ' + tit(o.dir) + ' · OT ' + o.ot + ' · franja ' + o.fr + '. Sector ' + o.sector + ': te toca a ti, ' + o.nombre.split(' ')[0] + '.', 'Aviso copiado: pégalo en el WhatsApp de ' + o.nombre.split(' ')[0]); }
 });
 $('fAv').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const dir = $('aDir').value.trim(); if (!dir) return;
-  const id = 'AV-' + Date.now().toString(36).slice(-5).toUpperCase();
-  st.extra[st.sector] = (st.extra[st.sector] || []).concat([{ ot: id, aviso: true, play: +$('aPlay').value, tec: $('aTec').value.trim(), dir }]);
-  $('aDir').value = ''; $('aTec').value = ''; save(); draw();
+  e.preventDefault(); const dir = $('aDir').value.trim(); if (!dir) return;
+  st.extra[st.sector] = (st.extra[st.sector] || []).concat([{ ot: 'AV-' + Date.now().toString(36).slice(-5).toUpperCase(), aviso: true, play: +$('aPlay').value, tec: $('aTec').value.trim(), dir }]);
+  $('aDir').value = ''; $('aTec').value = ''; save(); draw(); toast('Visita agregada a tu ruta');
 });
-$('cp').addEventListener('click', () => {
-  const t = $('resTx').textContent;
-  navigator.clipboard.writeText(t).then(() => { $('cpOk').textContent = 'Copiado. Pégalo en el WhatsApp.'; })
-    .catch(() => { $('cpOk').textContent = 'No se pudo copiar: mantén apretado el texto y cópialo.'; });
-});
+$('cp').addEventListener('click', () => { if (vista === 'buscar') { toast('Elige primero la pestaña de un supervisor'); return; } copiar(resumen(), 'Resumen copiado: pégalo en el WhatsApp'); });
+
+function buscar() {
+  const q = norm($('q').value);
+  if (q.length < 3) { $('qRes').innerHTML = ''; return; }
+  const R = TODAS.filter((o) => norm(o.ot).includes(q) || norm(o.dir).includes(q)).slice(0, 6);
+  $('qRes').innerHTML = R.length ? R.map((o, i) => '<div class="hit"><div class="sec ' + esc(o.sector) + '">Sector ' + esc(o.sector) + ' · avisar a ' + esc(o.nombre) + '</div>' +
+    '<div class="dir">' + esc(tit(o.dir)) + '</div><div class="sub"><span class="pl p' + o.play + '">' + o.play + ' play</span> ' + esc(o.tec) + ' · franja ' + esc(o.fr) + ' · OT ' + esc(o.ot) + (o.estado ? ' · ' + esc(o.estado) : '') + '</div>' +
+    '<div class="a2"><a class="btn" href="' + mapsDir(o.dir) + '">Ir</a><button data-i="' + i + '">Copiar aviso para ' + esc(o.nombre.split(' ')[0]) + '</button></div></div>').join('')
+    : '<p class="nota">No está en la carga de La Florida de las ' + esc(HORA) + '. Si es nueva, vuelve a correr el .bat y toca Actualizar.</p>';
+  $('qRes').dataset.r = JSON.stringify(R);
+}
+$('q').addEventListener('input', buscar);
+
 const b64 = (x) => Uint8Array.from(atob(x), (c) => c.charCodeAt(0));
 async function abrir(pw, datos) {
   for (const e of datos.rutas) {
@@ -229,48 +303,30 @@ async function abrir(pw, datos) {
   }
   return null;
 }
+function mostrar(app) { $('login').hidden = app; $('app').hidden = !app; document.body.classList.toggle('conDock', app); }
 async function entrar(pw, silencioso) {
   $('err').textContent = silencioso ? '' : 'Abriendo tu ruta…'; $('bLog').disabled = true;
   try {
     const r = await fetch(URL_DATOS + '&t=' + Date.now(), { headers: { Accept: 'application/vnd.github.raw' }, cache: 'no-store' });
     if (!r.ok) throw new Error('red');
     const d = await abrir(pw, await r.json());
-    if (!d) { $('err').textContent = 'Clave incorrecta.'; $('login').hidden = false; $('app').hidden = true; return; }
+    if (!d) { $('err').textContent = 'Clave incorrecta.'; mostrar(false); return; }
     try { localStorage.setItem('rutaSup_pw', pw); } catch (e) {}
     FECHA = d.fecha; HORA = d.hora; QUIEN = d.quien; RUTAS = {}; TODAS = d.todas || [];
-    $('busca').hidden = !TODAS.length;
     d.rutas.forEach((x) => { RUTAS[x.sector] = x; });
     cargarMarcas(); if (QUIEN !== 'Todos') st.sector = QUIEN;
-    $('login').hidden = true; $('app').hidden = false; $('err').textContent = ''; draw();
+    if (!TODAS.length) vista = 'ruta';
+    $('err').textContent = ''; mostrar(true); draw();
+    if (silencioso) toast('Ruta al día · ' + HORA);
   } catch (e) {
-    $('err').textContent = 'No se pudo bajar la ruta. Revisa la señal y prueba de nuevo.'; $('login').hidden = false; $('app').hidden = true;
+    $('err').textContent = 'No se pudo bajar la ruta. Revisa la señal y prueba de nuevo.'; mostrar(false);
   } finally { $('bLog').disabled = false; }
 }
-
-const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
-function buscar() {
-  const q = norm($('q').value);
-  if (q.length < 3) { $('qRes').innerHTML = ''; return; }
-  const R = TODAS.filter((o) => norm(o.ot).includes(q) || norm(o.dir).includes(q)).slice(0, 6);
-  if (!R.length) { $('qRes').innerHTML = '<p class="nada">No está en la carga de La Florida de las ' + esc(HORA) + '. Si es nueva, vuelve a correr el .bat y toca Actualizar ruta.</p>'; return; }
-  $('qRes').innerHTML = R.map((o, i) => '<div class="res1"><span class="sec ' + o.sector[0] + '">Sector ' + esc(o.sector) + ' · avisar a ' + esc(o.nombre) + '</span>' +
-    '<div><span class="play p' + o.play + '">' + o.play + ' play</span>' + esc(o.tec) + ' · franja ' + esc(o.fr) + '</div>' +
-    '<div class="dir">' + esc(tit(o.dir)) + '</div><div class="ot">OT ' + esc(o.ot) + (o.estado ? ' · ' + esc(o.estado) : '') + '</div>' +
-    '<div class="acts2"><a class="btn" href="' + mapsDir(o.dir) + '">Ir</a><button data-i="' + i + '" class="cpAv">Copiar aviso para ' + esc(o.nombre.split(' ')[0]) + '</button></div></div>').join('');
-  $('qRes').dataset.r = JSON.stringify(R);
-}
-$('q').addEventListener('input', buscar);
-$('qRes').addEventListener('click', (e) => {
-  const b = e.target.closest('.cpAv'); if (!b) return;
-  const o = JSON.parse($('qRes').dataset.r || '[]')[+b.dataset.i]; if (!o) return;
-  const t = 'Aviso: ' + o.tec + ' va en ruta a una de ' + o.play + ' play · ' + tit(o.dir) + ' · OT ' + o.ot + ' · franja ' + o.fr + '. Sector ' + o.sector + ': te toca a ti, ' + o.nombre.split(' ')[0] + '.';
-  navigator.clipboard.writeText(t).then(() => { b.textContent = 'Copiado: pégalo en su WhatsApp'; }).catch(() => { b.textContent = 'No se pudo copiar'; });
-});
 $('fLog').addEventListener('submit', (e) => { e.preventDefault(); entrar($('pw').value); });
 $('bAct').addEventListener('click', () => { let pw = ''; try { pw = localStorage.getItem('rutaSup_pw') || ''; } catch (e) {} if (pw) entrar(pw, true); });
-$('bSal').addEventListener('click', () => { try { localStorage.removeItem('rutaSup_pw'); } catch (e) {} $('pw').value = ''; $('app').hidden = true; $('login').hidden = false; });
+$('bSal').addEventListener('click', () => { try { localStorage.removeItem('rutaSup_pw'); } catch (e) {} $('pw').value = ''; mostrar(false); });
 let guardada = ''; try { guardada = localStorage.getItem('rutaSup_pw') || ''; } catch (e) {}
-if (guardada) entrar(guardada, true); else $('login').hidden = false;
+if (guardada) entrar(guardada, true); else mostrar(false);
 }
 </script>
 </body>
