@@ -27043,7 +27043,7 @@ window.RMD = window.RMD || { hist:null, db:null, act:'', err:'', cargando:false,
   st.textContent = '#anPage .rm-sw { display:inline-flex; border:1px solid rgba(255,255,255,.35); border-radius:999px; overflow:hidden; flex-shrink:0; }'
     + '#anPage .rm-sw button { background:transparent; color:#cbd5e1; border:0; padding:5px 12px; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }'
     + '#anPage .rm-sw button.on { background:#facc15; color:#0f172a; }'
-    + '#anPage.rm-on .an-fil, #anPage.rm-on .an-ordb, #anPage.rm-on .an-updbox, #anPage.rm-on .an-tit .an-fecha { display:none !important; }'
+    + '#anPage.rm-on .an-fil, #anPage.rm-on .an-updbox, #anPage.rm-on .an-tit .an-fecha { display:none !important; }'   /* (08-12-2026) .an-ordb ya no se oculta: en RM hay Hoy y El mes */
     + '#anPage .rm-est { font-size:12px; color:#cbd5e1; white-space:nowrap; }';
   document.head.appendChild(st);
   function cabecera(){
@@ -27071,6 +27071,345 @@ window.RMD = window.RMD || { hist:null, db:null, act:'', err:'', cargando:false,
   anPintar = function(){ const r = _ap.apply(this, arguments); try { cabecera(); } catch(e){ console.warn('rm:', e); } return r; };
   setTimeout(function(){ try { const p = document.getElementById('anPage'); if(p && p.classList.contains('abierto')) anPintar(); } catch(e){} }, 0);
 })();
+
+/* (08-12-2026, 08:30) RM IGUAL A LA V REGION. Luis: "dejalo tal cual se muestra en la 5ta region compa".
+   En RM, Hoy y El mes son los MISMOS botones y ventanas de la V Region (Dia en curso, Inicio de jornada,
+   Resumen WhatsApp, meses). No hay ventanas propias: al pasar a RM la pagina carga rutas_rm.json en vez de
+   rutas.json (mismo formato, lo arma generar_rm.py) y todo lo que se dibuja sale de la RM. Al volver a
+   "V Region" se recarga rutas.json. Diferencias de la RM:
+   - Inicio de jornada: no hay Excel de la manana; es la foto de las bandejas de Dominion que generar_rm.py va
+     tomando hasta las 09:45 (rutas_rm.json -> inicio). Los buckets de la RM son de todas las empresas: no cuentan.
+   - En la RM la Ciudad dice SANTIAGO para todas: donde la V Region separa Quilpue y Villa Alemana, la RM separa por
+     sector (Territorio: RM Oriente, RM Nor-Poniente...).
+   RM_VIVO = false lo apaga. */
+var RM_VIVO = true;
+(function(){
+  if(!RM_VIVO || typeof rmArea !== 'function' || typeof bajarRutasJson !== 'function' || window.__rmVivo) return; window.__rmVivo = 1;
+  const esRM = function(){ return window.AN_AREA === 'RM'; };
+  let INICIO_V = null;
+  const RAW = function(f){ return 'https://raw.githubusercontent.com/' + REPO_BASE + '/' + RAMA_DATOS + '/' + f + '?t=' + Date.now(); };
+
+  /* 1. la bajada: en RM, rutas_rm.json (por raw, para no gastar el saldo de la API que usa la V Region) */
+  const _bajar = bajarRutasJson;
+  bajarRutasJson = async function(){
+    if(!esRM()){
+      if(INICIO_V !== null){ INICIO = INICIO_V; INICIO_V = null; inicioPedido = 0; }
+      return await _bajar.apply(this, arguments);
+    }
+    const r = await fetch(RAW('rutas_rm.json'), { cache:'no-store' });
+    if(!r.ok) throw new Error(r.status);
+    let js = await r.json();
+    if(js && js.cifrado) js = await pzDescifrar(js);
+    ORIGEN_DATOS = 'raw';
+    RMD.db = js; RMD.t = Date.now();
+    if(INICIO_V === null) INICIO_V = INICIO || {};
+    const o = {}; if(js.inicio && Array.isArray(js.inicio.ots)) o[hoyClave()] = js.inicio;
+    INICIO = o;
+    return js;
+  };
+  /* el Inicio de jornada de la V Region (inicio_jornada.json) no se baja estando en RM */
+  const _aseg = asegurarInicio;
+  asegurarInicio = function(cb){ if(esRM()){ if(cb) cb(); return; } return _aseg.apply(this, arguments); };
+
+  /* 2. cambiar de area recarga los datos en vivo */
+  const _area = rmArea;
+  rmArea = function(a){
+    const antes = window.AN_AREA;
+    _area.apply(this, arguments);
+    if(window.AN_AREA === antes) return;
+    SELLO_ULTIMO = null;
+    Promise.resolve(cargarDatosVivos(false)).then(function(){
+      try { anPintar(); } catch(e){}
+      try { const m = document.getElementById('anDet'); if(m && m.classList.contains('abierto')) anDetPintar(); } catch(e){}
+    });
+  };
+
+
+  /* 4. sectores de la RM (rutas_rm.json -> 'ter'): en las ventanas de Inicio de jornada y Resumen WhatsApp la RM se
+     agrupa por SECTOR (RM Oriente, RM Nor-Poniente...) donde la V Region muestra Quilpue y Villa Alemana. Por comuna
+     serian 15 o mas cuadros. */
+  window.rmSec = function(t){ t = String(t || '').trim().replace(/^RM\s+/i, ''); if(!t) return '';
+    return t.toLowerCase().replace(/(^|[\s-])\S/g, function(c){ return c.toUpperCase(); }); };   /* 'RM NOR-PONIENTE' -> 'Nor-Poniente' */
+  const SEC_COL = { 'Oriente':['#E6F0FA','#185FA5'], 'Nor-Poniente':['#F1EAFE','#6D28D9'], 'Sur-Oriente':['#FEF3C7','#B45309'],
+    'Sur-Poniente':['#FCE7F3','#BE185D'], 'Norte':['#E0F2FE','#0369A1'], 'Sur':['#ECFCCB','#4D7C0F'], 'Poniente':['#FFEDD5','#C2410C'] };
+  for(const k in SEC_COL) if(!IJ_COM[k]) IJ_COM[k] = SEC_COL[k];
+  const comRM = function(p){ return String((p && p.com) || '').trim(); };
+  const secRM = function(p){ return rmSec(p && p.ter) || comRM(p) || 'Sin sector'; };
+  /* la tabla del Inicio de jornada (tablasInicio) es de la V Region: para la RM se arma una copia con 5 cambios
+     (sector en vez de comuna, sin el aviso "fuera de Quilpue y Villa Alemana", "Foto" en vez de "Excel").
+     Si algun cambio no calza (alguien edito tablasInicio), la RM usa la original. */
+  let tiRM = null;
+  try {
+    let S = tablasInicio.toString(); const R = [
+      ['const comuna = function(x){', 'const comuna = function(x){ if(x.p && (x.p.ter || x.p.com)) return rmSec(x.p.ter) || x.p.com;'],
+      ['const avisoZona = (function(){', "const avisoZona = ''; const _avisoV = (function(){"],
+      ["const comZ = function(x){ const c = comuna(x); const k = c.normalize('NFD').replace(/[\\u0300-\\u036f]/g, ''); return (k === 'Quilpue' || k === 'Villa Alemana') ? k : 'Otras'; };",
+       'const comZ = function(x){ return comuna(x); };'],
+      ["const COMZ = ['Quilpue','Villa Alemana','Otras'].filter(function(c){ return lista.some(function(x){ return comZ(x) === c; }); });",
+       'const _cz = cuentaPor(lista, comZ); const COMZ = Object.keys(_cz).sort(function(a, b){ return _cz[b] - _cz[a] || a.localeCompare(b); });'],
+      ["const colZ = function(c){ return c === 'Otras' ? '#888780' : colB(c); };", "const colZ = function(c){ return (IJ_COM[c] || ['', '#888780'])[1]; };"],
+      ["const nomZ = function(c){ return c === 'Otras' ? 'Otras comunas' : nomB(c); };", 'const nomZ = function(c){ return c; };'],
+      ["Excel de las ' + escR((inicioHoy()", "Foto de las ' + escR((inicioHoy()"],
+      ['una tarjeta por comuna;', 'una tarjeta por sector;']];
+    let ok = true; R.forEach(function(r){ if(S.indexOf(r[0]) < 0) ok = false; else S = S.split(r[0]).join(r[1]); });
+    if(ok) tiRM = (new Function('return ' + S))();
+    else console.warn('RM: tablasInicio cambio, la RM usa la de la V Region');
+  } catch(e){ console.warn('RM tablasInicio:', e); }
+  const _ti = tablasInicio;
+  tablasInicio = function(){ return (esRM() && tiRM) ? tiRM.apply(this, arguments) : _ti.apply(this, arguments); };
+  /* chips de arriba de la ventana: en la RM la Ciudad dice SANTIAGO para todas -> sectores; y sin "en bucket al partir" */
+  const _rEst = renderEst;
+  renderEst = function(){
+    const r = _rEst.apply(this, arguments);
+    if(esRM()) try {
+      const lista = actividadesDeEstado(estActual), cs = {}, cf = {};
+      lista.forEach(function(x){ const s = secRM(x.p); cs[s] = (cs[s] || 0) + 1; const f = x.p.f || 's/franja'; cf[f] = (cf[f] || 0) + 1; });
+      const foto = estActual === '__INICIO__' ? inicioHoy() : null;
+      document.getElementById('estChips').innerHTML = (foto ? '<span class="fchip">Foto de las <b>' + escR(foto.hora || '') + '</b></span>' : '')
+        + Object.keys(cs).sort(function(a, b){ return cs[b] - cs[a]; }).map(function(c){ return '<span class="fchip">' + escR(c) + ' <b>' + cs[c] + '</b></span>'; }).join('')
+        + Object.keys(cf).sort().map(function(f){ return '<span class="fchip">🕒 ' + escR(f) + ' · <b>' + cf[f] + '</b></span>'; }).join('');
+    } catch(e){ console.warn('RM chips:', e); }
+    return r;
+  };
+
+  /* la lista del Inicio de jornada (actividadesInicio) solo copia o, d, f, t y cat: en la RM se le agrega el sector */
+  const _ai = actividadesInicio;
+  actividadesInicio = function(){
+    const l = _ai.apply(this, arguments); if(!esRM()) return l;
+    const foto = inicioHoy(); if(!foto) return l; const m = {}; (foto.ots || []).forEach(function(o){ m[o.o] = o; });
+    l.forEach(function(x){ const o = m[x.p.o]; if(o){ x.p.com = o.com; x.p.ter = o.ter; } });
+    return l;
+  };
+  /* en la RM no hay Excel de la manana: los textos dicen "Foto" */
+  const exFoto = function(t){ return String(t).split('Excel de las').join('Foto de las').split('(Excel ').join('(foto ').split('Excel de la mañana').join('foto de la mañana'); };
+  const _tj = tjDibujar;
+  tjDibujar = function(o){
+    if(esRM() && o){ if(o.sub) o.sub = exFoto(o.sub);
+      (o.bloques || []).forEach(function(b){ if(b && b.nota) b.nota = exFoto(b.nota); if(b && typeof b.txt === 'string') b.txt = exFoto(b.txt); }); }
+    return _tj.apply(this, arguments);
+  };
+  const _tw = textoWspInicio;
+  textoWspInicio = function(){ const s = _tw.apply(this, arguments); return esRM() ? exFoto(s) : s; };
+
+  /* 3. comuna: en la RM se agrupa por sector */
+  const _ijCom = ijComuna;
+  ijComuna = function(x){ if(!esRM()) return _ijCom.apply(this, arguments); return secRM(x.p); };
+  const _zona = zonaTx;
+  zonaTx = function(){ return esRM() ? 'Región Metropolitana' : _zona.apply(this, arguments); };
+  const _cuad = ijCuadrosCom;
+  ijCuadrosCom = function(D, pcom, subTotal, envivo){
+    if(!esRM()) return _cuad.apply(this, arguments);
+    const out = _cuad.call(this, D, pcom, subTotal, false);
+    if(envivo){   /* comunas que trae el monitor y no estaban en la foto de la manana */
+      const vivo = {};
+      try { for(const t in DB) for(const p of (DB[t] || [])){ const c = secRM(p); vivo[c] = (vivo[c] || 0) + 1; } } catch(e){}
+      const extra = Object.keys(vivo).filter(function(c){ return D.com.indexOf(c) < 0; }).sort(function(a, b){ return vivo[b] - vivo[a]; });
+      if(extra.length){
+        const n0 = D.com.length;
+        const items = extra.map(function(c, i){ const k = ijColCom(c, n0 + i); return { n: vivo[c], txt: c, sub: 'en vivo · monitor', bg: k[0], fg: k[1] }; });
+        if(out.length > 1) out[1].items = out[1].items.concat(items); else out.push({ tipo:'cuadros2', items: items });
+      }
+    }
+    return out;
+  };
+
+  /* si la pagina ya estaba en RM al cargar este bloque, se recarga la RM */
+  if(esRM()){ SELLO_ULTIMO = null; cargarDatosVivos(false); }
+})();
+
+/* (08-12-2026) RM · Hoy y El mes. Luis: "como voy a reemplazar al jefe de operaciones de la RM necesito informar en las
+   mananas como esta la carga del dia a primera hora y tener el resumen de los meses".
+   En RM los botones Hoy y El mes muestran ventanas propias de la RM (las de la V Region leen archivos de la V Region):
+   - Hoy -> "Carga del día" (foto de primera hora + como va ahora + por tecnico, comuna y buckets) y "Resumen WhatsApp".
+     Datos: rutas_rm.json (tecnicos, carga = buckets RM, inicio = foto de la primera corrida del dia).
+   - El mes -> un resumen por mes (oct, nov, dic...) con rm_hist.json: actividad, semanas, causas, tecnicos y comunas.
+   Completitud = completadas / (completadas + no realizadas), GSA quiebre solo en migraciones (igual que los relojes). */
+var RM_VENTANAS = true;
+(function(){
+  if(!RM_VENTANAS || typeof anOrdLista !== 'function' || window.__rmVen) return; window.__rmVen = 1;
+  const FAMS = ['Migraciones', 'Altas', 'Reparaciones'];
+  const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const p2 = function(v){ return v == null || isNaN(v) ? '–' : v.toFixed(2).replace('.', ',') + ' %'; };
+  const n0 = function(v){ return (v || 0).toLocaleString('es-CL'); };
+  const esc = function(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); };
+  const col = function(v){ return v == null ? '' : v >= 60 ? 'ok' : v >= 50 ? 'am' : 'ma'; };
+  const fam = function(t){ const c = String(t || '').toLowerCase(); return c.indexOf('alta') === 0 ? 'Altas' : c.indexOf('migra') === 0 ? 'Migraciones' : c.indexOf('repara') === 0 ? 'Reparaciones' : ''; };
+  /* completada / no realizada con la regla de los relojes */
+  const cierre = function(f, e, gsa){ if(gsa && f !== 'Migraciones' && (e === 'Completado' || e === 'No Realizada')) return 'co';
+    if(e === 'Completado') return gsa ? 'nr' : 'co'; if(e === 'No Realizada') return 'nr'; if(e === 'Cancelado' || e === 'Suspendido') return 'ca'; return 'pe'; };
+  const pct = function(co, nr){ return co + nr ? 100 * co / (co + nr) : null; };
+  const tecNom = function(t){ return String(t || '').replace(/^.*?_DOMI_/, '').replace(/\b\w/g, function(c){ return c; }); };
+
+  const st = document.createElement('style');
+  st.textContent = '#rmVen { position:fixed; inset:0; z-index:3900; display:none; background:rgba(15,23,42,.55); overflow:auto; padding:24px 14px; font-family:"Segoe UI",Arial,sans-serif; }'
+    + '#rmVen.abierto { display:block; } #rmVen .rv-box { max-width:1250px; margin:0 auto; background:#0f172a; border-radius:14px; padding:16px 18px 22px; box-shadow:0 10px 40px rgba(0,0,0,.4); }'
+    + '#rmVen .rv-top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; color:#f8fafc; margin-bottom:12px; }'
+    + '#rmVen h2 { margin:0; font-size:21px; } #rmVen h2 small { font-size:13px; color:#facc15; font-weight:600; margin-left:8px; }'
+    + '#rmVen .rv-x, #rmVen .rv-btn { background:#1e293b; border:1px solid #334155; color:#e2e8f0; border-radius:8px; padding:6px 13px; cursor:pointer; font-size:13.5px; }'
+    + '#rmVen .rv-btn.pri { background:#16a34a; border-color:#16a34a; color:#fff; font-weight:600; }'
+    + '#rmVen .rv-card { background:#fff; color:#0f172a; border-radius:10px; padding:14px 16px; margin-top:12px; }'
+    + '#rmVen h3 { margin:0 0 8px; font-size:15.5px; } #rmVen h3 small { color:#64748b; font-weight:400; font-size:12.5px; margin-left:6px; }'
+    + '#rmVen .rv-g { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }'
+    + '#rmVen table { border-collapse:collapse; width:100%; font-size:13.5px; font-variant-numeric:tabular-nums; }'
+    + '#rmVen th, #rmVen td { padding:6px 8px; border-bottom:1px solid #e2e8f0; text-align:right; white-space:nowrap; }'
+    + '#rmVen th { color:#475569; font-weight:600; background:#f8fafc; } #rmVen th:first-child, #rmVen td:first-child { text-align:left; }'
+    + '#rmVen td.ok { color:#15803d; font-weight:700; } #rmVen td.am { color:#b45309; font-weight:700; } #rmVen td.ma { color:#b91c1c; font-weight:700; }'
+    + '#rmVen tr.poca td { color:#94a3b8; } #rmVen tr.tot td { font-weight:700; background:#f1f5f9; } #rmVen .rv-tw { overflow-x:auto; }'
+    + '#rmVen .rv-kpi { border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px; } #rmVen .rv-kpi b { font-size:26px; display:block; }'
+    + '#rmVen .rv-kpi span { color:#475569; font-size:13px; } #rmVen .rv-nota { color:#64748b; font-size:12.5px; margin:6px 0 0; }'
+    + '#rmVen textarea { width:100%; min-height:300px; font:14px/1.5 Consolas,monospace; border:1px solid #cbd5e1; border-radius:8px; padding:10px; box-sizing:border-box; }'
+    + '#rmVen .rv-tabs { display:flex; gap:6px; flex-wrap:wrap; } #rmVen .rv-tab { background:#1e293b; border:1px solid #334155; color:#cbd5e1; border-radius:999px; padding:5px 13px; cursor:pointer; font-size:13px; }'
+    + '#rmVen .rv-tab.on { background:#facc15; color:#0f172a; border-color:#facc15; font-weight:700; }';
+  document.head.appendChild(st);
+
+  function ventana(titulo, sub, cuerpo, extra){
+    let m = document.getElementById('rmVen');
+    if(!m){ m = document.createElement('div'); m.id = 'rmVen'; document.body.appendChild(m);
+      m.addEventListener('click', function(e){ if(e.target === m) rmVenCerrar(); }); }
+    m.innerHTML = '<div class="rv-box"><div class="rv-top"><h2>' + esc(titulo) + '<small>' + esc(sub || '') + '</small></h2><div>' + (extra || '')
+      + ' <button class="rv-x" onclick="rmVenCerrar()">✕ Cerrar</button></div></div>' + cuerpo + '</div>';
+    m.classList.add('abierto');
+  }
+  window.rmVenCerrar = function(){ const m = document.getElementById('rmVen'); if(m) m.classList.remove('abierto'); };
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') rmVenCerrar(); });
+  const tabla = function(cab, filas, tot){ return '<div class="rv-tw"><table><thead><tr>' + cab.map(function(c){ return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>'
+    + filas.map(function(f){ return '<tr' + (f.cls ? ' class="' + f.cls + '"' : '') + '>' + f.c.map(function(x){ return Array.isArray(x) ? '<td class="' + x[1] + '">' + esc(x[0]) + '</td>' : '<td>' + esc(x) + '</td>'; }).join('') + '</tr>'; }).join('')
+    + (tot ? '<tr class="tot">' + tot.map(function(x){ return Array.isArray(x) ? '<td class="' + x[1] + '">' + esc(x[0]) + '</td>' : '<td>' + esc(x) + '</td>'; }).join('') + '</tr>' : '') + '</tbody></table></div>'; };
+
+  /* ------------------------------ HOY: carga del dia ------------------------------ */
+  function hoyDatos(){
+    const D = RMD.db || {}, T = D.tecnicos || {};
+    const A = {}, tecs = [], com = {};
+    FAMS.forEach(function(f){ A[f] = { asig:0, co:0, nr:0, pe:0, ca:0 }; });
+    Object.keys(T).forEach(function(t){
+      const r = { tec:tecNom(t), n:0, co:0, nr:0, pe:0, ca:0, rgu:0, f:{ Migraciones:0, Altas:0, Reparaciones:0 } };
+      (T[t] || []).forEach(function(o){ const f = fam(o.cat || o.t); if(!f) return;
+        const k = cierre(f, String(o.e || 'Pendiente'), !!o.gsa); A[f][k]++; r[k]++;
+        if(k !== 'ca'){ A[f].asig++; r.n++; r.f[f]++; r.rgu += +o.rgu || 0; }
+        const c = String(o.com || 'Sin comuna'); com[c] = com[c] || { n:0, co:0, nr:0, pe:0 }; if(k !== 'ca'){ com[c].n++; com[c][k]++; } });
+      if(r.n || r.ca) tecs.push(r);
+    });
+    tecs.sort(function(a, b){ return b.n - a.n || a.tec.localeCompare(b.tec); });
+    const B = {}; (D.carga || []).forEach(function(c){ B[c.b] = B[c.b] || { Migraciones:0, Altas:0, Reparaciones:0, n:0 }; B[c.b][c.fam] += c.n; B[c.b].n += c.n; });
+    return { D:D, A:A, tecs:tecs, com:com, B:B, ini:D.inicio || null };
+  }
+  window.rmCargaAbrir = function(){
+    if(!RMD.db){ rmCargar(true); ventana('Carga del día', 'RM', '<div class="rv-card">Cargando la RM…</div>'); setTimeout(function(){ if(RMD.db) rmCargaAbrir(); }, 2500); return; }
+    const H = hoyDatos(), I = H.ini, hora = String(H.D.actualizado || '').slice(-5);
+    let h = '';
+    if(I){
+      const ti = FAMS.reduce(function(s, f){ return s + ((I.domi || {})[f] || 0); }, 0), tb = FAMS.reduce(function(s, f){ return s + ((I.bucket || {})[f] || 0); }, 0);
+      h += '<div class="rv-card"><h3>Foto de primera hora<small>' + esc(I.hora || '') + ' · lo asignado a Dominion y lo que esperaba en los buckets de la RM (todas las empresas, NFTT/FTTH)</small></h3>'
+        + tabla(['Actividad', 'Asignadas a Dominion', 'En buckets RM'], FAMS.map(function(f){ return { c:[f, n0((I.domi || {})[f]), n0((I.bucket || {})[f])] }; }),
+          ['Total', n0(ti), n0(tb)])
+        + '<p class="rv-nota">' + n0(I.tecs) + ' técnicos de Dominion con órdenes a esa hora.</p></div>';
+    }
+    const kp = FAMS.map(function(f){ const a = H.A[f], v = pct(a.co, a.nr);
+      return '<div class="rv-kpi"><span>' + f + '</span><b>' + n0(a.asig) + '</b><span>asignadas · ' + n0(a.co) + ' completadas · ' + n0(a.nr) + ' no realizadas · ' + n0(a.pe) + ' por cerrar</span>'
+        + '<div style="margin-top:4px;font-weight:700" class="' + col(v) + '">' + (v == null ? 'sin cierres aún' : 'Completitud ' + p2(v)) + '</div></div>'; }).join('');
+    h += '<div class="rv-card"><h3>Cómo va ahora<small>' + esc(hora) + '</small></h3><div class="rv-g">' + kp + '</div></div>';
+    h += '<div class="rv-card"><h3>Por técnico<small>' + n0(H.tecs.length) + ' técnicos con órdenes</small></h3>'
+      + tabla(['Técnico', 'Órdenes', 'Migr.', 'Altas', 'Repar.', 'Completadas', 'No realizadas', 'Por cerrar', 'RGU', 'Completitud'],
+        H.tecs.map(function(r){ const v = pct(r.co, r.nr); return { c:[r.tec, n0(r.n), n0(r.f.Migraciones), n0(r.f.Altas), n0(r.f.Reparaciones), n0(r.co), n0(r.nr), n0(r.pe), r.rgu.toFixed(1).replace('.', ','), [v == null ? '–' : p2(v), col(v)]] }; })) + '</div>';
+    const cs = Object.keys(H.com).sort(function(a, b){ return H.com[b].n - H.com[a].n; });
+    h += '<div class="rv-g"><div class="rv-card"><h3>Por comuna</h3>' + tabla(['Comuna', 'Órdenes', 'Completadas', 'No realizadas', 'Por cerrar'],
+        cs.map(function(c){ const x = H.com[c]; return { c:[c, n0(x.n), n0(x.co), n0(x.nr), n0(x.pe)] }; })) + '</div>';
+    const bs = Object.keys(H.B).sort(function(a, b){ return H.B[b].n - H.B[a].n; });
+    h += '<div class="rv-card"><h3>Buckets RM ahora<small>pendientes NFTT/FTTH, todas las empresas</small></h3>' + tabla(['Bucket', 'Migr.', 'Altas', 'Repar.', 'Total'],
+        bs.map(function(b){ const x = H.B[b]; return { c:[b, n0(x.Migraciones), n0(x.Altas), n0(x.Reparaciones), n0(x.n)] }; }),
+        bs.length ? ['Total'].concat(['Migraciones', 'Altas', 'Reparaciones', 'n'].map(function(k){ return n0(bs.reduce(function(s, b){ return s + H.B[b][k]; }, 0)); })) : null) + '</div></div>';
+    ventana('Carga del día', 'RM · ' + String(H.D.fecha_datos || ''), h, '<button class="rv-btn pri" onclick="rmWspAbrir()">💬 Resumen WhatsApp</button>');
+  };
+  function textoWsp(){
+    const H = hoyDatos(), I = H.ini, d = H.D;
+    const L = ['📊 *Carga del día · RM*', String(d.fecha_datos || '') + ' · ' + String(d.actualizado || '').slice(-5), ''];
+    if(I){ L.push('*Primera hora (' + (I.hora || '') + '):*');
+      L.push('Dominion: ' + FAMS.map(function(f){ return f + ' ' + ((I.domi || {})[f] || 0); }).join(' · ') + ' · ' + (I.tecs || 0) + ' técnicos');
+      L.push('En buckets RM: ' + FAMS.map(function(f){ return f + ' ' + ((I.bucket || {})[f] || 0); }).join(' · ')); L.push(''); }
+    L.push('*Ahora:*');
+    FAMS.forEach(function(f){ const a = H.A[f], v = pct(a.co, a.nr);
+      L.push('• ' + f + ': ' + a.asig + ' asignadas · ' + a.co + ' completadas · ' + a.nr + ' NR · ' + a.pe + ' por cerrar' + (v == null ? '' : ' · *' + p2(v) + '*')); });
+    const tot = FAMS.reduce(function(s, f){ return s + H.A[f].asig; }, 0);
+    L.push(''); L.push('Total Dominion: ' + tot + ' órdenes · ' + H.tecs.length + ' técnicos');
+    return L.join('\n');
+  }
+  window.rmWspAbrir = function(){
+    if(!RMD.db){ rmCargaAbrir(); return; }
+    const t = textoWsp();
+    ventana('Resumen WhatsApp', 'RM', '<div class="rv-card"><textarea id="rvWsp" readonly>' + esc(t) + '</textarea><p class="rv-nota">Se arma con los datos de este momento. Cópialo y pégalo en WhatsApp.</p></div>',
+      '<button class="rv-btn pri" id="rvCopiar">📋 Copiar</button> <button class="rv-btn" onclick="rmCargaAbrir()">← Carga del día</button>');
+    const b = document.getElementById('rvCopiar');
+    if(b) b.onclick = function(){ const ta = document.getElementById('rvWsp');
+      const ok = function(){ b.textContent = '✓ Copiado'; setTimeout(function(){ b.textContent = '📋 Copiar'; }, 1800); };
+      try { navigator.clipboard.writeText(ta.value).then(ok, function(){ ta.select(); document.execCommand('copy'); ok(); }); } catch(e){ ta.select(); document.execCommand('copy'); ok(); } };
+  };
+
+  /* ------------------------------ EL MES ------------------------------ */
+  function mesesRM(){ const H = RMD.hist; if(!H || !H.dias) return []; const s = {}; H.dias.forEach(function(d){ s[d.slice(0, 6)] = 1; }); return Object.keys(s).sort().reverse(); }
+  function filasMes(k){
+    const H = RMD.hist, out = []; if(!H) return out;
+    H.filas.forEach(function(r){ const iso = String(r[0]); if(iso.slice(0, 6) !== k) return;
+      const f = H.fams[r[1]]; out.push({ iso:iso, f:f, k:cierre(f, H.ests[r[2]], !!r[4]), cod:String(H.cods[r[3]] || '') || 'Sin código', tec:tecNom(H.tecs[r[6]]), com:String(H.coms[r[7]] || 'Sin comuna') }); });
+    return out;
+  }
+  const lunes = function(iso){ const d = new Date(+iso.slice(0, 4), +iso.slice(4, 6) - 1, +iso.slice(6, 8)); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); };
+  const sum = function(L){ let co = 0, nr = 0, ca = 0; L.forEach(function(x){ if(x.k === 'co') co++; else if(x.k === 'nr') nr++; else if(x.k === 'ca') ca++; }); return { co:co, nr:nr, ca:ca, vis:co + nr, p:pct(co, nr) }; };
+  window.rmMesAbrir = function(k){
+    if(!RMD.hist){ rmCargar(true); ventana('El mes', 'RM', '<div class="rv-card">Cargando la historia de la RM…</div>'); setTimeout(function(){ if(RMD.hist) rmMesAbrir(k); }, 2500); return; }
+    const ms = mesesRM(); k = k || ms[0];
+    const F = filasMes(k), ant = filasMes(String(+k.slice(4, 6) === 1 ? (+k.slice(0, 4) - 1) + '12' : k.slice(0, 4) + String(+k.slice(4, 6) - 1).padStart(2, '0')));
+    const dias = {}; F.forEach(function(x){ dias[x.iso] = 1; }); const nd = Object.keys(dias).length;
+    const ult = Object.keys(dias).sort().pop() || '';
+    let h = '<div class="rv-card"><h3>Resumen por actividad<small>' + nd + ' días con export' + (ult ? ' · hasta el ' + ult.slice(6) + '-' + ult.slice(4, 6) : '') + ' · Dominion RM</small></h3>'
+      + tabla(['Actividad', 'Visitadas', 'Completadas', 'No realizadas', 'Completitud', 'Mes anterior', 'Diferencia', 'Canceladas/susp.'],
+        FAMS.map(function(f){ const s = sum(F.filter(function(x){ return x.f === f; })), a = sum(ant.filter(function(x){ return x.f === f; }));
+          const dif = s.p != null && a.p != null ? s.p - a.p : null;
+          return { c:[f, n0(s.vis), n0(s.co), n0(s.nr), [p2(s.p), col(s.p)], a.p == null ? '–' : p2(a.p), [dif == null ? '–' : (dif >= 0 ? '+' : '−') + Math.abs(dif).toFixed(2).replace('.', ',') + ' pts', dif == null ? '' : dif >= 0 ? 'ok' : 'ma'], n0(s.ca)] }; }),
+        (function(){ const s = sum(F); return ['Las tres', n0(s.vis), n0(s.co), n0(s.nr), [p2(s.p), col(s.p)], '', '', n0(s.ca)]; })()) + '</div>';
+    const sems = {}; F.forEach(function(x){ sems[lunes(x.iso)] = 1; }); const SL = Object.keys(sems).sort();
+    h += '<div class="rv-card"><h3>Semana a semana<small>semana que parte el lunes</small></h3>' + tabla(['Semana del'].concat(FAMS),
+        SL.map(function(w){ return { c:[w.slice(6) + '-' + w.slice(4, 6)].concat(FAMS.map(function(f){ const s = sum(F.filter(function(x){ return x.f === f && lunes(x.iso) === w; })); return [s.vis ? p2(s.p) + ' (' + s.vis + ')' : '–', col(s.p)]; })) }; })) + '</div>';
+    h += '<div class="rv-g">' + FAMS.map(function(f){ const nr = F.filter(function(x){ return x.f === f && x.k === 'nr'; }), c = {};
+        nr.forEach(function(x){ c[x.cod] = (c[x.cod] || 0) + 1; }); const ks = Object.keys(c).sort(function(a, b){ return c[b] - c[a]; }).slice(0, 7);
+        return '<div class="rv-card"><h3>' + f + ': por qué no se realizan<small>' + n0(nr.length) + ' no realizadas</small></h3>'
+          + tabla(['Causa', 'NR', '% de las NR'], ks.map(function(x){ return { c:[x, n0(c[x]), p2(100 * c[x] / nr.length)] }; })) + '</div>'; }).join('') + '</div>';
+    const T = {}; F.forEach(function(x){ (T[x.tec] = T[x.tec] || []).push(x); });
+    const TL = Object.keys(T).map(function(t){ const s = sum(T[t]); const r = { tec:t, s:s }; FAMS.forEach(function(f){ r[f] = sum(T[t].filter(function(x){ return x.f === f; })); }); return r; })
+      .filter(function(r){ return r.s.vis; }).sort(function(a, b){ return (a.s.p - b.s.p) || (b.s.vis - a.s.vis); });
+    h += '<div class="rv-card"><h3>Técnicos<small>del % más bajo al más alto · las tres actividades juntas · ' + TL.length + ' técnicos</small></h3>'
+      + tabla(['Técnico', 'Visitadas', 'Completitud', 'Migr. (visit.)', 'Altas', 'Repar.'],
+        TL.map(function(r){ return { cls:r.s.vis < 20 ? 'poca' : '', c:[r.tec, n0(r.s.vis), [p2(r.s.p), col(r.s.p)],
+          [r.Migraciones.vis ? p2(r.Migraciones.p) + ' (' + r.Migraciones.vis + ')' : '–', col(r.Migraciones.p)], [r.Altas.vis ? p2(r.Altas.p) : '–', col(r.Altas.p)], [r.Reparaciones.vis ? p2(r.Reparaciones.p) : '–', col(r.Reparaciones.p)]] }; }))
+      + '<p class="rv-nota">Con menos de 20 visitas en el mes el % se mueve mucho.</p></div>';
+    const C = {}; F.forEach(function(x){ (C[x.com] = C[x.com] || []).push(x); });
+    const CL = Object.keys(C).map(function(c){ const r = { com:c, s:sum(C[c]) }; FAMS.forEach(function(f){ r[f] = sum(C[c].filter(function(x){ return x.f === f; })); }); return r; })
+      .filter(function(r){ return r.s.vis; }).sort(function(a, b){ return b.s.vis - a.s.vis; });
+    h += '<div class="rv-card"><h3>Comunas<small>de la que tiene más visitas a la que tiene menos</small></h3>'
+      + tabla(['Comuna', 'Visitadas', 'Completitud', 'Migraciones', 'Altas', 'Reparaciones'],
+        CL.map(function(r){ return { c:[r.com, n0(r.s.vis), [p2(r.s.p), col(r.s.p)], [r.Migraciones.vis ? p2(r.Migraciones.p) : '–', col(r.Migraciones.p)], [r.Altas.vis ? p2(r.Altas.p) : '–', col(r.Altas.p)], [r.Reparaciones.vis ? p2(r.Reparaciones.p) : '–', col(r.Reparaciones.p)]] }; })) + '</div>';
+    const tabs = '<span class="rv-tabs">' + ms.map(function(m){ return '<button class="rv-tab' + (m === k ? ' on' : '') + '" onclick="rmMesAbrir(\'' + m + '\')">' + MESES[+m.slice(4, 6) - 1] + '</button>'; }).join('') + '</span>';
+    ventana('El mes · ' + MESES[+k.slice(4, 6) - 1] + ' ' + k.slice(0, 4), 'RM', h, tabs);
+    const m = document.getElementById('rmVen'); if(m) m.scrollTop = 0;
+  };
+
+  /* ------------------------------ botones Hoy / El mes en RM ------------------------------ */
+  const _ol = anOrdLista;
+  anOrdLista = function(){
+    if(typeof AN_AREA === 'undefined' || AN_AREA !== 'RM') return _ol.apply(this, arguments);
+    /* (08-12-2026, 08:40) Luis: "dejalo tal cual se muestra en la 5ta region": Hoy = las MISMAS tarjetas de la V Region
+       (Dia en curso y Resumen WhatsApp), que en RM dibujan la RM (ver RM_VIVO). Si RM_VIVO esta apagado, quedan las de antes. */
+    const L = (typeof RM_VIVO !== 'undefined' && RM_VIVO && window.__rmVivo)
+      ? _ol.apply(this, arguments).filter(function(x){ return x[0] === 'hoy'; })
+      : [['hoy', 'Carga del día', 'Foto de primera hora, cómo va ahora, por técnico, comuna y buckets de la RM', 'rmCargaAbrir()'],
+         ['hoy', 'Resumen WhatsApp', 'El resumen de la carga del día de la RM para mandar por WhatsApp', 'rmWspAbrir()']];
+    const ms = mesesRM(), hoy = (typeof anHoyIso === 'function' ? anHoyIso() : '').slice(0, 6);
+    (ms.length ? ms : [hoy]).slice(0, 3).forEach(function(m){ L.push(['mes', MESES[+m.slice(4, 6) - 1].replace(/^./, function(c){ return c.toUpperCase(); }) + ' ' + m.slice(0, 4),
+      (m === hoy ? 'En curso, hasta ayer' : 'Mes completo') + ' · resumen del mes de la RM', "rmMesAbrir('" + m + "')"]); });
+    return L;
+  };
+})();
+
 </script>
 </body>
 </html>
