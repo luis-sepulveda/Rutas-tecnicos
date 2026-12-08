@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ruta del supervisor</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="App de celular para supervisores en terreno: muestra la ruta del día con las paradas ordenadas por franja y play, un botón para abrir cada dirección en el mapa y botones para marcar cada orden como rescatada o no. Lleva el conteo de rescates del día y arma un resumen para enviar. Parecida a una hoja de ruta de reparto.">
+<style>
+/* VOICE: herramienta de terreno, directa, se usa con una mano en la calle
+   IDEA: la hoja de ruta de un repartidor, parada por parada
+   PICTURE: la lista de paradas misma, con el contador de rescates arriba
+   COLOUR and TYPE: azul marino de Dominion, verde azulado para rescatada, coral para 3 play; Inter
+   LAYOUT: una columna de celular, botones grandes, nada al costado */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0c1220);--card:light-dark(#fff,#151d2e);--ink:light-dark(#14213d,#e8edf6);--mut:light-dark(#5b6576,#9aa6ba);--line:light-dark(#d9dee5,#26314a);--navy:#14213d;--teal:#0e7c7b;--coral:#d64933;--amber:#e9a23b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip}
+button,a.btn{font:inherit;min-height:44px;border-radius:10px;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:560px;margin:0 auto;padding:0 12px 40px}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--navy);color:#fff;padding:14px 16px 16px}
+.top h1{margin:0;font-size:22px;line-height:1.15}
+.top p{margin:4px 0 0;color:#c9d3e6;font-size:14px}
+.who{display:flex;gap:8px;margin-top:12px}
+.who button{flex:1;border:1px solid #3a4a6e;background:transparent;color:#fff}
+.who button[aria-pressed=true]{background:#fff;color:var(--navy);font-weight:600}
+.cnt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px}
+.cnt div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.cnt b{display:block;font-size:28px;line-height:1.1}
+.cnt span{font-size:13px;color:var(--mut)}
+.muestra{font-size:13px;color:var(--mut);margin:8px 2px}
+</style>
+<style>
+.login{max-width:420px;margin:40px auto;padding:0 16px}
+.login form{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:10px}
+.login input{font:inherit;font-size:16px;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink)}
+.login button{background:var(--navy);color:#fff;border:0;font-weight:600}
+.login .err{color:var(--coral);font-size:14px;min-height:20px}
+.pie{display:flex;justify-content:space-between;gap:10px;margin-top:18px}
+.pie button{flex:1;border:1px solid var(--line);background:transparent;color:var(--ink)}
+</style>
+<div class="login" id="login" hidden>
+  <form id="fLog">
+    <b>Entra con tu clave</b>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Clave" required>
+    <button type="submit" id="bLog">Entrar</button>
+    <div class="err" id="err" aria-live="polite"></div>
+  </form>
+</div>
+<div id="app" hidden>
+<header class="top">
+  <h1 id="tit">Ruta del día</h1>
+  <p id="sub">Migraciones La Florida</p>
+  <div class="who" role="group" aria-label="Supervisor" id="who" hidden>
+    <button id="bN" data-s="Norte">Norte</button>
+    <button id="bS" data-s="Sur">Sur</button>
+  </div>
+</header>
+<div class="wrap">
+  <div class="cnt" aria-live="polite">
+    <div><b id="cR" style="color:var(--teal)">0</b><span>rescatadas</span></div>
+    <div><b id="cN" style="color:var(--coral)">0</b><span>no se pudo</span></div>
+    <div><b id="cP">0</b><span>pendientes</span></div>
+  </div>
+  <p class="muestra" id="pub"></p>
+
+<style>
+.base{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}
+.base small{color:var(--mut);display:block;font-size:13px}
+a.btn{display:inline-flex;align-items:center;justify-content:center;padding:0 16px;text-decoration:none;background:var(--navy);color:#fff;font-weight:600;white-space:nowrap}
+:root[data-theme=dark] a.btn,.dk a.btn{background:#2c3d63}
+h2{font-size:15px;margin:18px 2px 8px;color:var(--mut);font-weight:600}
+.stop{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.stop.r{border-color:var(--teal);box-shadow:inset 4px 0 0 var(--teal)}
+.stop.n{border-color:var(--coral);box-shadow:inset 4px 0 0 var(--coral);opacity:.85}
+.stop.x{opacity:.6}
+.row{display:flex;align-items:flex-start;gap:10px}
+.num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.play{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;margin-right:6px;color:#fff;background:var(--mut)}
+.play.p3{background:var(--coral)}.play.p2{background:var(--amber);color:#14213d}
+.rojo{display:inline-block;font-size:13px;font-weight:600;color:var(--coral);border:1px solid var(--coral);border-radius:999px;padding:1px 8px}
+.tec{font-weight:600;margin-top:4px}
+.dir{color:var(--mut);font-size:15px}
+.ot{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.acts{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:10px}
+.acts button{border:1px solid var(--line);background:transparent;color:var(--ink);font-size:14px;padding:0 6px}
+.acts button[aria-pressed=true].bR{background:var(--teal);border-color:var(--teal);color:#fff}
+.acts button[aria-pressed=true].bN{background:var(--coral);border-color:var(--coral);color:#fff}
+.acts button[aria-pressed=true].bX{background:var(--mut);border-color:var(--mut);color:#fff}
+.vacio{color:var(--mut);text-align:center;padding:16px}
+@media(max-width:380px){.acts{grid-template-columns:repeat(3,minmax(0,1fr))}.acts a.btn{grid-column:1/-1}}
+</style>
+  <div class="base"><div><b>Tu base</b><small id="baseTx">Punto de espera del sector</small></div><a class="btn" id="baseGo" href="#">Ir</a></div>
+  <div id="lista"></div>
+
+<style>
+.aviso{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:12px;margin-top:6px}
+.aviso form{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px}
+.aviso input,.aviso select{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);width:100%}
+.aviso .full{grid-column:1/-1}
+.aviso button{background:var(--navy);color:#fff;border:0;font-weight:600}
+.res{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:18px}
+.res pre{white-space:pre-wrap;font:14px/1.45 Inter,system-ui,sans-serif;margin:8px 0;background:var(--bg);border-radius:10px;padding:10px}
+.res button{width:100%;background:var(--teal);color:#fff;border:0;font-weight:600}
+.res .ok{font-size:13px;color:var(--teal);text-align:center;margin-top:6px;min-height:18px}
+</style>
+  <h2>Aviso del despacho</h2>
+  <div class="aviso">
+    <form id="fAv">
+      <input id="aDir" class="full" placeholder="Dirección que avisa el despacho" required>
+      <input id="aTec" placeholder="Técnico">
+      <select id="aPlay" aria-label="Play"><option value="3">3 play</option><option value="2">2 play</option><option value="1">1 play</option></select>
+      <button class="full" type="submit">Agregar a mi ruta</button>
+    </form>
+  </div>
+  <div class="res">
+    <b>Resumen para enviar</b>
+    <pre id="resTx"></pre>
+    <button id="cp">Copiar resumen</button>
+    <div class="ok" id="cpOk"></div>
+  </div>
+  <div class="pie"><button id="bAct">Actualizar ruta</button><button id="bSal">Salir</button></div>
+</div>
+</div>
+
+<script>
+{
+const URL_DATOS = 'https://api.github.com/repos/luis-sepulveda/Rutas-tecnicos/contents/rutas_super.json?ref=data';
+let FECHA = '', RUTAS = {}, QUIEN = '', HORA = '';
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const maps = (la, lo) => 'https://www.google.com/maps/dir/?api=1&destination=' + la + ',' + lo;
+const mapsDir = (d) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(d + ', La Florida');
+let st = { sector: 'Norte', marca: {}, extra: { Norte: [], Sur: [] } };
+const K = () => 'rutaSup_v1_' + FECHA;
+const save = () => { try { localStorage.setItem(K(), JSON.stringify(st)); } catch (e) {} };
+const cargarMarcas = () => { st = { sector: st.sector, marca: {}, extra: { Norte: [], Sur: [] } }; try { const g = JSON.parse(localStorage.getItem(K()) || 'null'); if (g) st = Object.assign(st, g); } catch (e) {} };
+const $ = (id) => document.getElementById(id);
+
+const tit = (t) => String(t || '').toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+function paradas() {
+  const r = RUTAS[st.sector];
+  return r.paradas.concat(st.extra[st.sector] || []);
+}
+function draw() {
+  if (!RUTAS[st.sector]) st.sector = Object.keys(RUTAS)[0];
+  const r = RUTAS[st.sector], P = paradas();
+  $('who').hidden = Object.keys(RUTAS).length < 2;
+  $('pub').textContent = 'Ruta publicada el ' + FECHA + ' a las ' + HORA + '. Tus marcas quedan en este celular; envía el resumen al final del día.';
+  $('bN').setAttribute('aria-pressed', st.sector === 'Norte'); $('bS').setAttribute('aria-pressed', st.sector === 'Sur');
+  $('tit').textContent = 'Ruta de ' + r.nombre;
+  $('sub').textContent = 'Migraciones La Florida ' + st.sector + ' · ' + FECHA + ' · 3 play primero';
+  $('bN').textContent = (RUTAS.Norte ? RUTAS.Norte.nombre.split(' ')[0] + ' · ' : '') + 'Norte'; $('bS').textContent = (RUTAS.Sur ? RUTAS.Sur.nombre.split(' ')[0] + ' · ' : '') + 'Sur';
+  $('baseGo').href = maps(r.base[0], r.base[1]);
+  $('baseTx').textContent = 'Sector ' + st.sector + ': esperar aquí y salir solo por avisos cercanos';
+  let fr = null, html = '';
+  P.forEach((p, i) => {
+    const m = st.marca[p.ot] || '';
+    const grupo = p.aviso ? 'Avisos del despacho' : 'Franja ' + p.fr;
+    if (grupo !== fr) { fr = grupo; html += '<h2>' + esc(grupo) + '</h2>'; }
+    const rojo = !!p.rojo;
+    html += '<article class="stop ' + ({ R: 'r', N: 'n', X: 'x' }[m] || '') + '">' +
+      '<div class="row"><div class="num">' + (i + 1) + '</div><div>' +
+      '<span class="play p' + p.play + '">' + p.play + ' play</span>' + (rojo ? '<span class="rojo">Técnico en rojo</span>' : '') +
+      '<div class="tec">' + esc(p.tec || 'Técnico sin dato') + '</div><div class="dir">' + esc(tit(p.dir)) + '</div>' +
+      (p.ot ? '<div class="ot">OT ' + esc(p.ot) + '</div>' : '') + '</div></div>' +
+      '<div class="acts"><a class="btn" href="' + (p.lat ? maps(p.lat, p.lon) : mapsDir(p.dir)) + '">Ir</a>' +
+      '<button class="bR" data-ot="' + esc(p.ot) + '" data-m="R" aria-pressed="' + (m === 'R') + '">Rescatada</button>' +
+      '<button class="bN" data-ot="' + esc(p.ot) + '" data-m="N" aria-pressed="' + (m === 'N') + '">No se pudo</button>' +
+      '<button class="bX" data-ot="' + esc(p.ot) + '" data-m="X" aria-pressed="' + (m === 'X') + '">No alcancé</button></div></article>';
+  });
+  $('lista').innerHTML = (html || '<p class="vacio">Sin paradas de 2 o 3 play por ahora.</p>') + (r.unoPlay ? '<p class="vacio">' + r.unoPlay + ' de 1 play en tu sector: solo si el despacho avisa.</p>' : '');
+  const c = { R: 0, N: 0, X: 0 }; P.forEach((p) => { const m = st.marca[p.ot]; if (m) c[m]++; });
+  $('cR').textContent = c.R; $('cN').textContent = c.N; $('cP').textContent = P.length - c.R - c.N - c.X;
+  const rg = P.filter((p) => st.marca[p.ot] === 'R').reduce((a, p) => a + p.play, 0);
+  $('resTx').textContent = 'Rescates ' + FECHA + ' · ' + r.nombre + ' (La Florida ' + st.sector + ')\n' +
+    'Rescatadas: ' + c.R + ' (' + rg + ' RGU) · No se pudo: ' + c.N + ' · No alcancé: ' + c.X + ' · Pendientes: ' + (P.length - c.R - c.N - c.X) + '\n' +
+    P.filter((p) => st.marca[p.ot]).map((p) => '- ' + ({ R: 'Rescatada', N: 'No se pudo', X: 'No alcancé' }[st.marca[p.ot]]) + ' · ' + p.play + ' play · ' + (p.tec || '') + ' · ' + (p.ot || p.dir)).join('\n');
+}
+document.addEventListener('click', (e) => {
+  const s = e.target.closest('.who button');
+  if (s) { st.sector = s.dataset.s; save(); draw(); return; }
+  const b = e.target.closest('.acts button');
+  if (b) { const ot = b.dataset.ot, m = b.dataset.m; st.marca[ot] = st.marca[ot] === m ? '' : m; save(); draw(); }
+});
+$('fAv').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const dir = $('aDir').value.trim(); if (!dir) return;
+  const id = 'AV-' + Date.now().toString(36).slice(-5).toUpperCase();
+  st.extra[st.sector] = (st.extra[st.sector] || []).concat([{ ot: id, aviso: true, play: +$('aPlay').value, tec: $('aTec').value.trim(), dir }]);
+  $('aDir').value = ''; $('aTec').value = ''; save(); draw();
+});
+$('cp').addEventListener('click', () => {
+  const t = $('resTx').textContent;
+  navigator.clipboard.writeText(t).then(() => { $('cpOk').textContent = 'Copiado. Pégalo en el WhatsApp.'; })
+    .catch(() => { $('cpOk').textContent = 'No se pudo copiar: mantén apretado el texto y cópialo.'; });
+});
+const b64 = (x) => Uint8Array.from(atob(x), (c) => c.charCodeAt(0));
+async function abrir(pw, datos) {
+  for (const e of datos.rutas) {
+    try {
+      const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+      const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(e.s), iterations: 200000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      const t = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(e.i) }, k, b64(e.c));
+      return JSON.parse(new TextDecoder().decode(t));
+    } catch (x) {}
+  }
+  return null;
+}
+async function entrar(pw, silencioso) {
+  $('err').textContent = silencioso ? '' : 'Abriendo tu ruta…'; $('bLog').disabled = true;
+  try {
+    const r = await fetch(URL_DATOS + '&t=' + Date.now(), { headers: { Accept: 'application/vnd.github.raw' }, cache: 'no-store' });
+    if (!r.ok) throw new Error('red');
+    const d = await abrir(pw, await r.json());
+    if (!d) { $('err').textContent = 'Clave incorrecta.'; $('login').hidden = false; $('app').hidden = true; return; }
+    try { localStorage.setItem('rutaSup_pw', pw); } catch (e) {}
+    FECHA = d.fecha; HORA = d.hora; QUIEN = d.quien; RUTAS = {};
+    d.rutas.forEach((x) => { RUTAS[x.sector] = x; });
+    cargarMarcas(); if (QUIEN !== 'Todos') st.sector = QUIEN;
+    $('login').hidden = true; $('app').hidden = false; $('err').textContent = ''; draw();
+  } catch (e) {
+    $('err').textContent = 'No se pudo bajar la ruta. Revisa la señal y prueba de nuevo.'; $('login').hidden = false; $('app').hidden = true;
+  } finally { $('bLog').disabled = false; }
+}
+$('fLog').addEventListener('submit', (e) => { e.preventDefault(); entrar($('pw').value); });
+$('bAct').addEventListener('click', () => { let pw = ''; try { pw = localStorage.getItem('rutaSup_pw') || ''; } catch (e) {} if (pw) entrar(pw, true); });
+$('bSal').addEventListener('click', () => { try { localStorage.removeItem('rutaSup_pw'); } catch (e) {} $('pw').value = ''; $('app').hidden = true; $('login').hidden = false; });
+let guardada = ''; try { guardada = localStorage.getItem('rutaSup_pw') || ''; } catch (e) {}
+if (guardada) entrar(guardada, true); else $('login').hidden = false;
+}
+</script>
+</body>
+</html>
