@@ -135,7 +135,8 @@ const URL_DATOS = 'https://api.github.com/repos/luis-sepulveda/Rutas-tecnicos/co
 let FECHA = '', RUTAS = {}, QUIEN = '', HORA = '';
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const maps = (la, lo) => 'https://www.google.com/maps/dir/?api=1&destination=' + la + ',' + lo;
-const mapsDir = (d) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(d + ', La Florida');
+const limpiaDir = (d) => String(d || '').split(',')[0].replace(/\s+(DEPTO|DPTO|DEP|EDIF|EDIFICIO|BLOCK|BLOQUE|TORRE|CASA|PISO|OF|LOCAL)\b.*$/i, '').trim();
+const mapsDir = (d) => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(limpiaDir(d) + ', La Florida, Región Metropolitana, Chile');
 let st = { sector: 'Norte', marca: {}, extra: { Norte: [], Sur: [] } };
 const K = () => 'rutaSup_v1_' + FECHA;
 const save = () => { try { localStorage.setItem(K(), JSON.stringify(st)); } catch (e) {} };
@@ -169,7 +170,7 @@ function draw() {
       '<span class="play p' + p.play + '">' + p.play + ' play</span>' + (rojo ? '<span class="rojo">Técnico en rojo</span>' : '') +
       '<div class="tec">' + esc(p.tec || 'Técnico sin dato') + '</div><div class="dir">' + esc(tit(p.dir)) + '</div>' +
       (p.ot ? '<div class="ot">OT ' + esc(p.ot) + '</div>' : '') + '</div></div>' +
-      '<div class="acts"><a class="btn" href="' + (p.lat ? maps(p.lat, p.lon) : mapsDir(p.dir)) + '">Ir</a>' +
+      '<div class="acts"><a class="btn" href="' + (p.dir && !/xx$/i.test(p.dir) ? mapsDir(p.dir) : p.lat ? maps(p.lat, p.lon) : mapsDir(p.dir)) + '">Ir</a>' +
       '<button class="bR" data-ot="' + esc(p.ot) + '" data-m="R" aria-pressed="' + (m === 'R') + '">Completó</button>' +
       '<button class="bN" data-ot="' + esc(p.ot) + '" data-m="N" aria-pressed="' + (m === 'N') + '">No se pudo</button>' +
       '<button class="bX" data-ot="' + esc(p.ot) + '" data-m="X" aria-pressed="' + (m === 'X') + '">No llegué</button></div></article>';
