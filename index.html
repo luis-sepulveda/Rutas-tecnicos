@@ -25761,7 +25761,11 @@ function aodPintar(m){
   /* lista orden por orden */
   AOD_LST = L.slice().sort(function(a, b){ return b.iso.localeCompare(a.iso) || a.fam.localeCompare(b.fam) || String(a.tec).localeCompare(String(b.tec)); }).map(function(x){
     const e = aodEst(x); let dir = ''; try { dir = anDirDe(x); } catch(_){}
-    return { iso:x.iso, f:aodFechaTx(x.iso), fam:x.fam, tec:anTec(x.tec), com:aodCom(x), fr:x.fr || '', e:e, est:AOD_EST[e][0], cod: e === 'gsa' ? 'GSA · ' + (x.cod || 'Falla Aprovisionamiento') : (x.cod || ''), ot:x.ot || '', dir:dir || '' };
+    /* (10-12-2026, 15:10) MUESTRA. Luis: "todas las ordenes dicen santiago". En la RM la columna Ciudad del export dice
+       SANTIAGO para todas; la comuna real viene de "Zona de trabajo". Solo en esta lista (lo que se ve y lo que se copia
+       a Excel) se cambia el ", SANTIAGO" final por la comuna. La clave de dirección (casas repetidas, historial RM) no cambia. */
+    const cm = aodCom(x); if(dir && cm && /,\s*SANTIAGO\s*$/i.test(dir)) dir = dir.replace(/,\s*SANTIAGO\s*$/i, ', ' + String(cm).toUpperCase());
+    return { iso:x.iso, f:aodFechaTx(x.iso), fam:x.fam, tec:anTec(x.tec), com:cm, fr:x.fr || '', e:e, est:AOD_EST[e][0], cod: e === 'gsa' ? 'GSA · ' + (x.cod || 'Falla Aprovisionamiento') : (x.cod || ''), ot:x.ot || '', dir:dir || '' };
   });
   const cEst = aodCuenta(L);
   h += '<h3 class="aod-h" id="aodLista">Orden por orden <small>· <span id="aodN">' + AOD_LST.length + '</span> de ' + AOD_LST.length + '</small></h3>'
