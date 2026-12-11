@@ -81,6 +81,8 @@ th{font-size:12px;color:var(--mut);font-weight:600}
 .oc .km{font-size:22px;font-weight:800;line-height:1;white-space:nowrap}
 .oc .cab{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .oc .q{font-weight:700;font-size:16px;margin-top:6px}
+.oc .sup{font-size:13.5px;color:var(--mut);margin-top:3px}
+.oc .sup.mio{color:var(--teal);font-weight:700}
 .oc .alerta{margin-top:8px;font-size:14px;color:var(--coral);font-weight:600}
 .oc .acc{display:flex;gap:8px;margin-top:10px}
 .oc .acc a,.oc .acc button{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;font-weight:700;text-decoration:none;font-size:15px}
@@ -156,13 +158,12 @@ const URL_HOY  = (location.protocol === 'file:' || /^(localhost|127\.)/.test(loc
 
 /* Claves de las personas: h = huella de la clave; s/iv/w = la llave de los datos guardada con esa clave.
    NO se escriben a mano: las pone armar_claves_cerca.bat (carpeta Rutas tecnicos) leyendo claves_cerca.txt. */
+/* Supervisor de cada técnico: sale de RM\Distribucion Semana Sxx.xlsx (hoja SemanaXX, columna Supervisor).
+   Va CIFRADO con la llave de los datos; lo pone armar_claves_cerca.bat. Lista de [nombre del técnico, supervisor]. */
+const SUP_DIST = /*DIST_INICIO*/null/*DIST_FIN*/;
+
 const SUP_CLAVES = [
 /*CLAVES_SUP_INICIO*/
-  {"h": "67fb66259ae280a196577afd71cce0a076a614b0764909a57bc20d2fff713b43", "quien": "Luis Sepúlveda", "s": "03cPbNrbYiUh2MhqYUwS6w==", "iv": "PSXgU27y/lIChTAZ", "w": "tp0kwpgb89B68n4mC89ip/uTbMoZ7iBrOHDLG0qQKlTZNVORSjRrzaHvVjFv3Y6X"},
-  {"h": "5f72512a377280baaf151ec8f05eece6d7a3dcf7f92dbd9e851653ef5d72af83", "quien": "Pablo Mallea", "s": "XaxJYjQWAqKW0JPvgND2DQ==", "iv": "jmZl5jjCP8ND2ojm", "w": "hpYqYlrsVpTIZ40kqmHOpzxhXhrL4W4nl07w0GgPUkuzdovvlzVAt/J4Sqj1o1a6"},
-  {"h": "d2860056af1651f4145f2bd324ba117650150d1013b0be02a4d35fbb8082095f", "quien": "Gevelin Villareal", "s": "+JdG4Fi4tHbaDUoS+qSWKA==", "iv": "mw9p6O2XJv3bY6ID", "w": "oO+SULRU0GJHj8KrbX4XW4TLENqLaNVQBycooW2lUIa9Pa3RNQpe3fSuqzQIlEI0"},
-  {"h": "ef38a61a62011e6f47e9fa7e5304f846eabc10e56256150d47f60d6fad532358", "quien": "Alfredo Cumberbutch", "s": "oCxexLlCwYMRwZjPXHmZwg==", "iv": "Jxy7OhSYrDnA6mSe", "w": "D3qOruG/rCLmgSCZQH+HsRQraGufhonHivpKxlKM89tBxWlaTk0gw5ICufpW7iOT"},
-  {"h": "c5bab55a4ecb0223cd71ba23f4cd937923314d9413a404c6c3c2bfacb08cd711", "quien": "Rubén Murillo", "s": "ZnERgczj4dmXhrd+I0cLAw==", "iv": "UKMsCWsiHHEqZ8gY", "w": "dTQgD2QSkkGUCiUwboXd0Q9990ZAZ/T57TTLLn22RPkXQ04nuUmSsfb2BOnuNRuz"}
 /*CLAVES_SUP_FIN*/
 ];
 
@@ -222,6 +223,36 @@ $('fLog').addEventListener('submit', async (e) => {
 $('bSalir').addEventListener('click', () => { st.del('supH'); st.del('supDatos'); st.del('supPlan'); location.reload(); });
 
 /* ======================= DATOS ======================= */
+let DIST = [];   /* [{n: tokens del nombre completo, s: supervisor}] */
+const normN = (t) => String(t || '').replace(/\u00a0/g, ' ').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim();
+function cortoSup(n) { const t = String(n || '').trim().split(/\s+/); return t.length >= 4 ? t[0] + ' ' + t[2] : t.slice(0, 2).join(' '); }
+const supCache = new Map();
+function supDe(tec) {   /* tec = nombre limpio de TOA, ej. "Jesus Labrador Pu" */
+  if (supCache.has(tec)) return supCache.get(tec);
+  let tk = normN(tec).split(' ').filter(Boolean), res = '';
+  if (tk.length) {
+    const prueba = (tk2) => {
+      const c = DIST.filter((d) => {
+        const f = d.n; if (!f.length) return false;
+        if (!(f[0] === tk2[0] || (tk2[0].length >= 4 && f[0].startsWith(tk2[0])))) return false;
+        if (tk2.length === 1) return true;
+        return tk2.slice(1).some((x) => x.length >= 2 && f.slice(1).some((w) => w === x || (x.length >= 3 && (w.startsWith(x) || x.startsWith(w)))));
+      });
+      const sups = [...new Set(c.map((d) => d.s))];
+      return sups.length === 1 ? sups[0] : '';
+    };
+    res = prueba(tk);
+    if (!res && tk[0].length > 8) {   /* nombres pegados en TOA, ej. MANUELMOLINA */
+      for (let i = 3; i < tk[0].length - 2 && !res; i++) res = prueba([tk[0].slice(0, i), tk[0].slice(i)].concat(tk.slice(1)));
+    }
+  }
+  supCache.set(tec, res); return res;
+}
+function esMio(sup) {
+  const P = sesion(); if (!P || !sup) return false;
+  const a = normN(P.quien).split(' '), b = normN(sup).split(' ');
+  return a[0] === b[0] && (a[1] || '').slice(0, 4) === (b[1] || '').slice(0, 4);
+}
 const D = { hist: null, hoy: null, porOrden: new Map(), porDir: new Map(), hoyOrden: new Map(), fechaHoy: '', act: '', listo: false };
 async function abrirJson(js) {
   if (!js || js.cifrado !== 'aesgcm1') return js;               // en el PC (prueba) llega normal
@@ -261,6 +292,7 @@ function indexar() {
 }
 async function cargar() {
   $('estadoDatos').textContent = 'Cargando datos…';
+  if (!DIST.length && SUP_DIST) { try { const l = await abrirJson(SUP_DIST); DIST = (l || []).map((x) => ({ n: normN(x[0]).split(' '), s: cortoSup(x[1]) })); supCache.clear(); } catch (e) {} }
   const [h, t] = await Promise.allSettled([bajar(URL_HIST), bajar(URL_HOY)]);
   if (h.status === 'fulfilled') D.hist = h.value; if (t.status === 'fulfilled') D.hoy = t.value;
   indexar(); D.listo = true;
@@ -316,6 +348,7 @@ function fichaOrden(o) {
     <div class="kv" style="margin-top:10px">
       <b>Actividad</b><span>${esc(base.cat || base.fam)}</span>
       <b>Técnico</b><span>${esc(base.tec)}</span>
+      <b>Supervisor</b><span>${esc(supDe(base.tec) || 'no está en la distribución')}</span>
       <b>Comuna</b><span>${esc(base.com)}</span>
       <b>Dirección</b><span>${esc(dirVer(base.d))}</span>
       <b>Franja</b><span>${esc(base.fr)}${hoy && hoy.hi ? ' · inicio ' + esc(hoy.hi) : ''}</span>
@@ -394,6 +427,7 @@ function pintarCerca() {
     return `<div class="oc">
       <div class="cab"><div><div class="km">${r.km != null ? (r.km < 1 ? Math.round(r.km * 1000) + ' m' : r.km.toFixed(1).replace('.', ',') + ' km') : '—'}</div></div>${est}</div>
       <div class="q">${esc(r.cat)} · ${esc(r.tec)}</div>
+      <div class="sup${esMio(supDe(r.tec)) ? ' mio' : ''}">${supDe(r.tec) ? (esMio(supDe(r.tec)) ? '★ Tu técnico' : 'Supervisor: ' + esc(supDe(r.tec))) : 'Supervisor: no está en la distribución'}</div>
       <div class="ayuda" style="margin:4px 0 0">${esc(dirVer(r.d))}, ${esc(r.com)} · franja ${esc(r.fr)} · ${esc(r.o)}</div>
       ${r.nrPrev ? `<div class="alerta">⚠ Esta casa ya quebró ${r.nrPrev} ${r.nrPrev === 1 ? 'vez' : 'veces'} (${r.visPrev} visitas desde el 01-10)</div>` : ''}
       <div class="acc"><a href="https://www.google.com/maps/dir/?api=1&destination=${dest}" target="_blank" rel="noopener">Cómo llegar</a><button type="button" data-ver="${esc(r.o)}">Ver historia</button></div>
