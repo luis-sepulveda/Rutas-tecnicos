@@ -160,10 +160,15 @@ const URL_HOY  = (location.protocol === 'file:' || /^(localhost|127\.)/.test(loc
    NO se escriben a mano: las pone armar_claves_cerca.bat (carpeta Rutas tecnicos) leyendo claves_cerca.txt. */
 /* Supervisor de cada técnico: sale de RM\Distribucion Semana Sxx.xlsx (hoja SemanaXX, columna Supervisor).
    Va CIFRADO con la llave de los datos; lo pone armar_claves_cerca.bat. Lista de [nombre del técnico, supervisor]. */
-const SUP_DIST = /*DIST_INICIO*/null/*DIST_FIN*/;
+const SUP_DIST = /*DIST_INICIO*/{"cifrado": "aesgcm1", "z": 1, "iv": "+fLeFoLSzGWyyHmO", "datos": "XgiykqY+PVAf2I/EOjl96Hp1C5TZs7qQd9U1woDD7j9HR+fsH+L8tEe/FVbvY0dejxKWLr1eaWUU+yk9lm/ugZiD64p2JJRtLtDDRJKSb/HCRyFKkJBEpd3kPLlExA/WnGyJzeRv6r8BTVK+XG3oP/PAP5XBHHyU/Iteg1OKyKkyOrvMRjkSIe3r43TzYvEaIbNn74u7xkpSCuUhAtsHTgP50nqPdCK5epe68B258s4OhWpTMNzQ/VAS8YihU8fcTC4aYJdaQ0dcFIiccJKWZPa4T5L177BgFioI76TVEvN1TljqHnn4Iz9SrbFcUnxiUfOusPPoQwmwI5UkWmkCO1RJ3qUeVtdhSQYUb2BMfOFaICwxYYmIwajNzOzNazs0kRr482vqoAIhowG8QucL9BM5EqudVTmh6oQIXBS2mNg1WBQyESUU6dPSgoGt5FOgTxRmkefE7zhmw9S+IKxlzCYNqRO/HkoCCwhy698R9YLZEnA/YnLh5SPqlCg+FD8vU/FHhw65pup/y7+0NKVSEiMcCWzZUpSZIpyLLa6xAzClNy9vFoxE5KUv+cQFAQ05PeAvOh+Go0Fi1R5jZvtACiGpV2McKjRKahplCYc3pDUQbA8X0fkvX+hd9f+0VKvMB/h8TbN8QNO1x51sbOS0zq8JktOLN2/Tvjq9dkU+hnMwHpMkYB//ume9xqNispJGdgIVetHYbA8S1rLYVptiBDgoHCjUR7qAjmjzqdHeyLB/Cw/mPa7a5blG8N7gBfAS8TCmAu6/cJlyEVTgJ9vsZA4wFepHLpRarx3lfnWejFQQWmpWb5lX70ufYFX34G40rfSKSi6HAhvVJrP/0sU23fAefBOQh/avGHwzJOfZAAfaQKSDUKxK4Onbv8OhhhnlffEHHYrl47swsn2CyoMuNlX1U+nmdtrN6yn0v6AGtq3g2ooaGMwdStjgB/meYKj3sJY9mUs0YCLQjxEyiuT0y2Flzz3jEwfdWto2PtoPgflj9baJRi2u5RNkEKTTCB7iSHBafw9RfuccVjX3agvMJDF+nHfWPm62chY/jGqs2ZrMqsSpt/LuwyXylZvNq4YqLXoqEdBk7B6z/UJMSxWjFr3jeC/lLfx/N408eq4smeFEtEyJEgy1k02tUO15lA9zF7wRZXPD9bH1xpNcwQvJCwaw4UszC5PhAAd80TyHb7bBT8doWc938kRxnATpv+NVsUMz5HJVHMeLlzcBwBy/Ssrd5JG4EbjC59WR9NC/GHXyRNrvGKDTMbezfl6LMU+qPqMMKUkSH9WgnuTZ6b5gvjfm0m9z6Q856zpBfENIQYzUGi1sDGMHTV8jfbPiwWwoZvoGAmJl9dL/msTq+oFp1bnawRngs3SiUbikwBDyi7MAyqIE3ei+NGVpBDUVzLiqf8dAKWQyUp+H38CnBoHLfqnlz/bXc+hIJqUlcMWlOzRdV5rBpLWEvgWsNIjE7ZAsPKexrLRfO79PZRyxdduTdpY8eWleWOg/bYgznCk="}/*DIST_FIN*/;
 
 const SUP_CLAVES = [
 /*CLAVES_SUP_INICIO*/
+  {"h": "67fb66259ae280a196577afd71cce0a076a614b0764909a57bc20d2fff713b43", "quien": "Luis Sepúlveda", "s": "WtqzLd/POLAIFiV66zQVQw==", "iv": "UL+o7118gScRuaFk", "w": "J4qm5z4dxBV36ZJubYvYHqCKfALrqG466nfsS71UX+DD7ElVeT9WxfcdkSFXBh1N"},
+  {"h": "5f72512a377280baaf151ec8f05eece6d7a3dcf7f92dbd9e851653ef5d72af83", "quien": "Pablo Mallea", "s": "G7LR54LcTFgqakwyyAUddQ==", "iv": "dzLnmHb34YEwSwVZ", "w": "N0cAdssxEBm8YzXylJ0b7d/ERKY8Wk9wRsiXaY5gfDcBrRvHiSzy3oJbJsyB4osV"},
+  {"h": "d2860056af1651f4145f2bd324ba117650150d1013b0be02a4d35fbb8082095f", "quien": "Gevelin Villareal", "s": "wEIz1BChOSXDWFldwg029w==", "iv": "b+cKeDA7BItfKZFN", "w": "K4Qbv++nPZQsi+t/zK6m4AGTJDSqUXOYAyd97pXm03g+pQvX+InskLZtsEtVJ/A8"},
+  {"h": "ef38a61a62011e6f47e9fa7e5304f846eabc10e56256150d47f60d6fad532358", "quien": "Alfredo Cumberbutch", "s": "GIg6EZR0PneDioRC0EK5gA==", "iv": "5tULgPuDsSFP4ag1", "w": "vnCfLuFO6/8yAU1JMWN3kYA/jpKcY9LISp5V0WufnF7zSZkQTW2NcwUUB9auo6r2"},
+  {"h": "c5bab55a4ecb0223cd71ba23f4cd937923314d9413a404c6c3c2bfacb08cd711", "quien": "Rubén Murillo", "s": "ix8cdRjVFSFx2zXUcll7cQ==", "iv": "lTxI9QsIThki1QO9", "w": "ABUfM1z82zlZ1fO905CvXJupPKIXdhkOr5UqyhbzyNzdwzxzSvs4GGewl7svU98m"}
 /*CLAVES_SUP_FIN*/
 ];
 
