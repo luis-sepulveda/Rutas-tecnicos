@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Avisos ITO · RM</title>
+<meta name="robots" content="noindex">
+<style>
+/* App de los ITOs de la RM (11-12-2026). El técnico avisa al ITO ANTES de derivar una orden:
+   el ITO busca la orden, ve cuántas veces se visitó y si se completó, decide y deja registro en la planilla.
+   Datos: rm_hist.json (días anteriores) y rutas_rm.json (hoy, cada 5 min), los dos CIFRADOS en la rama data de
+   Rutas-tecnicos. La llave de los datos queda guardada con la clave de cada ITO (ITO_CLAVES, la arma
+   armar_claves_itos.bat en el PC). Los avisos se guardan en la planilla "Avisos ITO RM" (Apps Script). */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0b111d);--card:light-dark(#fff,#141c2c);--ink:light-dark(#14213d,#e8edf6);--mut:light-dark(#5b6576,#9aa6ba);--line:light-dark(#dde2ea,#26314a);--navy:#14213d;--teal:#0e7c7b;--coral:#d64933;--amber:#e9a23b;--soft:light-dark(#f6f8fb,#101827)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip;padding-bottom:30px}
+button{font:inherit;min-height:46px;border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.wrap{max-width:620px;margin:0 auto;padding:0 14px}
+.lgTop{background:var(--navy);color:#fff;padding:28px 18px 46px;text-align:center}
+.lgTop h1{margin:0;font-size:24px}.lgTop p{margin:6px 0 0;color:#b9c5dc;font-size:14px}
+.login{max-width:420px;margin:-28px auto 40px;padding:0 16px}
+.login form{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;gap:12px;box-shadow:0 10px 24px -16px rgba(20,33,61,.6)}
+.login input{font:inherit;font-size:17px;min-height:52px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);color:var(--ink)}
+.login label{font-size:14px;color:var(--mut);display:flex;gap:8px;align-items:center}
+.login button{background:var(--navy);color:#fff;border:0;font-weight:700;font-size:17px;min-height:52px}
+.err{color:var(--coral);font-size:14px;min-height:20px;text-align:center}
+.top{background:var(--navy);color:#fff;padding:14px 16px 12px}
+.top .in{max-width:620px;margin:0 auto;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.top small{color:#b9c5dc;font-size:13px;display:block}
+.top h1{margin:2px 0 0;font-size:21px;line-height:1.15}
+.top .sal{background:transparent;color:#c9d3e6;border:1px solid #33456e;min-height:36px;font-size:13px;padding:0 10px}
+.tabs{max-width:620px;margin:12px auto 0;display:flex;gap:6px;background:#0d1730;border-radius:12px;padding:4px}
+.tabs button{flex:1;min-height:40px;border:0;background:transparent;color:#c9d3e6;font-size:15px;font-weight:600;border-radius:9px}
+.tabs button[aria-selected=true]{background:#fff;color:var(--navy)}
+.estadoDatos{font-size:12px;color:var(--mut);margin:10px 2px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
+.card h2{margin:0 0 10px;font-size:17px}
+.card h3{margin:14px 0 8px;font-size:15px}
+.busca{display:flex;gap:8px}
+.busca input{flex:1;font:inherit;font-size:18px;min-height:52px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);color:var(--ink);text-transform:uppercase}
+.busca button{background:var(--navy);color:#fff;border:0;font-weight:700;padding:0 18px}
+.ayuda{font-size:13px;color:var(--mut);margin:8px 2px 0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px}
+.kv b{color:var(--mut);font-weight:600}
+.badge{display:inline-block;white-space:nowrap;font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--soft);border:1px solid var(--line)}
+.b-ok{background:#0e7c7b;color:#fff;border-color:#0e7c7b}.b-nr{background:#d64933;color:#fff;border-color:#d64933}
+.b-cur{background:#e9a23b;color:#14213d;border-color:#e9a23b}.b-x{background:#5b6576;color:#fff;border-color:#5b6576}
+.big3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.big3 div{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.big3 strong{display:block;font-size:26px;line-height:1.1}
+.big3 span{font-size:12px;color:var(--mut)}
+.si{color:var(--teal)}.no{color:var(--coral)}.cur{color:#b7791f}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+td small{color:var(--mut);display:block;font-size:12px}.nw{white-space:nowrap}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mut);font-weight:600}
+.vacio{color:var(--mut);font-size:14px}
+.f{display:grid;gap:6px;margin-top:10px}
+.f label{font-size:14px;font-weight:600}
+.f select,.f textarea,.f input{font:inherit;font-size:16px;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);color:var(--ink)}
+.f textarea{min-height:80px;resize:vertical}
+.dec{display:grid;gap:8px}
+.dec label{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px;font-weight:500;background:var(--bg)}
+.dec input{width:20px;height:20px;min-height:0}
+.dec label:has(input:checked){border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.prim{width:100%;background:var(--teal);color:#fff;border:0;font-weight:700;font-size:17px;min-height:54px;margin-top:14px}
+.sec{background:var(--card);color:var(--ink);border:1px solid var(--line);padding:0 14px;font-weight:600}
+.ok{background:light-dark(#e6f4f3,#10302f);border:1px solid var(--teal);border-radius:12px;padding:12px;margin-top:12px;font-size:15px}
+.aviso{background:light-dark(#fdf3e3,#3a2a10);border:1px solid var(--amber);border-radius:12px;padding:12px;margin-top:12px;font-size:14px}
+.fila{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.fila input[type=date]{font:inherit;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 10px;background:var(--bg);color:var(--ink)}
+.barra{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--soft);margin:6px 0 2px}
+.tw{overflow-x:auto}
+</style>
+</head>
+<body>
+
+<div id="login" hidden>
+  <div class="lgTop"><h1>Avisos ITO · RM</h1><p>Antes de derivar, el técnico avisa al ITO · Dominion</p></div>
+  <div class="login"><form id="fLog" autocomplete="on">
+    <b>Entra con tu clave</b>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Clave" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+    <label><input id="rec" type="checkbox" checked> Recordar en este equipo</label>
+    <button type="submit" id="bLog">Entrar</button>
+    <div class="err" id="err" aria-live="polite"></div>
+  </form></div>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="in">
+      <div><small id="quienTxt">ITO</small><h1>Avisos antes de derivar</h1></div>
+      <button class="sal" id="bSalir" type="button">Salir</button>
+    </div>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="buscar" type="button">Buscar orden</button>
+      <button role="tab" aria-selected="false" data-tab="resumen" type="button">Resumen del día</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="estadoDatos" id="estadoDatos">Cargando datos…</div>
+
+    <section id="tabBuscar">
+      <div class="card">
+        <h2>¿Qué orden te avisó el técnico?</h2>
+        <form class="busca" id="fBusca">
+          <input id="qOrden" inputmode="text" autocomplete="off" placeholder="Ej.: 1-3PKL5289" aria-label="Número de orden">
+          <button type="submit">Buscar</button>
+        </form>
+        <p class="ayuda">Puedes escribir el número completo o solo el final (al menos 5 caracteres). Busca en las bandejas de hoy y en la historia de la RM desde el 01-10.</p>
+      </div>
+      <div id="resultado"></div>
+    </section>
+
+    <section id="tabResumen" hidden>
+      <div class="card">
+        <h2>Resumen del día</h2>
+        <div class="fila">
+          <input type="date" id="fechaRes" aria-label="Día">
+          <button class="sec" id="bRes" type="button">Ver</button>
+          <button class="sec" id="bWsp" type="button">Copiar para WhatsApp</button>
+        </div>
+        <div id="resumen"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* ======================= CONFIGURACIÓN ======================= */
+/* La dirección de la planilla (Apps Script) y su permiso de escritura NO están escritos aquí: van CIFRADOS dentro
+   de la entrada de cada persona (p/pi en ITO_CLAVES) y solo se abren con una clave válida. Los pone
+   armar_claves_itos.bat desde claves_itos.txt (URL_PLANILLA) y token_planilla.txt. */
+let SCRIPT_URL = '', TOKEN = '';
+const RAW = 'https://raw.githubusercontent.com/luis-sepulveda/Rutas-tecnicos/data/';
+const URL_HIST = (location.protocol === 'file:' || /^(localhost|127\.)/.test(location.hostname)) ? 'rm_hist.json' : RAW + 'rm_hist.json';
+const URL_HOY  = (location.protocol === 'file:' || /^(localhost|127\.)/.test(location.hostname)) ? 'rutas_rm.json' : RAW + 'rutas_rm.json';
+
+/* Claves de las personas: h = huella de la clave; s/iv/w = la llave de los datos guardada con esa clave.
+   p/pi = la dirección y el permiso de la planilla, cifrados con la misma clave.
+   NO se escriben a mano: las pone armar_claves_itos.bat (carpeta Rutas tecnicos) leyendo claves_itos.txt. */
+const ITO_CLAVES = [
+/*CLAVES_ITOS_INICIO*/
+  {"h": "9efe0ef2ad8c8ef49dba47d073637f211f3ddccd07482d31d2ab1092221d2ff9", "quien": "Felipe Salamanca · ITO", "s": "nwJZKGk2u2qaPWIcwrretg==", "iv": "9TJJ1kXz8VtN2xIo", "w": "Nnv9qQgwa0b6NAhvwz3enRqbsR/36562z3M9OG7SJxIkAewGwnMbBV7VZ7UpJXSo", "pi": "t8toBTD1gTt3smRn", "p": "FuHGhI+UQiEAwrJv2HkAs0ni+hD8jQjoZ0KLCSUpibTlTzui3iyNBhIEquqkTad/P8b3dqEYUcLqM9ZpFYmFugyy3zIviO8PKYKB9VgzJgj9SR2KEK7poLTSGS+30B7reLdMV35/KPYk42AkvzfabTmKF5GZYzQSEtu+oXbope+WjwMWDAXDaahZQxigmCP8/T8bxZhN067IyYGXxHKekiNpDootkO9ewJ6kN2TXIS/yLSgPP9+fBm6I"},
+  {"h": "fab0525d51abf95770e976936196d76ab3139a9571f5f1f627d467b661a71bfb", "quien": "Crystal Martínez · ITO", "s": "bOLPhwN0WlafEOQI7vkH5w==", "iv": "QYOUsMLIafraaefe", "w": "QkaaUswbs/TbiZFO7VfzPaPdlIm5U3PgOS2af5c5DnN8m6+5ZIsfy/KFIEsQVlvB", "pi": "xlYuB3Ffi9kh3iLs", "p": "ve6eSLA2E51qUWKkODU2sPm9kNtHmz4lcYeUgbWWdJMYOuU0A41C1BcM52OjiVI85Yigz1uiMmieww8no7iNJSiRHdoNiIJGg12uMl+1DyxxIegzkrdEkZOmy8JbPBi6ewmUeeQ78PuvALOzC4fcvPQxwql0sEx3OsCr1aG8+Nv3NY2Jqbadzem19Y7u0Mj7aLVeGYzbTICXEnn3q/vM5NVDIQzre2vF3NLlFBhvhsudK3WTz1pMkvWE"},
+  {"h": "25a72ccfa363badfe3db350620efa550cdea95f24758e4aa6970eb2ae14c8c02", "quien": "Luis Sepúlveda", "s": "/rtz5u8JMy3SQ51Wj7AMzQ==", "iv": "LG4UhtipaWTqIZ96", "w": "b32plAHf4wh1mJTQukiowZLMnchaU2uSF0rpSWmM9TLAJZ11CABmKkJ42sVVsRqn", "pi": "glgDJ9sONmhqqA9B", "p": "fgsfftls+QQpctMsYPk5PNcAqn9bvw7iybh0FgQRy9vVegGu2PvaFvNls8VjnzjvuwQF6RIsUYUYlca7R1L/cBqbvYVdiF24DhlMhaW82bQmhmkuXCxSARbMuDi91jS5ah0E1oz1v7qeABZX3tRgqZ8lyh6W/wtfKbbv3IhWvq+BblmMHM7bG0AMILbQVDw8ObUVber5Y++zFMhFlhfmK4fIPaEKfzMMN985F3u9C53bAeBHWjKmT8jW"}
+/*CLAVES_ITOS_FIN*/
+];
+
+const MOTIVOS = ['Sin moradores', 'Cliente reagenda', 'Cliente desiste', 'Dirección incorrecta o no encontrada',
+  'Problema de red / NAP / ductos', 'Sin acceso a la vivienda', 'Falta de material o equipo', 'Otro'];
+const DECISIONES = [
+  { v: 'No se deriva', t: 'No se deriva: el técnico sigue intentando' },
+  { v: 'Se deriva', t: 'Se deriva: la causa está validada' },
+  { v: 'Pasa al supervisor', t: 'Pasa al supervisor' }];
+
+/* ======================= UTILIDADES ======================= */
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const b64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+const st = { get(k) { try { return localStorage.getItem(k) || sessionStorage.getItem(k) || ''; } catch (e) { return ''; } },
+  set(k, v, rec) { try { (rec ? localStorage : sessionStorage).setItem(k, v); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (e) {} } };
+const pad = (n) => String(n).padStart(2, '0');
+const hoyISO = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const isoADia = (iso) => iso.slice(8, 10) + '-' + iso.slice(5, 7) + '-' + iso.slice(0, 4);           // 2026-12-11 -> 11-12-2026
+const ymdADia = (s) => s.slice(6, 8) + '-' + s.slice(4, 6) + '-' + s.slice(0, 4);                     // 20261211 -> 11-12-2026
+const diaAYmd = (d) => d.slice(6, 10) + d.slice(3, 5) + d.slice(0, 2);                               // 11-12-2026 -> 20261211
+const horaAhora = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const limpiarTec = (t) => String(t || '').replace(/^.*?_DOMII?_/, '').replace(/\s+/g, ' ').trim()
+  .toLowerCase().replace(/(^|\s)\S/g, (m) => m.toUpperCase());
+const claveDir = (d) => String(d || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .replace(/,\s*[^,]*$/, '').replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+const dirVer = (d) => String(d || '').replace(/,\s*SANTIAGO\s*$/i, '');
+const famDe = (t) => { t = String(t || '').toLowerCase(); return t.startsWith('alta') ? 'Altas' : t.startsWith('migra') ? 'Migraciones' : t.startsWith('repara') ? 'Reparaciones' : t; };
+
+/* ======================= ENTRADA ======================= */
+async function huella(clave) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('dominion-ito|' + clave));
+  return Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
+}
+async function abrirLlave(clave, P) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(clave), 'PBKDF2', false, ['deriveKey']);
+  const kek = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(P.s), iterations: 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(P.iv) }, kek, b64(P.w));
+  let plan = '';
+  if (P.p && P.pi) plan = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(P.pi) }, kek, b64(P.p)));
+  return { llave: btoa(String.fromCharCode.apply(null, new Uint8Array(raw))), plan };
+}
+function usarPlanilla() {
+  try { const j = JSON.parse(st.get('itoPlan') || '{}'); SCRIPT_URL = j.url || ''; TOKEN = j.token || ''; } catch (e) { SCRIPT_URL = ''; TOKEN = ''; }
+}
+function sesion() {
+  const h = st.get('itoH'), k = st.get('itoDatos');
+  const P = ITO_CLAVES.find((c) => c.h === h);
+  return P && k ? P : null;
+}
+$('fLog').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const clave = $('pw').value.trim(); $('err').textContent = '';
+  if (!ITO_CLAVES.length) { $('err').textContent = 'La app todavía no tiene claves cargadas.'; return; }
+  $('bLog').disabled = true; $('bLog').textContent = 'Revisando…';
+  try {
+    const h = await huella(clave), P = ITO_CLAVES.find((c) => c.h === h);
+    if (!P) throw new Error('mala');
+    const k = await abrirLlave(clave, P), rec = $('rec').checked;
+    st.set('itoH', h, rec); st.set('itoDatos', k.llave, rec); st.set('itoPlan', k.plan, rec);
+    $('pw').value = ''; entrar();
+  } catch (er) { $('err').textContent = 'Clave incorrecta.'; }
+  $('bLog').disabled = false; $('bLog').textContent = 'Entrar';
+});
+$('bSalir').addEventListener('click', () => { st.del('itoH'); st.del('itoDatos'); st.del('itoPlan'); location.reload(); });
+
+/* ======================= DATOS ======================= */
+const D = { hist: null, hoy: null, porOrden: new Map(), porDir: new Map(), hoyOrden: new Map(), fechaHoy: '', act: '', listo: false };
+async function abrirJson(js) {
+  if (!js || js.cifrado !== 'aesgcm1') return js;               // en el PC (prueba) llega normal
+  const key = await crypto.subtle.importKey('raw', b64(st.get('itoDatos')), 'AES-GCM', false, ['decrypt']);
+  let pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(js.iv) }, key, b64(js.datos));
+  if (js.z) { const s = new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip')); pt = await new Response(s).arrayBuffer(); }
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function bajar(url) {
+  const r = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
+  if (!r.ok) throw new Error(url + ' ' + r.status);
+  return abrirJson(await r.json());
+}
+function indexar() {
+  D.porOrden.clear(); D.porDir.clear(); D.hoyOrden.clear();
+  const H = D.hist;
+  if (H && H.filas) {
+    for (const f of H.filas) {   // [dia, fam, est, cod, gsa, franja, tecnico, comuna, orden, dir]
+      const r = { dia: f[0], fam: H.fams[f[1]], est: H.ests[f[2]], cod: H.cods[f[3]] || '', fr: H.frs[f[5]] || '',
+        tec: limpiarTec(H.tecs[f[6]]), com: H.coms[f[7]] || '', o: f[8], d: (H.dirs && f[9] != null) ? H.dirs[f[9]] : '' };
+      if (!D.porOrden.has(r.o)) D.porOrden.set(r.o, []); D.porOrden.get(r.o).push(r);
+      const k = claveDir(r.d); if (k) { if (!D.porDir.has(k)) D.porDir.set(k, []); D.porDir.get(k).push(r); }
+    }
+  }
+  const T = D.hoy;
+  D.fechaHoy = T && T.fecha_datos ? T.fecha_datos : isoADia(hoyISO());
+  D.act = T && T.actualizado ? T.actualizado.slice(-5) : '';
+  if (T && T.tecnicos) {
+    for (const [tec, lista] of Object.entries(T.tecnicos)) for (const x of lista) {
+      const r = { dia: diaAYmd(D.fechaHoy), fam: famDe(x.t), cat: x.cat || x.t, est: x.e, cod: x.cie || '', der: x.der || '', fr: x.f || '',
+        tec: limpiarTec(tec), com: x.com || '', o: x.o, d: x.d || '', hi: x.hi || '', hf: x.hf || '', hoy: true };
+      const prev = D.hoyOrden.get(r.o);
+      const pri = { 'Completado': 0, 'No Realizada': 1, 'Iniciado': 2, 'en ruta': 3, 'Pendiente': 4, 'Suspendido': 5, 'Cancelado': 6 };
+      if (!prev || (pri[r.est] ?? 9) < (pri[prev.est] ?? 9)) D.hoyOrden.set(r.o, r);
+    }
+  }
+}
+async function cargar() {
+  $('estadoDatos').textContent = 'Cargando datos…';
+  const [h, t] = await Promise.allSettled([bajar(URL_HIST), bajar(URL_HOY)]);
+  if (h.status === 'fulfilled') D.hist = h.value; if (t.status === 'fulfilled') D.hoy = t.value;
+  indexar(); D.listo = true;
+  const dias = D.hist && D.hist.dias ? D.hist.dias : [];
+  const partes = [];
+  partes.push(t.status === 'fulfilled' ? `Hoy ${D.fechaHoy}${D.act ? ' · datos de las ' + D.act : ''}` : 'No se pudo bajar lo de hoy');
+  partes.push(h.status === 'fulfilled' && dias.length ? `historia del ${ymdADia(dias[0])} al ${ymdADia(dias[dias.length - 1])}` : 'sin historia');
+  $('estadoDatos').textContent = partes.join(' · ');
+  if (h.status === 'rejected' && t.status === 'rejected') $('estadoDatos').textContent = 'No se pudieron bajar los datos. Revisa internet o vuelve a entrar con tu clave.';
+}
+
+/* ======================= BUSCAR ======================= */
+function buscarOrden(q) {
+  q = q.toUpperCase().replace(/\s+/g, '');
+  if (!q) return [];
+  const todas = new Set([...D.porOrden.keys(), ...D.hoyOrden.keys()]);
+  if (todas.has(q)) return [q];
+  if (todas.has('1-' + q)) return ['1-' + q];
+  if (q.length < 5) return [];
+  return [...todas].filter((o) => o.endsWith(q) || o.includes(q)).slice(0, 8);
+}
+function badge(est) {
+  const c = est === 'Completado' ? 'b-ok' : est === 'No Realizada' ? 'b-nr' : (est === 'Cancelado' || est === 'Suspendido') ? 'b-x' : 'b-cur';
+  return `<span class="badge ${c}">${esc(est || '—')}</span>`;
+}
+function siNo(lista, hoy) {
+  if (lista.some((r) => r.est === 'Completado') || (hoy && hoy.est === 'Completado')) return { t: 'SÍ', c: 'si' };
+  if (hoy && !['No Realizada', 'Cancelado', 'Suspendido'].includes(hoy.est)) return { t: 'EN CURSO', c: 'cur' };
+  return { t: 'NO', c: 'no' };
+}
+function datosOrden(o) {
+  const hist = (D.porOrden.get(o) || []).slice().sort((a, b) => a.dia.localeCompare(b.dia));
+  const hoy = D.hoyOrden.get(o);
+  const base = hoy || hist[hist.length - 1];
+  const kd = claveDir(base.d);
+  /* VTR cambia el número de orden al reagendar: las visitas se cuentan POR DIRECCIÓN (todas las órdenes de la casa) */
+  const enDir = (kd ? (D.porDir.get(kd) || []) : hist).filter((r) => r.est === 'Completado' || r.est === 'No Realizada');
+  const hoyDir = [...D.hoyOrden.values()].filter((r) => (kd ? claveDir(r.d) === kd : r.o === o) && (r.est === 'Completado' || r.est === 'No Realizada'));
+  const vis = enDir.concat(hoyDir);
+  const prev = enDir.concat(hoyDir.filter((r) => r.o !== o));                   // lo que pasó ANTES de este aviso
+  return { hist, hoy, base, vis, prev, kd };
+}
+function fichaOrden(o) {
+  const { hist, hoy, base, vis } = datosOrden(o);
+  const visitas = vis.length, quiebres = vis.filter((r) => r.est === 'No Realizada').length;
+  const sn = siNo(hist, hoy);
+  const ordenes = new Set(vis.map((r) => r.o)).size;
+  const filas = vis.slice().sort((a, b) => (b.dia + (b.hoy ? 1 : 0)).localeCompare(a.dia + (a.hoy ? 1 : 0))).slice(0, 20)
+    .map((r) => `<tr${r.o === o ? ' style="font-weight:600"' : ''}><td class="nw">${r.hoy ? 'Hoy' : ymdADia(r.dia).slice(0, 5)}</td><td>${badge(r.est)}<small>${esc(r.cod)}</small></td><td>${esc(r.tec)}<small>${esc(r.fam)} · ${esc(r.o)}${r.o === o ? ' (esta orden)' : ''}</small></td></tr>`).join('');
+  return `
+  <div class="card">
+    <div class="fila" style="justify-content:space-between"><h2 style="margin:0">${esc(o)}</h2>${hoy ? badge(hoy.est) + ' <span class="badge">hoy</span>' : '<span class="badge">no está en las bandejas de hoy</span>'}</div>
+    <div class="kv" style="margin-top:10px">
+      <b>Actividad</b><span>${esc(base.cat || base.fam)}</span>
+      <b>Técnico</b><span>${esc(base.tec)}</span>
+      <b>Comuna</b><span>${esc(base.com)}</span>
+      <b>Dirección</b><span>${esc(dirVer(base.d))}</span>
+      <b>Franja</b><span>${esc(base.fr)}${hoy && hoy.hi ? ' · inicio ' + esc(hoy.hi) : ''}</span>
+    </div>
+    <div class="big3">
+      <div><strong>${visitas}</strong><span>veces visitada esta dirección</span></div>
+      <div><strong class="no">${quiebres}</strong><span>de esas, no realizadas</span></div>
+      <div><strong class="${sn.c}">${sn.t}</strong><span>¿Se completó esta orden?</span></div>
+    </div>
+    <p class="ayuda">VTR cambia el número de orden cuando reagenda, por eso las visitas se cuentan por dirección (todas las órdenes de la casa desde el 01-10${ordenes > 1 ? `; aquí hay ${ordenes} órdenes distintas` : ''}). Solo cuentan las completadas y las no realizadas.</p>
+    <h3>Visitas a esta dirección</h3>
+    ${filas ? `<div class="tw"><table><thead><tr><th>Día</th><th>Estado y código de cierre</th><th>Técnico · actividad · orden</th></tr></thead><tbody>${filas}</tbody></table></div>` : '<p class="vacio">Es la primera vez que se va a esta dirección (desde el 01-10).</p>'}
+  </div>
+  ${formAviso()}`;
+}
+function formAviso() {
+  return `
+  <div class="card" id="cAviso">
+    <h2>Registrar el aviso</h2>
+    <form id="fAviso">
+      <div class="f"><label for="aMot">¿Por qué quiere derivar el técnico?</label>
+        <select id="aMot" required><option value="">Elige el motivo</option>${MOTIVOS.map((m) => `<option>${esc(m)}</option>`).join('')}</select></div>
+      <div class="f"><label>¿Qué decides?</label><div class="dec">
+        ${DECISIONES.map((d, i) => `<label><input type="radio" name="aDec" value="${esc(d.v)}" ${i ? '' : 'required'}> ${esc(d.t)}</label>`).join('')}</div></div>
+      <div class="f"><label for="aTic">Ticket de la plataforma (si hay)</label><input id="aTic" autocomplete="off"></div>
+      <div class="f"><label for="aCom">Comentario</label><textarea id="aCom" placeholder="Qué te dijo el técnico, qué revisaste…"></textarea></div>
+      <button class="prim" type="submit" id="bGuardar">Guardar aviso</button>
+    </form>
+    <div id="msgAviso"></div>
+  </div>`;
+}
+function mostrarBusqueda() {
+  const q = $('qOrden').value; const res = $('resultado');
+  if (!D.listo) { res.innerHTML = '<div class="card vacio">Esperando los datos…</div>'; return; }
+  const hits = buscarOrden(q);
+  const toa = D.hoy && D.hoy.toa && D.hoy.toa.estados ? D.hoy.toa.estados : {};
+  const qq = q.toUpperCase().replace(/\s+/g, ''), kq = toa[qq] ? qq : toa['1-' + qq] ? '1-' + qq : '';
+  if (!hits.length && kq) { res.innerHTML = `<div class="card"><h2>${esc(kq)}</h2><p>Hoy salió de las bandejas: <b>${esc(toa[kq].estado)}</b>. ${esc(toa[kq].nota || '')}</p></div>`; return; }
+  if (!hits.length) { res.innerHTML = `<div class="card"><p class="vacio">No encontré la orden <b>${esc(q.toUpperCase())}</b> ni en las bandejas de hoy ni en la historia de la RM (desde el 01-10). Revisa el número.</p></div>`; return; }
+  if (hits.length > 1) {
+    res.innerHTML = `<div class="card"><h2>Encontré ${hits.length} órdenes</h2>${hits.map((o) => `<button class="sec" style="width:100%;margin-top:8px" data-o="${esc(o)}" type="button">${esc(o)}</button>`).join('')}</div>`;
+    res.querySelectorAll('[data-o]').forEach((b) => b.addEventListener('click', () => { $('qOrden').value = b.dataset.o; mostrarBusqueda(); }));
+    return;
+  }
+  const o = hits[0]; res.innerHTML = fichaOrden(o);
+  const X = datosOrden(o);
+  $('fAviso').addEventListener('submit', (e) => { e.preventDefault(); guardarAviso(o, X.base, X.prev.length, X.prev.filter((r) => r.est === 'No Realizada').length, X.hoy ? X.hoy.est : 'no está hoy'); });
+}
+$('fBusca').addEventListener('submit', (e) => { e.preventDefault(); mostrarBusqueda(); });
+
+/* ======================= GUARDAR EN LA PLANILLA ======================= */
+const conPlanilla = () => /^https:\/\/script\.google\.com\//.test(SCRIPT_URL) && !!TOKEN;
+function pendientes() { try { return JSON.parse(localStorage.getItem('itoPend') || '[]'); } catch (e) { return []; } }
+function guardarPend(l) { try { localStorage.setItem('itoPend', JSON.stringify(l)); } catch (e) {} }
+function locales() { try { return JSON.parse(localStorage.getItem('itoLocal') || '[]'); } catch (e) { return []; } }
+async function enviar(obj) {
+  const r = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: TOKEN, ...obj }) });
+  const j = await r.json(); if (!j.ok) throw new Error(j.error || 'error'); return j;
+}
+async function reintentar() {
+  if (!conPlanilla()) return;
+  const l = pendientes(); if (!l.length) return;
+  const quedan = [];
+  for (const a of l) { try { await enviar(a); } catch (e) { quedan.push(a); } }
+  guardarPend(quedan);
+}
+async function guardarAviso(o, base, visPrev, nrPrev, estHoy) {
+  const dec = (document.querySelector('input[name=aDec]:checked') || {}).value;
+  const P = sesion();
+  const a = { accion: 'aviso', id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    fecha: isoADia(hoyISO()), hora: horaAhora(), ito: P ? P.quien : '', orden: o, tecnico: base.tec, actividad: base.cat || base.fam,
+    comuna: base.com, motivo: $('aMot').value, decision: dec, ticket: $('aTic').value.trim(), comentario: $('aCom').value.trim(),
+    visitas_dir: visPrev, nr_dir: nrPrev, estado_al_avisar: estHoy };
+  const b = $('bGuardar'); b.disabled = true; b.textContent = 'Guardando…';
+  const loc = locales(); loc.push(a); try { localStorage.setItem('itoLocal', JSON.stringify(loc.slice(-400))); } catch (e) {}
+  let msg;
+  if (!conPlanilla()) msg = '<div class="aviso">Guardado solo en este equipo: falta conectar la planilla (URL_PLANILLA en claves_itos.txt y volver a correr armar_claves_itos.bat).</div>';
+  else {
+    try { await enviar(a); msg = `<div class="ok">✔ Aviso guardado en la planilla · ${esc(a.hora)} · ${esc(o)} · ${esc(dec)}</div>`; }
+    catch (e) { const l = pendientes(); l.push(a); guardarPend(l); msg = '<div class="aviso">Sin conexión con la planilla: quedó guardado en el equipo y se enviará solo cuando vuelva la señal.</div>'; }
+  }
+  $('fAviso').hidden = true; $('msgAviso').innerHTML = msg;
+}
+
+/* ======================= RESUMEN DEL DÍA ======================= */
+let RES = { filas: [], dia: '' };
+function estadoFinal(a) {
+  if (a.fecha === D.fechaHoy) { const h = D.hoyOrden.get(a.orden); return h ? h.est : 'No está hoy'; }
+  const l = (D.porOrden.get(a.orden) || []).filter((r) => r.dia === diaAYmd(a.fecha));
+  if (l.some((r) => r.est === 'Completado')) return 'Completado';
+  if (l.some((r) => r.est === 'No Realizada')) return 'No Realizada';
+  return l[0] ? l[0].est : 'Sin dato';
+}
+function completo(est) { return est === 'Completado' ? 'SÍ' : ['No Realizada', 'Cancelado', 'Suspendido'].includes(est) ? 'NO' : 'EN CURSO'; }
+async function cargarResumen() {
+  const iso = $('fechaRes').value || hoyISO(), dia = isoADia(iso); RES.dia = dia;
+  $('resumen').innerHTML = '<p class="vacio">Cargando…</p>';
+  let filas = [], nota = '';
+  if (conPlanilla()) {
+    try { const r = await fetch(SCRIPT_URL + '?token=' + encodeURIComponent(TOKEN) + '&fecha=' + encodeURIComponent(dia)); const j = await r.json(); if (!j.ok) throw 0; filas = j.filas || []; }
+    catch (e) { nota = '<div class="aviso">No se pudo leer la planilla: se muestran solo los avisos guardados en este equipo.</div>'; filas = locales().filter((a) => a.fecha === dia); }
+  } else { nota = '<div class="aviso">Falta conectar la planilla: se muestran solo los avisos guardados en este equipo.</div>'; filas = locales().filter((a) => a.fecha === dia); }
+  filas.forEach((a) => { a.est = estadoFinal(a); a.comp = completo(a.est); });
+  RES.filas = filas;
+  /* deja el resultado (SÍ / NO) en la planilla cuando la orden ya cerró */
+  if (conPlanilla()) for (const a of filas) if (a.comp !== 'EN CURSO' && a.completo !== a.comp && a.id) { enviar({ accion: 'resultado', id: a.id, completo: a.comp, estado: a.est }).catch(() => {}); }
+  pintarResumen(nota);
+}
+function pintarResumen(nota) {
+  const F = RES.filas, n = F.length;
+  if (!n) { $('resumen').innerHTML = nota + `<p class="vacio" style="margin-top:12px">No hay avisos registrados el ${esc(RES.dia)}.</p>`; return; }
+  const cuenta = (fn) => F.filter(fn).length;
+  const si = cuenta((a) => a.comp === 'SÍ'), no = cuenta((a) => a.comp === 'NO'), cur = n - si - no;
+  const resc = cuenta((a) => a.decision === 'No se deriva' && a.comp === 'SÍ');
+  const noDer = cuenta((a) => a.decision === 'No se deriva');
+  const grupo = (k) => { const m = new Map(); F.forEach((a) => { const v = a[k] || '—'; m.set(v, (m.get(v) || 0) + 1); }); return [...m.entries()].sort((x, y) => y[1] - x[1]); };
+  const porIto = grupo('ito').map(([q, c]) => { const l = F.filter((a) => (a.ito || '—') === q); const s = l.filter((a) => a.comp === 'SÍ').length;
+    return `<tr><td>${esc(q)}</td><td>${c}</td><td>${s}</td><td>${l.filter((a) => a.comp === 'NO').length}</td><td>${c - s - l.filter((a) => a.comp === 'NO').length}</td></tr>`; }).join('');
+  const tabla = (pares) => pares.map(([k, c]) => `<tr><td>${esc(k)}</td><td>${c}</td></tr>`).join('');
+  const lista = F.slice().sort((a, b) => String(a.hora).localeCompare(String(b.hora))).map((a) =>
+    `<tr><td>${esc(a.hora)}</td><td class="nw">${esc(a.orden)}<small>${esc(a.tecnico)}</small></td><td>${esc(a.motivo)}</td><td>${esc(a.decision)}</td><td class="${a.comp === 'SÍ' ? 'si' : a.comp === 'NO' ? 'no' : 'cur'}"><b>${a.comp}</b><br><small>${esc(a.est)}</small></td><td>${esc((a.ito || '').split(' ')[0])}</td></tr>`).join('');
+  $('resumen').innerHTML = nota + `
+    <div class="big3">
+      <div><strong>${n}</strong><span>avisos</span></div>
+      <div><strong class="si">${si}</strong><span>se completaron</span></div>
+      <div><strong class="no">${no}</strong><span>no se completaron</span></div>
+    </div>
+    <div class="barra" aria-hidden="true"><span style="width:${100 * si / n}%;background:#0e7c7b"></span><span style="width:${100 * no / n}%;background:#d64933"></span><span style="width:${100 * cur / n}%;background:#e9a23b"></span></div>
+    <p class="ayuda">${cur ? cur + ' todavía en curso. ' : ''}De ${noDer} avisos donde se decidió no derivar, ${resc} terminaron completados (rescatados).</p>
+    <h3>Por ITO</h3><div class="tw"><table><thead><tr><th>ITO</th><th>Avisos</th><th>Sí</th><th>No</th><th>En curso</th></tr></thead><tbody>${porIto}</tbody></table></div>
+    <h3>Por motivo del técnico</h3><table><tbody>${tabla(grupo('motivo'))}</tbody></table>
+    <h3>Por decisión</h3><table><tbody>${tabla(grupo('decision'))}</tbody></table>
+    <h3>Avisos del día</h3><div class="tw"><table><thead><tr><th>Hora</th><th>Orden</th><th>Motivo</th><th>Decisión</th><th>¿Se completó?</th><th>ITO</th></tr></thead><tbody>${lista}</tbody></table></div>`;
+}
+$('bRes').addEventListener('click', cargarResumen);
+$('bWsp').addEventListener('click', async () => {
+  const F = RES.filas; if (!F.length) return;
+  const si = F.filter((a) => a.comp === 'SÍ').length, no = F.filter((a) => a.comp === 'NO').length;
+  const t = [`*Avisos ITO RM · ${RES.dia}*`, `Avisos: ${F.length} · Se completaron: ${si} · No: ${no} · En curso: ${F.length - si - no}`, '']
+    .concat(F.map((a) => `${a.hora} ${a.orden} · ${a.motivo} · ${a.decision} → ${a.comp}`)).join('\n');
+  try { await navigator.clipboard.writeText(t); $('bWsp').textContent = '✔ Copiado'; setTimeout(() => { $('bWsp').textContent = 'Copiar para WhatsApp'; }, 1800); } catch (e) { prompt('Copia el texto:', t); }
+});
+
+/* ======================= PESTAÑAS E INICIO ======================= */
+document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+  $('tabBuscar').hidden = b.dataset.tab !== 'buscar'; $('tabResumen').hidden = b.dataset.tab !== 'resumen';
+  if (b.dataset.tab === 'resumen') cargarResumen();
+}));
+async function entrar() {
+  const P = sesion(); if (!P) { $('login').hidden = false; $('app').hidden = true; return; }
+  $('login').hidden = true; $('app').hidden = false; usarPlanilla();
+  $('quienTxt').textContent = P.quien + ' · RM'; $('fechaRes').value = hoyISO();
+  await cargar(); reintentar();
+  if ($('qOrden').value) mostrarBusqueda();
+}
+setInterval(() => { if (sesion() && !document.hidden) cargar(); }, 5 * 60 * 1000);
+entrar();
+</script>
+</body>
+</html>
