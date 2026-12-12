@@ -11,7 +11,11 @@
    a la ubicación del supervisor (la posición del técnico = la casa de la orden, lat/lng de rutas_rm.json).
    "Buscar orden": historia de visitas de la dirección. Datos: rm_hist.json + rutas_rm.json (rama data, CIFRADOS).
    La llave de los datos va guardada con la clave de cada supervisor (SUP_CLAVES), que pone armar_claves_cerca.bat
-   desde claves_cerca.txt. No guarda nada en planillas. La app de los ITOs (itos.html) es otra y no se toca. */
+   desde claves_cerca.txt. La app de los ITOs (itos.html) es otra y no se toca.
+   12-12-2026: boton "Subir fiscalización" en cada tarjeta: guarda en la hoja "Fiscalizaciones" de la planilla
+   "Avisos ITO RM" (mismo Apps Script y permiso que los ITOs; la URL y el permiso van cifrados dentro de cada clave).
+   El supervisor informa su gestión (Cliente OK con ticket en verde / Sin contacto / No factible / Cliente reagenda)
+   y después la app anota sola qué pasó con la orden (¿se completó?, estado final, código de cierre). */
 :root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0b111d);--card:light-dark(#fff,#141c2c);--ink:light-dark(#14213d,#e8edf6);--mut:light-dark(#5b6576,#9aa6ba);--line:light-dark(#dde2ea,#26314a);--navy:#14213d;--teal:#0e7c7b;--coral:#d64933;--amber:#e9a23b;--soft:light-dark(#f6f8fb,#101827)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip;padding-bottom:30px}
@@ -90,6 +94,24 @@ a.tel{color:var(--teal);font-weight:700;text-decoration:none;white-space:nowrap}
 .oc .acc a,.oc .acc button{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;font-weight:700;text-decoration:none;font-size:15px}
 .oc .acc a{background:var(--navy);color:#fff}
 .oc .acc button{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.oc .bFisc{width:100%;margin-top:8px;min-height:46px;border-radius:12px;border:2px solid var(--teal);background:light-dark(#e6f4f3,#10302f);color:var(--teal);font-weight:800;font-size:15px}
+.oc .fiscOk{margin-top:8px;font-size:14px;color:var(--teal);font-weight:700;text-align:center}
+.oc .fiscPend{margin-top:8px;font-size:14px;color:#b7791f;font-weight:700;text-align:center}
+dialog#dFisc{border:0;border-radius:18px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--ink);box-shadow:0 20px 50px -20px rgba(0,0,0,.6)}
+dialog#dFisc::backdrop{background:rgba(11,17,29,.65)}
+#dFisc form{padding:18px;display:grid;gap:10px}
+#dFisc h2{margin:0;font-size:18px}
+#dFisc .dat{font-size:14px;color:var(--mut);line-height:1.4}
+#dFisc .ops{display:grid;gap:8px}
+#dFisc .ops label{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-weight:600;cursor:pointer}
+#dFisc .ops label:has(input:checked){border:2px solid var(--teal);background:light-dark(#e6f4f3,#10302f)}
+#dFisc .ops input{width:20px;height:20px;accent-color:var(--teal)}
+#dFisc textarea{font:inherit;font-size:15px;min-height:80px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink);resize:vertical}
+#dFisc .bots{display:flex;gap:8px}
+#dFisc .bots button{flex:1;font-weight:700;border-radius:12px;min-height:50px}
+#dFisc .bEnv{background:var(--teal);color:#fff;border:0}
+#dFisc .bCan{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+#dFisc .msg{font-size:14px;min-height:18px}
 </style>
 </head>
 <body>
@@ -152,6 +174,23 @@ a.tel{color:var(--teal);font-weight:700;text-decoration:none;white-space:nowrap}
   </main>
 </div>
 
+<!-- 12-12: formulario de fiscalizacion -->
+<dialog id="dFisc">
+  <form id="fFisc" method="dialog">
+    <h2>Informar gestión</h2>
+    <div class="dat" id="fiscDat"></div>
+    <div class="ops" role="radiogroup" aria-label="Resultado">
+      <label><input type="radio" name="res" value="Cliente OK (ticket en verde)"> ✅ Cliente OK · ticket en verde</label>
+      <label><input type="radio" name="res" value="Sin contacto"> 📵 Sin contacto</label>
+      <label><input type="radio" name="res" value="No factible"> ⛔ No factible</label>
+      <label><input type="radio" name="res" value="Cliente reagenda"> 📅 Cliente reagenda</label>
+    </div>
+    <textarea id="fiscObs" maxlength="500" placeholder="Observación (obligatoria salvo Cliente OK): qué pasó, con quién hablaste, nueva fecha…"></textarea>
+    <div class="msg" id="fiscMsg" aria-live="polite"></div>
+    <div class="bots"><button type="button" class="bCan" id="fiscCan">Cancelar</button><button type="submit" class="bEnv" id="fiscEnv">Subir</button></div>
+  </form>
+</dialog>
+
 <script>
 /* ======================= CONFIGURACIÓN ======================= */
 const RAW = 'https://raw.githubusercontent.com/luis-sepulveda/Rutas-tecnicos/data/';
@@ -162,15 +201,15 @@ const URL_HOY  = (location.protocol === 'file:' || /^(localhost|127\.)/.test(loc
    NO se escriben a mano: las pone armar_claves_cerca.bat (carpeta Rutas tecnicos) leyendo claves_cerca.txt. */
 /* Supervisor de cada técnico: sale de RM\Distribucion Semana Sxx.xlsx (hoja SemanaXX, columna Supervisor).
    Va CIFRADO con la llave de los datos; lo pone armar_claves_cerca.bat. Lista de [nombre del técnico, supervisor]. */
-const SUP_DIST = /*DIST_INICIO*/{"cifrado": "aesgcm1", "z": 1, "iv": "WQ4duyPzBD39uZA6", "datos": "6E3G31z5ciyTuOHz8huC7CSz3YmFISlZE8qLUaNoI3z9wQsJ9j0Oco+UNiGS2HTV+JUyoH5QV3RObhwasuh79ASMGiIhsL7H++fPMte7y3I9pRHJbaF6qHCI7lWzL+oyFeqvDuTynCriGLSbNTdAtpSKuYULZNYyFVVcB4DPEPZe3JQ+t75d/28HIQW9hoz9vcAM1GJFjnDOU9rmvOf9BmLhRzcvmqsEN6wzB3VtGBfF05INBcKTLFOYUhH6wMxN5WFiuHlItew8UBOfGJsQQkIzlLsMelJvH6sJFn1HsaiUle68IRZdLn80+dOYFkZCCRQFbNv8PA3ne6AhQzl3sMS2W+um7No5V6BBJ1IuwFx+PCosn9NnS9zWBs3vkqFtfobPQolLB5fxwFrYBQxfGXko02T0tjpaia59vxi0FfTkUu1pP94n+VLs3cgqX9XtzKu2M2DmwtMrflT2mO9kLmFIlf6z9JSYAOylEJaz+ZnlO7QyYi5wy6W6CbjtmxjcEFpOMxawSn5JP2WyFuMwbhGJQnZGLwad+rbCUMnz59IJRvvDLvNGYnDxO1E4wr8sAi9IFFW/P5MVcj2OErHqF2ajWTet8btG8P+oANArcIT4QAmob2GLq7Xcir2xU4oy8DQACngkpZXlenZwcmaCP9XVtxu4OKbhkjkx+/gjZohCusCWT6Widh2MbB73kg563GgsmN1U6d214lUZYSHuTWpq+9pJUGADQa+xnTnglFw2hWVj10UwgK2a2UUVYDM76CYS++5y4Me8b5Xf27u0CAUcrss4yGMGMBmKjuZxOg0Canv1NMXqj7lMtur+8aeixc5NQQZvvBrG/e08O0FSj8t2N1tQtH0NJ03vAKVhFIqWpuaI+LtqY5xddCX64jIw3I6Sj4/UFAfYSBLOOqyI6+CWdty1Jce1n/C3seCqCQFrsvQyQiwIwHVGb2tgtT12BGFeloYjm9iMQV5nXH8PUEFOtvZtlMzxq2NzkcSMZ4hcxE2YNlgdb7jjNPomz/VsEa0S9MoYckDdPfeO5Mg3eRGEtpz462Y4KMnvlJM7z2Y0Evm6IYTvlIep9TZGh80szGfn4zWG8Ygso/TBLZnFCKnchs45xiUO3x5/JmfeccEyajtkKAukf2QIzqfdaLvIHeYS1sKMQHtsqlX02FyPIghkvy3Ekpum3OLnqn7R3ZKPXmJ/L8c9DM8mA8HG1fzlIu0tfzxiAIBUN9KJbTqAfDMPZ5BvPNjG6+m9ZnC9rQ57u10SIEzX7EGM1cVpkFdhiOdcFnO9UINknFwHrYeMe0VvCGEUojcbDtkm51IokdWDiIrQ4ts/YphPrH+AboGtlsRh4u7TWAdFAFZHBph/9/wP6DxAo5TysGpfVD+szBUK5HFpY0NnedmeZkWDdocGb30xRhIeRUJeaJVpQeeyBnjrJS7NEG81C40sIRwy1frBeHG5wE0LzFFZnI0Ge34sZad8Kh2sLhHjArULCQ7Bq+BlXQDu8G8FPAIsbZ48XUMQ7zPPKE68zXoFuI2veeOo43/qc8xdXtnswpny3p8jYrqfTgerMAvWp5L+3jdh02YGt4GPFYlJF08OHnDLJPHaveZAvXr1sryug+SINFMVzS9joMwO6CYjxsFIZDHuybvHuZ57z3GnvmJKuUsLCIdxC2Sp3i/YPP8sUFpXQ9eLic+Az0Z1N9FTmQdRBofsOxv0ujQb9Se6ikegnbSdfpNbIJUlBFB4hDIvbkZ+XWMAzHRNF0pYiE3UjzmwEez6JlkoWW8xGbmuQy6XKyGnER4Wf10OU3AzJljP+02zL/qu9PBvZrWqFk01hx+PFksy6L56LEQYywtSjEEHE3LNJv2UwJpvhMFdKW/vUMZy9lPFQUlQiuz38lFICLglQNCdIC5zG2CePbve2HEK9AVUjrh5j+/Wet6bLT7YhqCKQaUTxiNKWUy4vXof/YKbrD3+foytRc9Fo6bsg+n4FHkL0/ROzJWMMAi8SALz"}/*DIST_FIN*/;
+const SUP_DIST = /*DIST_INICIO*/{"cifrado": "aesgcm1", "z": 1, "iv": "iK0u2fx+P1PyFmeS", "datos": "7G/WrIEFj44982gqiJJW/+PseV3b65eD/QG8qt4nFeQX3zY7nUa32O7GJHQg0NEJHTkq+lkVtuPPVn+XXGjEPgnMBNzR9oTioMVctU50XBAYghwi7jobb19FoWaT/135i3M7R6a3GEONOhVfro8sll06jzNz7PgIyP8wvJcDMXv/epMP3p5zJ6KufyKFj+Py5crVjJmnfEI63b0FhAz9HB73zDGGiSHgcOsh/LUxNrDtnH4hA1mv9KhONmkTRKdlKJ8ylQXm1p6OjhPGZFsx2ucpvICZ4v6R18Iv9qUi2dTgbGWVC1oUE9b9k0q4XZjQmkvssmlMnVtDh/lmnOT6J4RCQsPJfbLWcNQRqkNu1tFF42tUKWSyoi5VuFPqAaka7xXGizPogESon2t1GSV/Gb+hVinPnWOs8BJ1VLmO0/5Si++i8Tk0yVqCHMAE1Axd08eL9RVf8mPcS38xz23G6wxCEmGe4LCHVTyu97VBmlPBqrQo5ymQz+dj59lle2FRa0HRpJ9YXMYgHcxmp9cuf6bICjJ6tbfd44ztCPNFJHf+LBCgXz3xyKPJzJkBUUpgsXiAWkUtm6QNAVsG9oYbL2PXdy6P0D0XTpa2sqPtTPrPcNQee8q+ZnROZDHSIGCl1kGwdXuh2EJmiiSP0xd3OJ27eTRi3q1YPvUGLCqSuZuF1llq8/z1HeXm8tdC1IKztFpRuqyAEKaHkouQ2IU1muAxKAxXU9yx5Gph7GD8jn13WolzMZGt3Z8anKJ9JRq4zHHROmF07PUqGe2y8C6I+c9qnwIoQ4U5QDMGF4wr95Jc7zjJsh9ItjTHGTNnc/5b6MTn6EDN+DyTcwru49w+/vyHDTazRSEhUpYxmrCGPIjc5G50HuIcP5X8G/IRBKzjecUVPdU4/VH1DvgdeuNGcM+P5hfsLzyWGQeXH5Srd3xLeGDi1IJc600IA0Wf58MKyJH9lhrhttnd1SRl2r++R8WqNNHYDMR6WZ0mqWENRN5X1y6SQ4D6rCsqRBCD0T99zP1dzXa+ynHt5J6pKEmCkQBUQTrlgXzqeqTH8ED4YemIHBJuJsIO99TzrZpK/IbG9+0xTDjaAa3DdAOJ0luRqFlhWcYmILDUzFHLiwRVMVkWdWJdNPUxptahJrmEnSme6wW4kkuXVwBLEr/0FWnonoeO4FmkTGqFklSIYxmv7c0NmIDHrQrseOycyNlXYobklRUtaAaFh0pjg8j4duPclZZYooADHwlCIP97qVZpl4brnjWnPZ209SbZZRQh4vR1kc9wJ6diHo5WcNpi0+o/mWBmC9iyVifRAg7pF3x6BPd+NHlT7nseGKGeFeR81mc0/2Hv//5i8zL9oa0hTXT4DwNcUYRc4fPBnmBdgrBgZNkb0m3iFNyoxcTkT8Y3bif6qHHYgCg1XlsIwVOJHXKtHFt57CDv4FOfZGgcxRB2zfYgZDWXFGXlJN6g/aQ8V3VfGNHbKB4owWKULLv/7i5zwiJZDALdKKtGrAfJHa+PZbUtvMQLl56W0TmoQGwgcRPrSNOwDN50u4hI7QfVHD+HSVGA+OlWh1bif9X0rQe4zD3sMQtD8vZbItGWSSt4GZEn7W+KlqyVLrv9pmaKKnBfjrHurtIRxe9b6YAL4ULefhvwAwZDM2rWDBCHtaOL+OldQjQekuD2I3how+Yy4als1kvBQdiQqpCk5Abo0/QCxcg5lontk9hMrTvZ7dvHwNBkj30KdsyC6rRKRrf1hO4erJ/Pd/Hb9YvvCS5zayKlS3qh32XuL4/R3PHRDTmUwPG2PUuK4lXQ6rsFZzm7AhiuN7WT4W3i40JEC6tNTwtlkBCcsKbRjtFib+/hbgsSeE3sUHvDyaoyGoY+38VB6SwpFT6TddCF/Nt9ubbIaFaHJU1sDzpOvkmBeJfon7/ij1EWn34OVAS46qahN7wzNq26BdA0rjAOl1WfboXhmkW+oHDT932PQ1qEOr6yD8ZsRyEAOZs2/i5dPHIR"}/*DIST_FIN*/;
 
 const SUP_CLAVES = [
 /*CLAVES_SUP_INICIO*/
-  {"h": "67fb66259ae280a196577afd71cce0a076a614b0764909a57bc20d2fff713b43", "quien": "Luis Sepúlveda", "s": "uPYcK+lvQ0z6lbk0lqhxKA==", "iv": "M/9CSPn4f52WFlwi", "w": "Un37FgtKPvizG0T7GnUOv8BQR6oN/DjiRL7Ftl8EeHq6pKm/cQuBNh8O9tqnkFf/"},
-  {"h": "5f72512a377280baaf151ec8f05eece6d7a3dcf7f92dbd9e851653ef5d72af83", "quien": "Pablo Mallea", "s": "fbUX+oH7GFA/dwd/sxHHKA==", "iv": "VhHWa0At36jMGjk+", "w": "UO9BdccYv5eiJfi0FhmP3eGl6o9yRyGakIvVDtLqshrV3rY9N2avefI4M5IEv85N"},
-  {"h": "d2860056af1651f4145f2bd324ba117650150d1013b0be02a4d35fbb8082095f", "quien": "Gevelin Villareal", "s": "x8oYHnNFoGl9wcxQbSuCBw==", "iv": "eIE6u6h7r6N0hgAm", "w": "Cw+uWun9stXeSPXVRTsYSuhKovL0ENPuDeoQ3Fu7tvElsFawwv5CS4SLyIvy5t2f"},
-  {"h": "ef38a61a62011e6f47e9fa7e5304f846eabc10e56256150d47f60d6fad532358", "quien": "Alfredo Cumberbutch", "s": "TFFNqs8DS9LMvMbh8O8fYg==", "iv": "0BYYBpSBCWANL65p", "w": "S+8RIkzSGEfRN/3izRwvIeaNBquh+evUdGQ+gRgKMi5s7lP8hpUF/UR8xacFdgGL"},
-  {"h": "c5bab55a4ecb0223cd71ba23f4cd937923314d9413a404c6c3c2bfacb08cd711", "quien": "Rubén Murillo", "s": "DANaSt0jD+KQiAs74RwzWg==", "iv": "odafT9z3LDzKsjfS", "w": "1dulKFSLjIAJsog7KzUNODlY++NckvDhTih7WNQ3w5SAe5huVG+jLnebbNBvAP1i"}
+  {"h": "67fb66259ae280a196577afd71cce0a076a614b0764909a57bc20d2fff713b43", "quien": "Luis Sepúlveda", "s": "dBHfjK0u245nmPoOpnoq9Q==", "iv": "mEKon1s2nyesjsCb", "w": "nbhCkbig5PNLTIiJyFixkWshIXGWCXK/rxpAYghd2M7eosoxIIeXuXlwyefMfMOq", "pi": "uMKL8WfZphMvTfOA", "p": "mWv+zRwSbiknyXqV95pTcBQTbyYPFcEJ3lc9DxEDTIcK1q1IhXNUU775JvcTzSWduLnQRdTt0bjm/knvFns5x8mjkIqMlgtMkqs7poT6KMoFWKZ9OQyex4VnYoqHDt0Ya9ZGL0QLazB6BxtXhP6n6rgP5TrKQI7rG8ctmMgTV4l8h5oY9vufvyJp5GoUjeYEgJy+Sf+mett4jAzwJYrIRzZrLMNNrH1CAs7i6OGNLA2agETJ3tzge6bg"},
+  {"h": "5f72512a377280baaf151ec8f05eece6d7a3dcf7f92dbd9e851653ef5d72af83", "quien": "Pablo Mallea", "s": "WzG2JBJ8+KtSIMljnhZmzg==", "iv": "Sra09q0jpoW2Yx9n", "w": "KZMA7/QQf71iWQHDGGr3vdnKNstCkJFfMYjA7QtuSg0ArGB/j/MhTV6x+dSPIZ7f", "pi": "aLJr/rYvoIUd0BK9", "p": "jqmyWroKuRtoAoarx4UwpNNHW3mMfuxvqi2g5ygxzlYr6+eQyA4EU1L8z01cUH0B4bXtO96RR4Y0IdUIccuFxFGjQtJGzS+c0Qm2Xy66s5cOsX3v//6yO5trcf3FEHDVQrKlSJAN3MQXsNgDASsjADitTa4xogrEisopIKi0EPfZ2Y0Jv3z08QUzGpxRW8Noryz7dWyBLOeKUYQNCm914EoH+jrCuShPG98e++9g+iWAGhgpDY+0HSWO"},
+  {"h": "d2860056af1651f4145f2bd324ba117650150d1013b0be02a4d35fbb8082095f", "quien": "Gevelin Villareal", "s": "tCiLNp4OE7wMobIDLWJFYQ==", "iv": "eyurv4kddwsUIkJ4", "w": "XGZgDEu27Uhh9BZDuNwDATph9EdiwU7bK+FXhtdU3nAx6iSgFfsDdcyFlT6kKWbU", "pi": "JYLeiMA74ffW9Rf3", "p": "5QLElKSVyD03EVjtIzQ/vPFLy7sN4wW/P+cZnD+pTT3wZCf+od/4GPrs/L7O6DbeYP562dk+8wacXu1IZQXpK5HX2uFPIe7d3g92mSEgx4rAlqYdySYzN5HXLSPdKS8mUL5yDftFCDYYThJJSOqyhxgFtoP5DZPO9WLawdjPECG7mvOK/368PMvdoF0dZVCyAPIsw1npWfxftkN9nixgtesIDWsjKDOKz0GWtPTJpJMJGMrp8ov9+33e"},
+  {"h": "ef38a61a62011e6f47e9fa7e5304f846eabc10e56256150d47f60d6fad532358", "quien": "Alfredo Cumberbutch", "s": "Gt2uiQo5iGYQ20vePgZ31g==", "iv": "kAJJFF+92IeU+Fkx", "w": "mBkDQru2tqsUC15OjHdK9FPbNO2KVq95M/0o7ccknE5zNbRPKCcy0GLu4ZXQm0RN", "pi": "8YAmbcJ82Ssk4dun", "p": "ckyX6Ej14xopzlQe/4Ojy8a02bVlXZ8Z6oLJcGRovDllsqa6VYMBaoF+LthNYtU/KEVOK8VTE/kQCNdQyEW8+B234dBzSyp8IxHpDgsfEg5uKWzT31uHbzSTc/VjHGzlQHy8FlrNsdJ2by3QqbHaYKIp7OKskc4mXIpje7hhLhszEtbNLHls+i4/H62YYyo2yzj6GgXF6HXOC+e/sDOrTvlhw8lM5P4qsK0oTn6eEkJlih+RQuhe7fRi"},
+  {"h": "c5bab55a4ecb0223cd71ba23f4cd937923314d9413a404c6c3c2bfacb08cd711", "quien": "Rubén Murillo", "s": "++3lAhhWn+uQ4dseslB8Bg==", "iv": "7ZPeUm8v95hRUR8f", "w": "U26TDLjeUwO7s6Ih59FGGqRYPsw4K79Qu1cDHxVo2LyzCr9TV4msN3R/n61LxjBT", "pi": "ziKnDV5HHOBJHk91", "p": "WKEqRz9AeX1DhI823QQK5mwXenvy3zDn4V6RZf8iYLFgi0UGNvIB4YC+aqDF9LWTzqEWCRvoXgCWAPQfHbrtnao5Fuzvvto8HYfKKIVLETPDtfb+B57r5Ktrfr5W1FLAYV0PlJu/+brajqR0tb8MkypHPL0nIiBSzVBrsaYmcuAhHEQnRJE7b0ZF32Ud+oeUu4dnuxeFbXcteea7ucD63aXtztMlSqTsinb0YkYW6lh8VQtY1eZqo6XU"}
 /*CLAVES_SUP_FIN*/
 ];
 
@@ -451,7 +490,9 @@ function pintarCerca() {
       <div class="ayuda" style="margin:4px 0 0">${esc(dirVer(r.d))}, ${esc(r.com)} · franja ${esc(r.fr)} · ${esc(r.o)}</div>
       ${r.nrPrev ? `<div class="alerta">⚠ Esta casa ya quebró ${r.nrPrev} ${r.nrPrev === 1 ? 'vez' : 'veces'} (${r.visPrev} visitas desde el 01-10)</div>` : ''}
       <div class="acc"><a href="https://www.google.com/maps/dir/?api=1&destination=${dest}" target="_blank" rel="noopener">Cómo llegar</a><button type="button" data-ver="${esc(r.o)}">Ver historia</button></div>
+      ${fiscLinea(r.o)}
     </div>`; }).join('');
+  box.querySelectorAll('[data-fisc]').forEach((b) => b.addEventListener('click', () => abrirFisc(L.find((x) => x.o === b.dataset.fisc))));
   box.querySelectorAll('[data-ver]').forEach((b) => b.addEventListener('click', () => {
     $('qOrden').value = b.dataset.ver; document.querySelector('[data-tab=buscar]').click(); mostrarBusqueda(); window.scrollTo(0, 0); }));
 }
@@ -468,6 +509,122 @@ $('bUbic').addEventListener('click', () => {
   { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
 });
 
+/* ======================= FISCALIZACIÓN → PLANILLA (12-12-2026) ======================= */
+/* Cada supervisor sube lo que fiscalizó. Va a la hoja "Fiscalizaciones" de la planilla "Avisos ITO RM"
+   (mismo Apps Script que los ITOs). La URL y el permiso vienen cifrados en la clave (supPlan).
+   Si no hay señal queda guardada en el equipo y se reintenta sola. */
+function planFisc() { try { const j = JSON.parse(st.get('supPlan') || '{}'); return /^https:\/\/script\.google\.com\//.test(j.url || '') && j.token ? j : null; } catch (e) { return null; } }
+const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || '') ?? d; } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const FISC_HECHAS = 'fiscHechas', FISC_PEND = 'fiscPend';
+function fiscDe(o) {   // fiscalizacion de HOY de esta orden por este supervisor (subida o pendiente)
+  const P = sesion(), quien = P ? P.quien : '', dia = isoADia(hoyISO());
+  const h = lsGet(FISC_HECHAS, []).find((x) => x.orden === o && x.supervisor === quien && x.fecha === dia);
+  if (h) return { ...h, pend: false };
+  const p = lsGet(FISC_PEND, []).find((x) => x.orden === o && x.supervisor === quien && x.fecha === dia);
+  return p ? { ...p, pend: true } : null;
+}
+function fiscLinea(o) {
+  const f = fiscDe(o);
+  const ah = D.hoyOrden.get(o), ahora = ah && ah.est ? ` · la orden ahora: ${esc(ah.est === 'en ruta' ? 'En ruta' : ah.est)}` : '';
+  if (f && !f.pend) return `<div class="fiscOk">✓ Informado a las ${esc(f.hora)} · ${esc(f.resultado)}${ahora}</div>`;
+  if (f && f.pend) return `<div class="fiscPend">⏳ Guardado en el celular (${esc(f.hora)}); se sube solo cuando haya señal</div>`;
+  return `<button type="button" class="bFisc" data-fisc="${esc(o)}">📋 Informar gestión</button>`;
+}
+let FISC_ORDEN = null;
+function abrirFisc(r) {
+  if (!r) return; FISC_ORDEN = r;
+  $('fiscDat').innerHTML = `<b>${esc(r.o)}</b> · ${esc(r.cat)}<br>Técnico: ${esc(r.tec)} · Supervisor: ${esc(supDe(r.tec) || '—')}<br>${esc(dirVer(r.d))}, ${esc(r.com)}`;
+  document.querySelectorAll('#fFisc input[name=res]').forEach((x) => { x.checked = false; });
+  $('fiscObs').value = ''; $('fiscMsg').textContent = ''; $('fiscMsg').style.color = '';
+  $('fiscEnv').disabled = false; $('fiscEnv').textContent = 'Subir';
+  if (!planFisc()) { $('fiscMsg').textContent = 'Falta conectar la planilla: toca Salir y vuelve a entrar con tu clave. Igual puedes subirla: queda guardada en el celular.'; $('fiscMsg').style.color = '#b7791f'; }
+  $('dFisc').showModal();
+}
+$('fiscCan').addEventListener('click', () => $('dFisc').close());
+function ubicAhora() {   // ubicacion del supervisor al subir (para la distancia a la casa); si no hay, sigue igual
+  return new Promise((ok) => {
+    if (!navigator.geolocation) return ok(null);
+    navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude, prec: Math.round(p.coords.accuracy) }),
+      () => ok(null), { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+  });
+}
+async function enviarFisc(f) {   // true si la planilla la guardo
+  const P = planFisc(); if (!P) return false;
+  try {
+    const r = await fetch(P.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: P.token, accion: 'fiscalizacion', ...f }) });
+    const j = await r.json(); return !!(j && j.ok);
+  } catch (e) { return false; }
+}
+function marcarHecha(f) {
+  const h = lsGet(FISC_HECHAS, []).filter((x) => x.fecha === f.fecha || x.fecha === isoADia(hoyISO()));   // solo se guarda lo de hoy
+  h.push({ id: f.id, orden: f.orden, supervisor: f.supervisor, fecha: f.fecha, hora: f.hora, resultado: f.resultado });
+  lsSet(FISC_HECHAS, h);
+  lsSet(FISC_PEND, lsGet(FISC_PEND, []).filter((x) => x.id !== f.id));
+}
+async function reintentarFisc() {
+  const pend = lsGet(FISC_PEND, []); if (!pend.length || !planFisc()) return;
+  for (const f of pend) { if (await enviarFisc(f)) marcarHecha(f); }
+  if (!$('tabCerca').hidden) pintarCerca();
+}
+$('fFisc').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const r = FISC_ORDEN, sel = document.querySelector('#fFisc input[name=res]:checked'), obs = $('fiscObs').value.trim();
+  $('fiscMsg').style.color = 'var(--coral)';
+  if (!r) return;
+  if (!sel) { $('fiscMsg').textContent = 'Elige el resultado.'; return; }
+  if (!/^Cliente OK/.test(sel.value) && obs.length < 5) { $('fiscMsg').textContent = 'Escribe la observación (qué pasó).'; return; }
+  $('fiscEnv').disabled = true; $('fiscEnv').textContent = 'Tomando ubicación…'; $('fiscMsg').textContent = '';
+  const u = await ubicAhora();
+  const P = sesion();
+  const f = { id: 'F' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    fecha: isoADia(hoyISO()), hora: horaAhora(), supervisor: P ? P.quien : '', orden: r.o, tecnico: r.tec,
+    sup_tecnico: supDe(r.tec) || '', actividad: r.cat || '', comuna: r.com || '',
+    estado_orden: r.est === 'Iniciado' ? `Iniciada (hace ${r.hace} min)` : (r.est === 'en ruta' ? 'En ruta' : (r.est || '')),
+    resultado: sel.value, observacion: obs,
+    distancia_m: (u && r.lat != null && r.lng != null) ? Math.round(kmEntre(u.lat, u.lng, +r.lat, +r.lng) * 1000) : '',
+    precision_m: u ? u.prec : '' };
+  $('fiscEnv').textContent = 'Subiendo…';
+  if (await enviarFisc(f)) { marcarHecha(f); $('dFisc').close(); }
+  else {
+    const pend = lsGet(FISC_PEND, []); pend.push(f); lsSet(FISC_PEND, pend);
+    $('fiscMsg').style.color = '#b7791f';
+    $('fiscMsg').textContent = 'Sin conexión con la planilla: quedó guardada en el celular y se sube sola después.';
+    setTimeout(() => $('dFisc').close(), 1800);
+  }
+  pintarCerca();
+});
+setInterval(() => { if (sesion() && !document.hidden) reintentarFisc(); }, 2 * 60 * 1000);
+
+/* Qué pasó con la orden DESPUÉS de la gestión del supervisor: la app pide a la planilla las fiscalizaciones
+   EN CURSO de los últimos 7 días (de TODOS los supervisores) y anota ¿Se completó? / Estado final / Código de cierre.
+   Lo hace cualquier equipo con la app abierta (cada 5 min, con los datos nuevos). Las de días anteriores las cierra
+   con la historia de la RM (rm_hist.json, hasta ayer). */
+function estadoFinalF(fecha, orden) {
+  if (fecha === D.fechaHoy) { const h = D.hoyOrden.get(orden); return h ? { est: h.est, cod: h.cod || '' } : null; }
+  const l = (D.porOrden.get(orden) || []).filter((r) => r.dia === diaAYmd(fecha)); if (!l.length) return null;
+  const r = l.find((x) => x.est === 'Completado') || l.find((x) => x.est === 'No Realizada') || l[0];
+  return { est: r.est, cod: r.cod || '' };
+}
+const compDe = (est) => est === 'Completado' ? 'SÍ' : ['No Realizada', 'Cancelado', 'Suspendido'].includes(est) ? 'NO' : 'EN CURSO';
+let SIGUIENDO = false;
+async function seguirFisc() {
+  const P = planFisc(); if (!P || SIGUIENDO || !D.listo) return; SIGUIENDO = true;
+  try {
+    const r = await fetch(P.url + '?token=' + encodeURIComponent(P.token) + '&tipo=fisc_pend');
+    const j = await r.json(); if (!j || !j.ok) return;
+    for (const a of j.filas || []) {
+      const e = estadoFinalF(a.fecha, a.orden); if (!e) continue;
+      const comp = compDe(e.est); if (comp === 'EN CURSO') continue;
+      if (comp === a.completo && e.est === a.estado && (e.cod || '') === (a.codigo || '')) continue;   // nada nuevo
+      await fetch(P.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ token: P.token, accion: 'resultado_f', id: a.id, completo: comp, estado: e.est, codigo: e.cod,
+          revisado: isoADia(hoyISO()) + ' ' + horaAhora() }) }).catch(() => {});
+    }
+  } catch (e) { /* sin señal: se intenta en la próxima carga */ }
+  finally { SIGUIENDO = false; }
+}
+
 /* ======================= PESTAÑAS E INICIO ======================= */
 document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
   document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
@@ -481,8 +638,9 @@ async function entrar() {
   await cargar();
   pintarCerca();
   if ($('qOrden').value) mostrarBusqueda();
+  await reintentarFisc(); seguirFisc();
 }
-setInterval(async () => { if (sesion() && !document.hidden) { await cargar(); if (!$('tabCerca').hidden) pintarCerca(); } }, 5 * 60 * 1000);
+setInterval(async () => { if (sesion() && !document.hidden) { await cargar(); if (!$('tabCerca').hidden) pintarCerca(); seguirFisc(); } }, 5 * 60 * 1000);
 setInterval(() => { if (sesion() && !document.hidden && !$('tabCerca').hidden) pintarCerca(); }, 60 * 1000);   // los minutos avanzan
 entrar();
 </script>
