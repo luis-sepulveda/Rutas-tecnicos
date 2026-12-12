@@ -135,7 +135,7 @@ a.tel{color:var(--teal);font-weight:700;text-decoration:none;white-space:nowrap}
     <section id="tabCerca">
       <div class="card">
         <h2>Técnicos cerca de mí</h2>
-        <p class="ayuda" style="margin-top:0">Solo altas y migraciones de 2 y 3 play: <b>iniciadas hace 15 minutos o menos</b> y <b>en ruta</b>. La distancia es hasta la casa de la orden (no es el GPS del técnico).</p>
+        <p class="ayuda" style="margin-top:0">Solo altas y migraciones de 2 y 3 play: <b>iniciadas hace 15 minutos o menos</b> y <b>en ruta</b>. Solo técnicos que están en la distribución de la semana (sin verticales). La distancia es hasta la casa de la orden (no es el GPS del técnico).</p>
         <div class="fila" style="margin-top:8px">
           <span class="ayuda" style="margin:0">Iniciadas hace hasta</span>
           <div class="seg" role="group" aria-label="Minutos">
@@ -162,15 +162,15 @@ const URL_HOY  = (location.protocol === 'file:' || /^(localhost|127\.)/.test(loc
    NO se escriben a mano: las pone armar_claves_cerca.bat (carpeta Rutas tecnicos) leyendo claves_cerca.txt. */
 /* Supervisor de cada técnico: sale de RM\Distribucion Semana Sxx.xlsx (hoja SemanaXX, columna Supervisor).
    Va CIFRADO con la llave de los datos; lo pone armar_claves_cerca.bat. Lista de [nombre del técnico, supervisor]. */
-const SUP_DIST = /*DIST_INICIO*/{"cifrado": "aesgcm1", "z": 1, "iv": "19XJYYYUCGE+TRl+", "datos": "a39qfKQldAmoWVY/G83juPjMxQ2XZoErIUg1Iu28hgBWhRwmq/d+lC4l6RmkoWBDD8+cpvba2LIfHpKO1tkmpX1UuyLYvhUKw2QP+R1cF/mHAPJzq1o2XDd+u5dDFq0VMJ64pV96seiQ3Dut8z2mqxOmcEqYTsSonrgW621G5T5KML3bFdStaINzLI10olN8PMJLXeK/HNefP3ciOTYrLGIlm26Wu460YXocOQ98lovPPn8K4gxRbU04ym8LfZPL6cNVOpA5FdJ9IQ06Rk2Y7EXDYueGfi+MZmm/NhqYfvceFjiynNF5nc88bK1moEsyhS82ky9JKiACR2mpkIdm/AIhk0dUwhQHK+01gvAJxx+jTLhgEZk/0Wok/7wPx8ezH4R6FAhPVZta3dAGhSo2sVCHeYPcxgVGaXsU5kUcCkUd816q2Wy40jSZKZ2LRbFb7R1VSC2t6lX7NR5ruqCnYfPJqBveWjlPgLVrhGtpe9yc3rX5SEoPCQLpsWAc2JYCMVcpuRqMwtugNsnVRXP25dTrWeXFqbEaW3pYvk4ExiMmv1jGzYEF9XCoho7i4tZP/RXCkuRiOiHRIHLLvM1wwmaf+RQq0nHy085lyzwtRUkKuhIFEyH+Dtvke0Mf1VwvrRSfuYqTDwUZf9Z8V0OsUwiJyjakOeS7mjUMC6grgLgXmVQXNK5YlI85KNZoIq/tBp3ZK/tnK92e7IlbSJPI/UjNBHItll0qxJRqk/P584Ga/yk1m1MWnfIzec2XeRcT17bjkl123oLG4EkJCEXMEbakc33DSlO+2nFah6+psUft9AHZXL5QNY7jO+k6JNzbp2afJnU1w/MW+nBAm1h4ePwNIcS6Av2hAIj03mW4zUwS4+M7sGQgQ9Pt/3X0gzRrVkpgsW+8PJb6D2okmf3Pn2SvRS5G635Zpy3J8e8DpwT6pYV12C36vsu2zVEDjWM+VMdf1qafN4f4ZZiFdwVToAsFFvMdThpl3MguilJ0BCWUzK3udUTx7ETvvcGPyr3xMoH5a7PQvOlZs02ujXx4/oUIbF5MyAQ8Ch9lIXhR3TeNtOe6N7vrr1go1uYSMplZDkFJObcij1XubG3aijol8EQgXnjF/KvumJe8NoBQMJ65DadAeSyP+O//+QPs/7op4yUy2nsWa0hHBn8cuQjS8Ngmezashcuqe0kXLL1Me609jrewcdnnTa2UP7sX1RC/R0qWfzQYdEWE+//jpytNNx2bWDK8raAYGP7hV/ApFU2slBJMFYaseiFHWJ9VN5/U4PLUssjAevUjKeZQ9jHfT/mQxT/A0T2Pku6F9aTqMgmyCSUZ1guMpteFwSQMtXBtHt1KQzut+o3NnUEAAU/7J3GmzuuRpl2H685wZZe5Rx6wftd/tACnmWRimygkQfmwUWwKdddfOUhx6y2QLQKv6pqvwoI5eqG6yUh6Yc2zM/LgxysHy9eVVrSQ6jT++wu1B0mzQe5SI0hds1Jx3nJgLR4dNk7IkPLCTkdOnvzYRi6s7OGksIACfTxmxEu61xEYG61XUHra7b7v3j4e1qRDviS61REVux0TBJkfu/bAKLD4I9A98OI+9aeHWsdWXxpyajC9OIS/yefN4vSELHvGlBNvn7yXvwBPSywDwbFmd/ozCAZOMEIpuiIRj1tjsV/L0Z4BSrZr+8qBurpb0mc9kjb+fmI5FucCPTAVyewx8BrRKCiYVGbmfVJvrAJagh36VWL7BiP7s4kx1mTVIzIHZfXKdVE8x2uUx0cHi7Ks252+3dYxWwR6AFLlj8F0Wto1U83Y5PYiboaBvBdZx4k95NM0qSV5XAeykVH68U21BgbwqxVEsfhn//naQaWqyzz0zK3U3XO59KCNehjNQzUqlCm1yYej2hyj2B0U5CVnh8rGmITPR7p4QWdtC2WTR9SJFFE+YUwwfpTWKOfupU5HcvdogodzKHCD8P4AiYn8smP+aaBaZRHdBarQRjzBAjbJu1J/m+4CskE+"}/*DIST_FIN*/;
+const SUP_DIST = /*DIST_INICIO*/{"cifrado": "aesgcm1", "z": 1, "iv": "WQ4duyPzBD39uZA6", "datos": "6E3G31z5ciyTuOHz8huC7CSz3YmFISlZE8qLUaNoI3z9wQsJ9j0Oco+UNiGS2HTV+JUyoH5QV3RObhwasuh79ASMGiIhsL7H++fPMte7y3I9pRHJbaF6qHCI7lWzL+oyFeqvDuTynCriGLSbNTdAtpSKuYULZNYyFVVcB4DPEPZe3JQ+t75d/28HIQW9hoz9vcAM1GJFjnDOU9rmvOf9BmLhRzcvmqsEN6wzB3VtGBfF05INBcKTLFOYUhH6wMxN5WFiuHlItew8UBOfGJsQQkIzlLsMelJvH6sJFn1HsaiUle68IRZdLn80+dOYFkZCCRQFbNv8PA3ne6AhQzl3sMS2W+um7No5V6BBJ1IuwFx+PCosn9NnS9zWBs3vkqFtfobPQolLB5fxwFrYBQxfGXko02T0tjpaia59vxi0FfTkUu1pP94n+VLs3cgqX9XtzKu2M2DmwtMrflT2mO9kLmFIlf6z9JSYAOylEJaz+ZnlO7QyYi5wy6W6CbjtmxjcEFpOMxawSn5JP2WyFuMwbhGJQnZGLwad+rbCUMnz59IJRvvDLvNGYnDxO1E4wr8sAi9IFFW/P5MVcj2OErHqF2ajWTet8btG8P+oANArcIT4QAmob2GLq7Xcir2xU4oy8DQACngkpZXlenZwcmaCP9XVtxu4OKbhkjkx+/gjZohCusCWT6Widh2MbB73kg563GgsmN1U6d214lUZYSHuTWpq+9pJUGADQa+xnTnglFw2hWVj10UwgK2a2UUVYDM76CYS++5y4Me8b5Xf27u0CAUcrss4yGMGMBmKjuZxOg0Canv1NMXqj7lMtur+8aeixc5NQQZvvBrG/e08O0FSj8t2N1tQtH0NJ03vAKVhFIqWpuaI+LtqY5xddCX64jIw3I6Sj4/UFAfYSBLOOqyI6+CWdty1Jce1n/C3seCqCQFrsvQyQiwIwHVGb2tgtT12BGFeloYjm9iMQV5nXH8PUEFOtvZtlMzxq2NzkcSMZ4hcxE2YNlgdb7jjNPomz/VsEa0S9MoYckDdPfeO5Mg3eRGEtpz462Y4KMnvlJM7z2Y0Evm6IYTvlIep9TZGh80szGfn4zWG8Ygso/TBLZnFCKnchs45xiUO3x5/JmfeccEyajtkKAukf2QIzqfdaLvIHeYS1sKMQHtsqlX02FyPIghkvy3Ekpum3OLnqn7R3ZKPXmJ/L8c9DM8mA8HG1fzlIu0tfzxiAIBUN9KJbTqAfDMPZ5BvPNjG6+m9ZnC9rQ57u10SIEzX7EGM1cVpkFdhiOdcFnO9UINknFwHrYeMe0VvCGEUojcbDtkm51IokdWDiIrQ4ts/YphPrH+AboGtlsRh4u7TWAdFAFZHBph/9/wP6DxAo5TysGpfVD+szBUK5HFpY0NnedmeZkWDdocGb30xRhIeRUJeaJVpQeeyBnjrJS7NEG81C40sIRwy1frBeHG5wE0LzFFZnI0Ge34sZad8Kh2sLhHjArULCQ7Bq+BlXQDu8G8FPAIsbZ48XUMQ7zPPKE68zXoFuI2veeOo43/qc8xdXtnswpny3p8jYrqfTgerMAvWp5L+3jdh02YGt4GPFYlJF08OHnDLJPHaveZAvXr1sryug+SINFMVzS9joMwO6CYjxsFIZDHuybvHuZ57z3GnvmJKuUsLCIdxC2Sp3i/YPP8sUFpXQ9eLic+Az0Z1N9FTmQdRBofsOxv0ujQb9Se6ikegnbSdfpNbIJUlBFB4hDIvbkZ+XWMAzHRNF0pYiE3UjzmwEez6JlkoWW8xGbmuQy6XKyGnER4Wf10OU3AzJljP+02zL/qu9PBvZrWqFk01hx+PFksy6L56LEQYywtSjEEHE3LNJv2UwJpvhMFdKW/vUMZy9lPFQUlQiuz38lFICLglQNCdIC5zG2CePbve2HEK9AVUjrh5j+/Wet6bLT7YhqCKQaUTxiNKWUy4vXof/YKbrD3+foytRc9Fo6bsg+n4FHkL0/ROzJWMMAi8SALz"}/*DIST_FIN*/;
 
 const SUP_CLAVES = [
 /*CLAVES_SUP_INICIO*/
-  {"h": "67fb66259ae280a196577afd71cce0a076a614b0764909a57bc20d2fff713b43", "quien": "Luis Sepúlveda", "s": "FSv2VMSBJlsCBhWLSti6Aw==", "iv": "F9HAUBTZSD2U+vwK", "w": "vgW1LeFqTtAokOZTnyT2zKJiGxBJ8DxxmfHyzebIgurjDtM5AljVHEtD3tRf8hWN"},
-  {"h": "5f72512a377280baaf151ec8f05eece6d7a3dcf7f92dbd9e851653ef5d72af83", "quien": "Pablo Mallea", "s": "JtRBX7SqBCyMnO0/W0urxA==", "iv": "QIvJGq72Rza5u0xB", "w": "QCmDDEW+nXfF/T+qMJyeHE6FjqBBauPXRnT2Vh65qgeJgOgzq8hSuaaNsQrbFsK6"},
-  {"h": "d2860056af1651f4145f2bd324ba117650150d1013b0be02a4d35fbb8082095f", "quien": "Gevelin Villareal", "s": "/0//dLYPIf37x4p8BwORJA==", "iv": "WIoUvFMaD/zIhOln", "w": "1EZZPlzNhmd6mL82pQ3+xxUQtTU3B7cK16cEkxHmccjluV82c2YsMpqdpJtwvL4U"},
-  {"h": "ef38a61a62011e6f47e9fa7e5304f846eabc10e56256150d47f60d6fad532358", "quien": "Alfredo Cumberbutch", "s": "FYiT+Vp5y9bSuVx1xxguKw==", "iv": "gI4f66I3aaE49KKl", "w": "VQOSuBRGKSdjoAurSGNIhJGGl9rMw5erisI/ATZs1Pqkht2uDbLvPgEyNH2D1CBL"},
-  {"h": "c5bab55a4ecb0223cd71ba23f4cd937923314d9413a404c6c3c2bfacb08cd711", "quien": "Rubén Murillo", "s": "5abUVQbnp4MDzdmsuj7UKQ==", "iv": "vzstVIVDrz7B0sOS", "w": "dh3qc+HxYO65NEG61HyzQnTn+prXqXCm6ks3PgsC8nfZG5T4O0+HWG95VzMmggFj"}
+  {"h": "67fb66259ae280a196577afd71cce0a076a614b0764909a57bc20d2fff713b43", "quien": "Luis Sepúlveda", "s": "uPYcK+lvQ0z6lbk0lqhxKA==", "iv": "M/9CSPn4f52WFlwi", "w": "Un37FgtKPvizG0T7GnUOv8BQR6oN/DjiRL7Ftl8EeHq6pKm/cQuBNh8O9tqnkFf/"},
+  {"h": "5f72512a377280baaf151ec8f05eece6d7a3dcf7f92dbd9e851653ef5d72af83", "quien": "Pablo Mallea", "s": "fbUX+oH7GFA/dwd/sxHHKA==", "iv": "VhHWa0At36jMGjk+", "w": "UO9BdccYv5eiJfi0FhmP3eGl6o9yRyGakIvVDtLqshrV3rY9N2avefI4M5IEv85N"},
+  {"h": "d2860056af1651f4145f2bd324ba117650150d1013b0be02a4d35fbb8082095f", "quien": "Gevelin Villareal", "s": "x8oYHnNFoGl9wcxQbSuCBw==", "iv": "eIE6u6h7r6N0hgAm", "w": "Cw+uWun9stXeSPXVRTsYSuhKovL0ENPuDeoQ3Fu7tvElsFawwv5CS4SLyIvy5t2f"},
+  {"h": "ef38a61a62011e6f47e9fa7e5304f846eabc10e56256150d47f60d6fad532358", "quien": "Alfredo Cumberbutch", "s": "TFFNqs8DS9LMvMbh8O8fYg==", "iv": "0BYYBpSBCWANL65p", "w": "S+8RIkzSGEfRN/3izRwvIeaNBquh+evUdGQ+gRgKMi5s7lP8hpUF/UR8xacFdgGL"},
+  {"h": "c5bab55a4ecb0223cd71ba23f4cd937923314d9413a404c6c3c2bfacb08cd711", "quien": "Rubén Murillo", "s": "DANaSt0jD+KQiAs74RwzWg==", "iv": "odafT9z3LDzKsjfS", "w": "1dulKFSLjIAJsog7KzUNODlY++NckvDhTih7WNQ3w5SAe5huVG+jLnebbNBvAP1i"}
 /*CLAVES_SUP_FIN*/
 ];
 
@@ -412,11 +412,13 @@ function kmEntre(a, b, c, d) {
   const x = Math.sin(dLa / 2) ** 2 + Math.cos(a * rad) * Math.cos(c * rad) * Math.sin(dLo / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(x));
 }
+/* 12-12: solo ordenes de tecnicos que estan en la distribucion de la semana (con supervisor); fuera verticales y otros. */
 function candidatas() {
   if (!D.fechaHoy || D.fechaHoy !== isoADia(hoyISO())) return [];   // solo con datos de HOY
   const ahora = minAhora(), out = [];
   for (const r of D.hoyOrden.values()) {
     if (!/^(Alta|Migraci[oó]n) [23] Play/i.test(r.cat || '')) continue;
+    if (DIST.length && !supDe(r.tec)) continue;   // no esta en la distribucion (ej. verticales)
     if (r.est === 'Iniciado') {
       const m = minHora(r.hi); if (m == null) continue;
       const hace = Math.max(0, ahora - m); if (hace > MAX_MIN) continue;
@@ -434,8 +436,8 @@ function pintarCerca() {
     const X = datosOrden(r.o); r.nrPrev = X.prev.filter((v) => v.est === 'No Realizada').length; r.visPrev = X.prev.length; });
   if (MI_POS) L.sort((a, b) => (a.km ?? 1e9) - (b.km ?? 1e9)); else L.sort((a, b) => (a.hace ?? -1) - (b.hace ?? -1));
   const ini = L.filter((r) => r.est === 'Iniciado').length;
-  const cab = `<p class="estadoDatos" style="margin:12px 2px 0">${L.length} ${L.length === 1 ? 'orden' : 'órdenes'} (${ini} ${ini === 1 ? 'iniciada' : 'iniciadas'}, ${L.length - ini} en ruta) · datos de las ${esc(D.act || '—')}${MI_POS ? '' : ' · sin tu ubicación: ordenadas por tiempo'}</p>`;
-  if (!L.length) { box.innerHTML = cab + `<div class="card vacio">Ahora no hay altas ni migraciones de 2 y 3 play iniciadas hace ${MAX_MIN} minutos o menos, ni en ruta.</div>`; return; }
+  const cab = `<p class="estadoDatos" style="margin:12px 2px 0">Técnicos de la distribución · ${L.length} ${L.length === 1 ? 'orden' : 'órdenes'} (${ini} ${ini === 1 ? 'iniciada' : 'iniciadas'}, ${L.length - ini} en ruta) · datos de las ${esc(D.act || '—')}${MI_POS ? '' : ' · sin tu ubicación: ordenadas por tiempo'}</p>`;
+  if (!L.length) { box.innerHTML = cab + `<div class="card vacio">Ahora no hay altas ni migraciones de 2 y 3 play de los técnicos de la distribución iniciadas hace ${MAX_MIN} minutos o menos, ni en ruta.</div>`; return; }
   box.innerHTML = cab + L.map((r) => {
     const mh = minHora(r.hi), tarde = mh != null && mh < minAhora();
     const est = r.est === 'Iniciado' ? `<span class="badge b-cur">Iniciada hace ${r.hace} min</span>`
