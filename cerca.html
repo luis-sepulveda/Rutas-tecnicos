@@ -84,6 +84,7 @@ th{font-size:12px;color:var(--mut);font-weight:600}
 .oc .sup{font-size:13.5px;color:var(--mut);margin-top:3px}
 .oc .sup.mio{color:var(--teal);font-weight:700}
 a.tel{color:var(--teal);font-weight:700;text-decoration:none;white-space:nowrap}
+.oc .telTec{font-size:13.5px;color:var(--mut);margin-top:2px}
 .oc .alerta{margin-top:8px;font-size:14px;color:var(--coral);font-weight:600}
 .oc .acc{display:flex;gap:8px;margin-top:10px}
 .oc .acc a,.oc .acc button{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;font-weight:700;text-decoration:none;font-size:15px}
@@ -161,15 +162,15 @@ const URL_HOY  = (location.protocol === 'file:' || /^(localhost|127\.)/.test(loc
    NO se escriben a mano: las pone armar_claves_cerca.bat (carpeta Rutas tecnicos) leyendo claves_cerca.txt. */
 /* Supervisor de cada técnico: sale de RM\Distribucion Semana Sxx.xlsx (hoja SemanaXX, columna Supervisor).
    Va CIFRADO con la llave de los datos; lo pone armar_claves_cerca.bat. Lista de [nombre del técnico, supervisor]. */
-const SUP_DIST = /*DIST_INICIO*/{"cifrado": "aesgcm1", "z": 1, "iv": "ED8ot9Anr9Z57bpM", "datos": "hR/B4772i7fq0Wk1F+lpk2qjGzPgfDzRm9ImH0qpoDNNDZZ9VDPhAxLb+zMXlnPSJjAhdyBVTZ6U7t+uq23JJwMV4Oc0mW8n20zuTHg6noSyYGjpHtg72Yx84B6S1WhDJmv2JEOHc2H8qOgUTd8Dq5d/v3BVAKhe6N89EGcN07O8IZi4SPrfmGwJdJGjvLu511Iu5vWS6HUGh2XYDOz/mu4hj3CjVhEW5OavNwKikunwoPvfFZ/C+c8YojtfS/a2X8iDla496XdgZPI5+LZiqzqmzzaNOszNTSkKrXAT86e7ThJCyQqLVH2AhPhf27XThKRHhEnLc03idsE19eZLFAG9sglTFHB5BmMT6j2DAI7AYpt4N1M7DCpx67q2gQfuac43Mz/NmKLj7C/0w6cS5sw/idE5y5zNntdHdN81BxcHd+Fl71BzOMVtSRw91swpZ2kOHTTpMhJiJEgM6JUMIIoEq8sqXbRmc+623zajj3VQJ1L4bxpm+FQPr9d8Cqc6nz2k1ePH7WADCIAnOXtj8YzSFTcX0Mh5GKIdlKC3JQvXV5Ngmgh2uwJCSqDTaphcocmzeZLiEzZmKOH+Eb9ZlpNMyLG0wIjcoattY/JOZxgnmsE/VNHJ1May0u5mmPSDpW5AStKfXtTA1Oh3+9dVhSuHsgdsijWG6Ymd7+dapXE58AWFajNP+R5I7uyR+2/Cl+wISIMI06D2B8fSm63ULs5n6O8e/VeQM8EKdUkz33SiyLH2OoBbKMxoMJ6KGU+1vAVpkORTcx4ccqPs167ryZSgs7QSdJg5b0QvyKo+21USJIDg0hM6J59PZBDp3ikQm/D5htSvr4MQG3OkcRydLIE4igTkg3NLRsXNTkFX3vj+HF59JMezzkFUVezDzpcuanB/XS/P+aoF4t1EBxQf0WYSrvJiT5YRP600OgqoRLGH/h1QZYMGE/ieEXXidrKv6VkB8jFZ/GRIggHsPB483HwIb3avBkByfNSqY/ESWi9gcaMFaoDigCI5tvQb2b1mqCgpQxDqMiDfg08+Hcae3kwwy//PBLWgEgcx+y1DGKF2SP6Pasv4AOm4nS+iXFnX/bqs8+T6nRVJRWLWvsQE6HrBtf5afyDhjSNpnk5K+CkjmJFOQ2F3H9jvhbose7GCv/K1UiFxLun+P/qOE0+mbrrU4zcYHYTwZo5e3s++CtKiseLp8A6GsaGybz/dUpaGRN1puxxk/chzCPWsVlPJvjtHG2WExA8gTolrDkcsimmnzoe4m8sQfFtqQsBaIBspV9tHMqT3YS6Bm2ksBAUzovkDg8beaobHvcXu50b3aC7wsWEwRbnIA9DMskbRuMadOB79vfdqf0APUxLiI1yFQwm25IHfWCk71s3cJruCNoLq4x71W9aEl2EPKd9okOvSy/AtYU5ExkgEtGpyWXeDNF7zAK9iDkMyg8MPqmvVU7oGWXY9V2S8q+WjD0HGurKe3fXyO+BOHupXtIjgVn07tBAbglFW7GL1Awb3ZJsu26/lwn6tsimFhPY2R/CsC9OO6/8bDxdDBocc97OSIs3EoxLIi68qwz3QXXjkfXC4u8A1yZW/qvCZEb2HaeacetBXBzItE3IIHNTpQjzP/F1ndXmXwe9QnjF+93K7nbu6YQWAfTt/Wx+WMMDp9b4QiQNm5MUEcKx+Up7OveVUnkQmUF94YBEX0FBL2KmFh1ac1dVOcPMUonchik6ExSajR9Uh6NH6zRwZgfeg0qPKjRGqmEOfbqex8BEUuYEq/4CgAyUqbisiIod5KoOmgSZicK+6OQsm4EGw+QxZ19hda9f8S7e4bPgSAJN9ifdmEQzGouI9VScDZEjplnOo7KpH04dxgv57DCH5R+HoAHrsOh/+hGKfSSz0BvfUKAD9v0f4sHaBzC2NzO4yL3cYzhwYz87lYCBdPcvr1JuwzC6i48CzFjBphO4gW3MI2CCAIfSP2iDy279nPzNZ5Kq4GPwAazB54GpB3yXQ6Eql"}/*DIST_FIN*/;
+const SUP_DIST = /*DIST_INICIO*/{"cifrado": "aesgcm1", "z": 1, "iv": "+fLeFoLSzGWyyHmO", "datos": "XgiykqY+PVAf2I/EOjl96Hp1C5TZs7qQd9U1woDD7j9HR+fsH+L8tEe/FVbvY0dejxKWLr1eaWUU+yk9lm/ugZiD64p2JJRtLtDDRJKSb/HCRyFKkJBEpd3kPLlExA/WnGyJzeRv6r8BTVK+XG3oP/PAP5XBHHyU/Iteg1OKyKkyOrvMRjkSIe3r43TzYvEaIbNn74u7xkpSCuUhAtsHTgP50nqPdCK5epe68B258s4OhWpTMNzQ/VAS8YihU8fcTC4aYJdaQ0dcFIiccJKWZPa4T5L177BgFioI76TVEvN1TljqHnn4Iz9SrbFcUnxiUfOusPPoQwmwI5UkWmkCO1RJ3qUeVtdhSQYUb2BMfOFaICwxYYmIwajNzOzNazs0kRr482vqoAIhowG8QucL9BM5EqudVTmh6oQIXBS2mNg1WBQyESUU6dPSgoGt5FOgTxRmkefE7zhmw9S+IKxlzCYNqRO/HkoCCwhy698R9YLZEnA/YnLh5SPqlCg+FD8vU/FHhw65pup/y7+0NKVSEiMcCWzZUpSZIpyLLa6xAzClNy9vFoxE5KUv+cQFAQ05PeAvOh+Go0Fi1R5jZvtACiGpV2McKjRKahplCYc3pDUQbA8X0fkvX+hd9f+0VKvMB/h8TbN8QNO1x51sbOS0zq8JktOLN2/Tvjq9dkU+hnMwHpMkYB//ume9xqNispJGdgIVetHYbA8S1rLYVptiBDgoHCjUR7qAjmjzqdHeyLB/Cw/mPa7a5blG8N7gBfAS8TCmAu6/cJlyEVTgJ9vsZA4wFepHLpRarx3lfnWejFQQWmpWb5lX70ufYFX34G40rfSKSi6HAhvVJrP/0sU23fAefBOQh/avGHwzJOfZAAfaQKSDUKxK4Onbv8OhhhnlffEHHYrl47swsn2CyoMuNlX1U+nmdtrN6yn0v6AGtq3g2ooaGMwdStjgB/meYKj3sJY9mUs0YCLQjxEyiuT0y2Flzz3jEwfdWto2PtoPgflj9baJRi2u5RNkEKTTCB7iSHBafw9RfuccVjX3agvMJDF+nHfWPm62chY/jGqs2ZrMqsSpt/LuwyXylZvNq4YqLXoqEdBk7B6z/UJMSxWjFr3jeC/lLfx/N408eq4smeFEtEyJEgy1k02tUO15lA9zF7wRZXPD9bH1xpNcwQvJCwaw4UszC5PhAAd80TyHb7bBT8doWc938kRxnATpv+NVsUMz5HJVHMeLlzcBwBy/Ssrd5JG4EbjC59WR9NC/GHXyRNrvGKDTMbezfl6LMU+qPqMMKUkSH9WgnuTZ6b5gvjfm0m9z6Q856zpBfENIQYzUGi1sDGMHTV8jfbPiwWwoZvoGAmJl9dL/msTq+oFp1bnawRngs3SiUbikwBDyi7MAyqIE3ei+NGVpBDUVzLiqf8dAKWQyUp+H38CnBoHLfqnlz/bXc+hIJqUlcMWlOzRdV5rBpLWEvgWsNIjE7ZAsPKexrLRfO79PZRyxdduTdpY8eWleWOg/bYgznCk="}/*DIST_FIN*/;
 
 const SUP_CLAVES = [
 /*CLAVES_SUP_INICIO*/
-  {"h": "67fb66259ae280a196577afd71cce0a076a614b0764909a57bc20d2fff713b43", "quien": "Luis Sepúlveda", "s": "yCQ9NnOJ9lYq4zwXxTMbRA==", "iv": "b5EbhTnjfY5+Oo57", "w": "qOXX9P0Q6R/URi3+c3486pV1qV+2vWLTbPLQp7BPfi8XkSuOOqDnznrNwSRlzOV1"},
-  {"h": "5f72512a377280baaf151ec8f05eece6d7a3dcf7f92dbd9e851653ef5d72af83", "quien": "Pablo Mallea", "s": "gsNfdmC0RMCDQ1SlIhkrUw==", "iv": "gXXtsW0dL5+r7xMR", "w": "EEeL5Vc8rOuqofOLWgglJalSkDVuLHFEQZlD0oi1R9gmO92yIuJBUxscEw+zqwnt"},
-  {"h": "d2860056af1651f4145f2bd324ba117650150d1013b0be02a4d35fbb8082095f", "quien": "Gevelin Villareal", "s": "6hrcNGMsvd99iM+dV+l5eA==", "iv": "HN2+9Iy7jbPOJpoF", "w": "HObC8oI8zdYtcj835y9PtbhKum/97x9Y1ojvP6aAO2nWObWVwnCeBf0A/54e3E6b"},
-  {"h": "ef38a61a62011e6f47e9fa7e5304f846eabc10e56256150d47f60d6fad532358", "quien": "Alfredo Cumberbutch", "s": "d39wrPtvDN3vuicQO6s7Dw==", "iv": "WRS1gPK4sS61zrDu", "w": "bZhZbjl/Fz5iG17aJxWeoUEWRAVTqitNz/tfJtW/ILGpJGRUkvLQ8HAZuf/gWdQ1"},
-  {"h": "c5bab55a4ecb0223cd71ba23f4cd937923314d9413a404c6c3c2bfacb08cd711", "quien": "Rubén Murillo", "s": "3N74O8ZF3L9nlw+q6bno6A==", "iv": "e6/TORrxT8OhjXaf", "w": "nQemyWS0O58uJG/mJxl3nv/tV95VeW936dak8rY/Qimech1o1R6r02pz3+XJ6gJg"}
+  {"h": "67fb66259ae280a196577afd71cce0a076a614b0764909a57bc20d2fff713b43", "quien": "Luis Sepúlveda", "s": "WtqzLd/POLAIFiV66zQVQw==", "iv": "UL+o7118gScRuaFk", "w": "J4qm5z4dxBV36ZJubYvYHqCKfALrqG466nfsS71UX+DD7ElVeT9WxfcdkSFXBh1N"},
+  {"h": "5f72512a377280baaf151ec8f05eece6d7a3dcf7f92dbd9e851653ef5d72af83", "quien": "Pablo Mallea", "s": "G7LR54LcTFgqakwyyAUddQ==", "iv": "dzLnmHb34YEwSwVZ", "w": "N0cAdssxEBm8YzXylJ0b7d/ERKY8Wk9wRsiXaY5gfDcBrRvHiSzy3oJbJsyB4osV"},
+  {"h": "d2860056af1651f4145f2bd324ba117650150d1013b0be02a4d35fbb8082095f", "quien": "Gevelin Villareal", "s": "wEIz1BChOSXDWFldwg029w==", "iv": "b+cKeDA7BItfKZFN", "w": "K4Qbv++nPZQsi+t/zK6m4AGTJDSqUXOYAyd97pXm03g+pQvX+InskLZtsEtVJ/A8"},
+  {"h": "ef38a61a62011e6f47e9fa7e5304f846eabc10e56256150d47f60d6fad532358", "quien": "Alfredo Cumberbutch", "s": "GIg6EZR0PneDioRC0EK5gA==", "iv": "5tULgPuDsSFP4ag1", "w": "vnCfLuFO6/8yAU1JMWN3kYA/jpKcY9LISp5V0WufnF7zSZkQTW2NcwUUB9auo6r2"},
+  {"h": "c5bab55a4ecb0223cd71ba23f4cd937923314d9413a404c6c3c2bfacb08cd711", "quien": "Rubén Murillo", "s": "ix8cdRjVFSFx2zXUcll7cQ==", "iv": "lTxI9QsIThki1QO9", "w": "ABUfM1z82zlZ1fO905CvXJupPKIXdhkOr5UqyhbzyNzdwzxzSvs4GGewl7svU98m"}
 /*CLAVES_SUP_FIN*/
 ];
 
@@ -364,7 +365,7 @@ function fichaOrden(o) {
       <b>Actividad</b><span>${esc(base.cat || base.fam)}</span>
       <b>Técnico</b><span>${esc(base.tec)}</span>
       <b>Supervisor</b><span>${esc(supDe(base.tec) || 'no está en la distribución')}</span>
-      <b>Contacto</b><span>${telHtml(base.tec) || 'sin contacto en la distribución'}</span>
+      <b>Fono técnico</b><span>${telHtml(base.tec) || 'sin contacto en la distribución'}</span>
       <b>Comuna</b><span>${esc(base.com)}</span>
       <b>Dirección</b><span>${esc(dirVer(base.d))}</span>
       <b>Franja</b><span>${esc(base.fr)}${hoy && hoy.hi ? ' · inicio ' + esc(hoy.hi) : ''}</span>
@@ -443,7 +444,8 @@ function pintarCerca() {
     return `<div class="oc">
       <div class="cab"><div><div class="km">${r.km != null ? (r.km < 1 ? Math.round(r.km * 1000) + ' m' : r.km.toFixed(1).replace('.', ',') + ' km') : '—'}</div></div>${est}</div>
       <div class="q">${esc(r.cat)} · ${esc(r.tec)}</div>
-      <div class="sup${esMio(supDe(r.tec)) ? ' mio' : ''}">${supDe(r.tec) ? (esMio(supDe(r.tec)) ? '★ Tu técnico' : 'Supervisor: ' + esc(supDe(r.tec))) : 'Supervisor: no está en la distribución'}${telHtml(r.tec) ? ' · ' + telHtml(r.tec) : ''}</div>
+      <div class="sup${esMio(supDe(r.tec)) ? ' mio' : ''}">${supDe(r.tec) ? (esMio(supDe(r.tec)) ? '★ Tu técnico' : 'Supervisor: ' + esc(supDe(r.tec))) : 'Supervisor: no está en la distribución'}</div>
+      ${telHtml(r.tec) ? `<div class="telTec">Técnico: ${telHtml(r.tec)}</div>` : ''}
       <div class="ayuda" style="margin:4px 0 0">${esc(dirVer(r.d))}, ${esc(r.com)} · franja ${esc(r.fr)} · ${esc(r.o)}</div>
       ${r.nrPrev ? `<div class="alerta">⚠ Esta casa ya quebró ${r.nrPrev} ${r.nrPrev === 1 ? 'vez' : 'veces'} (${r.visPrev} visitas desde el 01-10)</div>` : ''}
       <div class="acc"><a href="https://www.google.com/maps/dir/?api=1&destination=${dest}" target="_blank" rel="noopener">Cómo llegar</a><button type="button" data-ver="${esc(r.o)}">Ver historia</button></div>
