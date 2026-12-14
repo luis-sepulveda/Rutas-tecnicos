@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Avisos ITO · RM</title>
+<title>ITO · RM</title>
 <meta name="robots" content="noindex">
 <style>
-/* App de los ITOs de la RM (11-12-2026). El técnico avisa al ITO ANTES de derivar una orden:
-   el ITO busca la orden, ve cuántas veces se visitó y si se completó, decide y deja registro en la planilla.
-   Datos: rm_hist.json (días anteriores) y rutas_rm.json (hoy, cada 5 min), los dos CIFRADOS en la rama data de
-   Rutas-tecnicos. La llave de los datos queda guardada con la clave de cada ITO (ITO_CLAVES, la arma
-   armar_claves_itos.bat en el PC). Los avisos se guardan en la planilla "Avisos ITO RM" (Apps Script). */
+/* App de los ITOs de la RM. 11-12-2026: avisos antes de derivar. 14-12-2026: se reemplaza por dos botones:
+   EN VIVO  = "Mi ubicación" y los técnicos más cercanos (todas las órdenes en ruta o iniciadas de hoy).
+   A DISTANCIA = registro con número de petición, motivo (Sin moradores / Reagenda / Desiste / No factible),
+                 observación y la foto que el técnico manda por WhatsApp. Va a la hoja "Registros ITO" de la
+                 planilla "Avisos ITO RM" y la foto a la carpeta "Fotos ITO RM" del Drive de esa cuenta.
+   Datos: rm_hist.json (días anteriores) y rutas_rm.json (hoy, cada 5 min), CIFRADOS en la rama data de Rutas-tecnicos. */
 :root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0b111d);--card:light-dark(#fff,#141c2c);--ink:light-dark(#14213d,#e8edf6);--mut:light-dark(#5b6576,#9aa6ba);--line:light-dark(#dde2ea,#26314a);--navy:#14213d;--teal:#0e7c7b;--coral:#d64933;--amber:#e9a23b;--soft:light-dark(#f6f8fb,#101827)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip;padding-bottom:30px}
@@ -72,12 +73,41 @@ th{font-size:12px;color:var(--mut);font-weight:600}
 .fila input[type=date]{font:inherit;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 10px;background:var(--bg);color:var(--ink)}
 .barra{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--soft);margin:6px 0 2px}
 .tw{overflow-x:auto}
+.big2{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:620px;margin:12px auto 0}
+.big2 button{min-height:64px;border:0;border-radius:14px;background:#0d1730;color:#c9d3e6;font-size:17px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.big2 button small{font-size:12px;font-weight:500;color:inherit;opacity:.85}
+.big2 button[aria-pressed=true]{background:#fff;color:var(--navy)}
+.ubic{width:100%;background:var(--navy);color:#fff;border:0;font-weight:800;font-size:17px;min-height:56px}
+.oc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:10px}
+.oc .km{font-size:22px;font-weight:800;line-height:1;white-space:nowrap}
+.oc .cab{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.oc .q{font-weight:700;font-size:16px;margin-top:6px}
+.oc .alerta{margin-top:8px;font-size:14px;color:var(--coral);font-weight:600}
+.oc .acc{display:flex;gap:8px;margin-top:10px}
+.oc .acc a,.oc .acc button{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;font-weight:700;text-decoration:none;font-size:15px}
+.oc .acc a{background:var(--navy);color:#fff}
+.oc .acc button{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.hist{margin-top:10px}
+.mot{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mot label{display:flex;gap:8px;align-items:center;justify-content:center;text-align:center;border:1px solid var(--line);border-radius:12px;padding:12px 8px;min-height:56px;font-weight:700;background:var(--bg)}
+.mot input{position:absolute;opacity:0;pointer-events:none}
+.mot label:has(input:checked){border-color:var(--navy);background:var(--navy);color:#fff}
+.mot label:has(input:focus-visible){outline:3px solid var(--amber);outline-offset:2px}
+.foto{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.foto label.btnFoto{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 16px;border-radius:12px;border:2px dashed var(--teal);color:var(--teal);font-weight:800;cursor:pointer}
+.foto input{position:absolute;opacity:0;width:1px;height:1px}
+.foto img{max-width:120px;max-height:120px;border-radius:10px;border:1px solid var(--line);object-fit:cover}
+.ficha{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px}
+.muestra{background:#e9a23b;color:#14213d;text-align:center;font-weight:800;font-size:13px;padding:6px}
+.reg{border-bottom:1px solid var(--line);padding:8px 0;font-size:14px}
+.reg:last-child{border-bottom:0}
 </style>
 </head>
 <body>
+<div class="muestra" id="bandaMuestra" hidden>MUESTRA · lo que registres aquí NO se guarda en la planilla</div>
 
 <div id="login" hidden>
-  <div class="lgTop"><h1>Avisos ITO · RM</h1><p>Antes de derivar, el técnico avisa al ITO · Dominion</p></div>
+  <div class="lgTop"><h1>ITO · RM</h1><p>En vivo y a distancia · Dominion</p></div>
   <div class="login"><form id="fLog" autocomplete="on">
     <b>Entra con tu clave</b>
     <input id="pw" type="password" autocomplete="current-password" placeholder="Clave" autocapitalize="none" autocorrect="off" spellcheck="false" required>
@@ -90,39 +120,58 @@ th{font-size:12px;color:var(--mut);font-weight:600}
 <div id="app" hidden>
   <header class="top">
     <div class="in">
-      <div><small id="quienTxt">ITO</small><h1>Avisos antes de derivar</h1></div>
+      <div><small id="quienTxt">ITO</small><h1>ITO · RM</h1></div>
       <button class="sal" id="bSalir" type="button">Salir</button>
     </div>
-    <div class="tabs" role="tablist">
-      <button role="tab" aria-selected="true" data-tab="buscar" type="button">Buscar orden</button>
-      <button role="tab" aria-selected="false" data-tab="resumen" type="button">Resumen del día</button>
+    <div class="big2">
+      <button type="button" data-modo="vivo" aria-pressed="true">📍 En vivo<small>Técnicos cercanos</small></button>
+      <button type="button" data-modo="dist" aria-pressed="false">📝 A distancia<small>Registrar con foto</small></button>
     </div>
   </header>
 
   <main class="wrap">
     <div class="estadoDatos" id="estadoDatos">Cargando datos…</div>
 
-    <section id="tabBuscar">
+    <section id="secVivo">
       <div class="card">
-        <h2>¿Qué orden te avisó el técnico?</h2>
-        <form class="busca" id="fBusca">
-          <input id="qOrden" inputmode="text" autocomplete="off" placeholder="Ej.: 1-3PKL5289" aria-label="Número de orden">
-          <button type="submit">Buscar</button>
-        </form>
-        <p class="ayuda">Puedes escribir el número completo o solo el final (al menos 5 caracteres). Busca en las bandejas de hoy y en la historia de la RM desde el 01-10.</p>
+        <button class="ubic" id="bUbic" type="button">📍 Mi ubicación</button>
+        <p class="ayuda" id="ubicTxt">Toca el botón para ver los técnicos más cercanos a ti (órdenes de hoy en ruta o iniciadas).</p>
       </div>
-      <div id="resultado"></div>
+      <div id="cerca"></div>
     </section>
 
-    <section id="tabResumen" hidden>
+    <section id="secDist" hidden>
       <div class="card">
-        <h2>Resumen del día</h2>
-        <div class="fila">
-          <input type="date" id="fechaRes" aria-label="Día">
-          <button class="sec" id="bRes" type="button">Ver</button>
-          <button class="sec" id="bWsp" type="button">Copiar para WhatsApp</button>
-        </div>
-        <div id="resumen"></div>
+        <h2>Registrar a distancia</h2>
+        <form id="fReg" novalidate>
+          <div class="f"><label for="rPet">Número de petición</label>
+            <input id="rPet" autocomplete="off" placeholder="Ej.: 1-3PKL5289" style="text-transform:uppercase" required>
+            <div id="rFicha"></div></div>
+          <div class="f"><label>Motivo</label>
+            <div class="mot" role="radiogroup">
+              <label><input type="radio" name="rMot" value="Sin moradores"> Sin moradores</label>
+              <label><input type="radio" name="rMot" value="Reagenda"> Reagenda</label>
+              <label><input type="radio" name="rMot" value="Desiste"> Desiste</label>
+              <label><input type="radio" name="rMot" value="No factible"> No factible</label>
+            </div></div>
+          <div class="f"><label for="rObs">Observación</label>
+            <textarea id="rObs" placeholder="Qué informó el técnico, qué se ve en la foto…"></textarea></div>
+          <div class="f"><label>Foto (la que mandó el técnico por WhatsApp)</label>
+            <div class="foto">
+              <label class="btnFoto" for="rFoto">📷 Ingresar foto</label>
+              <input id="rFoto" type="file" accept="image/*">
+              <img id="rPrev" alt="Foto elegida" hidden>
+              <button class="sec" id="rQuitar" type="button" hidden>Quitar</button>
+            </div>
+            <p class="ayuda" style="margin-top:0">Guarda antes la foto de WhatsApp en el celular y elígela de la galería.</p></div>
+          <div class="err" id="rErr" aria-live="polite" style="text-align:left"></div>
+          <button class="prim" type="submit" id="bReg">Guardar registro</button>
+        </form>
+        <div id="msgReg" aria-live="polite"></div>
+      </div>
+      <div class="card">
+        <h2>Mis registros de hoy</h2>
+        <div id="misReg"></div>
       </div>
     </section>
   </main>
@@ -130,32 +179,23 @@ th{font-size:12px;color:var(--mut);font-weight:600}
 
 <script>
 /* ======================= CONFIGURACIÓN ======================= */
-/* La dirección de la planilla (Apps Script) y su permiso de escritura NO están escritos aquí: van CIFRADOS dentro
-   de la entrada de cada persona (p/pi en ITO_CLAVES) y solo se abren con una clave válida. Los pone
-   armar_claves_itos.bat desde claves_itos.txt (URL_PLANILLA) y token_planilla.txt. */
+const MUESTRA = false;   // true = muestra: no manda nada a la planilla
+/* La dirección de la planilla (Apps Script) y su permiso van CIFRADOS dentro de la entrada de cada persona
+   (p/pi en ITO_CLAVES). Los pone armar_claves_itos.bat desde claves_itos.txt y token_planilla.txt. */
 let SCRIPT_URL = '', TOKEN = '';
 const RAW = 'https://raw.githubusercontent.com/luis-sepulveda/Rutas-tecnicos/data/';
-const URL_HIST = (location.protocol === 'file:' || /^(localhost|127\.)/.test(location.hostname)) ? 'rm_hist.json' : RAW + 'rm_hist.json';
-const URL_HOY  = (location.protocol === 'file:' || /^(localhost|127\.)/.test(location.hostname)) ? 'rutas_rm.json' : RAW + 'rutas_rm.json';
+const LOCAL = location.protocol === 'file:' || /^(localhost|127\.)/.test(location.hostname);
+const URL_HIST = LOCAL ? 'rm_hist.json' : RAW + 'rm_hist.json';
+const URL_HOY  = LOCAL ? 'rutas_rm.json' : RAW + 'rutas_rm.json';
 
-/* Claves de las personas: h = huella de la clave; s/iv/w = la llave de los datos guardada con esa clave.
-   p/pi = la dirección y el permiso de la planilla, cifrados con la misma clave.
-   NO se escriben a mano: las pone armar_claves_itos.bat (carpeta Rutas tecnicos) leyendo claves_itos.txt. */
 const ITO_CLAVES = [
 /*CLAVES_ITOS_INICIO*/
-  {"h": "9efe0ef2ad8c8ef49dba47d073637f211f3ddccd07482d31d2ab1092221d2ff9", "quien": "Felipe Salamanca · ITO", "s": "P/lNrGbHEz6HC6vKApaHIg==", "iv": "Om+TQBXSDZR6QXyC", "w": "7wzIw+B0RXf3lbv22rPPkdhAQ1sdiBZMya94/LvChRvVdcdRulP8ZoKPnsCaX6Tw", "pi": "ELxZnQNuQdStST9a", "p": "B6L+mB/XN6Eyh8qdPPmt9YyT0IvJDarmIMqdHXs2zRqFVtAvf6s56/Slwdg9oHFlihzEYfv829nJdeuUF8ugb8uVRNWM0UKUJ5+GmpuVu0LZxog56CZ5iCgoTnJrSTfUaNmX6zZYZIznnQN/Vy0YoHHVRJKrDV/WqBfkyzYBpkuRv+BfHEZhzaUTDmh0FaJqOx+p6vF1dB06YpbefkdaBJvbyjg9R+zPFOR1ZsFPnNEYBabso7XMeqzk"},
-  {"h": "fab0525d51abf95770e976936196d76ab3139a9571f5f1f627d467b661a71bfb", "quien": "Crystal Martínez · ITO", "s": "v1bbzX7CurRDG6pulF8WvA==", "iv": "JoV18R98Zdwkjhbm", "w": "npnh2d13J0gg7SUQmO5t67dx18O129SMzj9uhkJsgy5XP7FKXS0nYg8oT0gwZHyJ", "pi": "ve8WfIUez4Vodw6D", "p": "/CwG6L2yD8uNFpwMix2PrPBZCs9xR3aEzz7Cole11r/4/zQxor3ygjldawsTsfVQtZSMF5y9L2ku/tJnCFvFUX6ZS91MnNmKBDE3SyuPskdXKBi07o977gC97gCmwiB3iv0CDCfhMVFAeRAcv9xjHkyyRddjV0kHDOjpC49r5dQA8jHK+m1syY5pyVct0gwZA0yi7iTlOBi6uEMlCIxntxNWIgk9vdj72gCSKRrknRGGRMbFifJI/Qyu"},
-  {"h": "25a72ccfa363badfe3db350620efa550cdea95f24758e4aa6970eb2ae14c8c02", "quien": "Luis Sepúlveda", "s": "92Y5fHn8RiO6lTCANg/8IQ==", "iv": "q5lU/IIE/UJNC5UB", "w": "YIJuv1aFL2WSTAYomK/BI7pu8k9VIRvHpbaMVaia+zOkCpTcf3VQRc1/lDurXECw", "pi": "L+Wno5m9UcKZXJk5", "p": "ssoCS8U8N9NExR4qci1zl6J6iJZa4j9RN/rqgiNu6PCY4MHq2ftAQmaDDC3Fknet8sxX+KmmQPLxTFhjRpDaZIGF7r0oWAfo5J5Jx4txrtcFhFJnMQJrbRzQOswux+qw034F2Si1xMglpz8IQv6LLiV+A7pA2xDS4KwAImtEN7EbO0wjZeVnQ0/nx5kpRQmWdLEi7Vhbyh4KR3XmhER886VE39BbDa14mXfj5zNkgcl5yhgUq7lsouNz"},
-  {"h": "a8fdae119b4de39286d9c105659ab8565e5e7b1f58b7cfc3411e1b0a205693ab", "quien": "Karina Ortega", "s": "V7pPj55ZVsheEImsJzxUtA==", "iv": "in9WTF1J0AKETMtS", "w": "WgLWJOyPnjjW0Icv4M4aaWd3k7lEfZuhnqGDLs3OGXnNZ1bQfTTwpC0ijyZCRZI9", "pi": "nz4sCcEyREvO1q6e", "p": "fhZcixdr/uJJ4hZGUwYujuZcpQHtgqo1tRwOREsTfnr/qaGILiXkJt/EMIjSJjxImNCOejC4nAOJDT1dtDF3aRAcSV1kJbGetJjgQ1Jo56Vm8yvuoBFUFPWVbVXGa84VNkQmx4N70rJvnQlVn66w9lW79jrDBHdmoxaCYrrbQG5sKJ1iP9LIAjDexSjdQ7GjpYb2IAi7oor+SVWrm/CmJAB0xbE6MUYMRzfqMI9vxhraUGNd6jRNtNYF"}
+  {"h": "9efe0ef2ad8c8ef49dba47d073637f211f3ddccd07482d31d2ab1092221d2ff9", "quien": "Felipe Salamanca · ITO", "s": "2UZl8ZvrUJOISXBvP8kdkQ==", "iv": "ejn1nv5hsp3ETg9L", "w": "g27NJV6S0esLHexB3srk+4XKr8k9WwNVcn8YKlsU2Fqk8Rb80NSIvPZ6YOt7a/4D", "pi": "i5d/3FUhlJL43M6Q", "p": "muZAZ24R7/cp1Aw21J9iMdVaZMoQj1cIlZ40gPDie2A240FidKpeTX9Rcp2UnzXhJ0OSEPF1wIIrUI9jbDXWYXI2R5HTRdLK8pruKKr87PJy5Kt2otSXOpe7sgbYlV+fRnEkaudib0LF2nCYZIM/tzqm7LOZIi/X/Y4wT7K2rezabU/mK5CqnTxC19PJ99VBu/A1q5WzwxqgE8zpWFRzXb1FiBE9ikAD9DXU5E9PrTgBnE1l7lh//FKv"},
+  {"h": "fab0525d51abf95770e976936196d76ab3139a9571f5f1f627d467b661a71bfb", "quien": "Crystal Martínez · ITO", "s": "/j3BPygDia4zgKxEKsDteQ==", "iv": "/HGB+TKEP7JBhUQs", "w": "21cjEB1efw1+uObcHjVEFHLyTHqNbAIxYmmM+AZRiH8WJDV1sDoGSRx0LDxL8rh1", "pi": "9FlDyHKNhPYirQkK", "p": "kXktDxUsycroPBQBuFOADx/Wb0I7/P+48ZEjkHx6ugx01mmnb3X9ciDD0pa9kKt3UZSvSAN/bxksYmNRPWD+p+crgYpZvE+R36VMXqY35PobWadi0zbptc+4dtBdfOfUlVQ6qkMgIH0hbi7vZ2Dushi+knSI1q75P6Bvx+6xZbkCnj1a5d4oU4X8t8Ar+dfBH5DpHGUbVVDH91obbkJJk2K+1j8HE1NwGWvXzoRlKU7dfXfye9Tb1OjR"},
+  {"h": "25a72ccfa363badfe3db350620efa550cdea95f24758e4aa6970eb2ae14c8c02", "quien": "Luis Sepúlveda", "s": "kvsQSwnTpBQRdhI20ug8ew==", "iv": "TWerTgV6IGGFaupT", "w": "+XapZhIvWx3tKpobgulOqiKomgIA7sGXaLO1EzJc7g83zoG0DkEYIQXtfDpc77Ft", "pi": "SmHafWPWbLXwVf+l", "p": "GzFu8/roj/8Nu22nR9ZpqN7dkeMq0udIfSx1zHJPUgJo6BC7RojtSN3D3SPukDEj2S3qenLHadil4d4zeIOmA3TGZbraAR8cgF7b1NtRY2TSMsooO6hfxClaRY+G0OAtcv7vpohD9yFVykI6oWt/vFwRNh9VYbHdYw4deHjoVoaGrlXXMAqFD+XuMQAGi8EBGct25B7Va9g5JUNGQ+OMYLSze3DXPsnmS6tJwY0iF2WY4kaE3CwQQIWb"},
+  {"h": "a8fdae119b4de39286d9c105659ab8565e5e7b1f58b7cfc3411e1b0a205693ab", "quien": "Karina Ortega", "s": "PzYQIT9EVqSq12Xk7D5U5g==", "iv": "pknd4nN6BJwS0h1z", "w": "5x6QuyJ9yEArOKFvvbbKiNzkDqjN0R3i8ivYVssijNf/Im32P5vu4ZsMZBJkTgKB", "pi": "dGHO/Lau5iX8nBjG", "p": "OFKb+wcb6XyrvXpyEWtflRtEKFVW+0rn6dKO94Oo6a4LlZ7ow114MPqkBzYkDJkQnbSI9ywuImKJj2yg2mS9TxYMD7+/SmmBBmI+fUDyez1H+iqjDWDTo3hlQH1u5LQ4AZlBSoEBhHP1HKqt7Ea55EXwcVmxh6WyvGO7SZJhXfJm1SdftRgcF/PpFk8g47qwFXNIBDJvUoeahO0ZnZ8EU24mJL9HVdBfcWp/MJ54mm4kYE9yaXnkkCTi"}
 /*CLAVES_ITOS_FIN*/
 ];
-
-const MOTIVOS = ['Sin moradores', 'Cliente reagenda', 'Cliente desiste', 'Dirección incorrecta o no encontrada',
-  'Problema de red / NAP / ductos', 'Sin acceso a la vivienda', 'Falta de material o equipo', 'Otro'];
-const DECISIONES = [
-  { v: 'No se deriva', t: 'No se deriva: el técnico sigue intentando' },
-  { v: 'Se deriva', t: 'Se deriva: la causa está validada' },
-  { v: 'Pasa al supervisor', t: 'Pasa al supervisor' }];
 
 /* ======================= UTILIDADES ======================= */
 const $ = (id) => document.getElementById(id);
@@ -176,6 +216,14 @@ const claveDir = (d) => String(d || '').toUpperCase().normalize('NFD').replace(/
   .replace(/,\s*[^,]*$/, '').replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 const dirVer = (d) => String(d || '').replace(/,\s*SANTIAGO\s*$/i, '');
 const famDe = (t) => { t = String(t || '').toLowerCase(); return t.startsWith('alta') ? 'Altas' : t.startsWith('migra') ? 'Migraciones' : t.startsWith('repara') ? 'Reparaciones' : t; };
+const minHora = (h) => { const m = /^(\d{1,2}):(\d{2})/.exec(h || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+const minAhora = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+function kmEntre(a, b, c, d) {
+  const R = 6371, rad = Math.PI / 180, dLa = (c - a) * rad, dLo = (d - b) * rad;
+  const x = Math.sin(dLa / 2) ** 2 + Math.cos(a * rad) * Math.cos(c * rad) * Math.sin(dLo / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+const kmTxt = (k) => k == null ? '—' : k < 1 ? Math.round(k * 1000) + ' m' : k.toFixed(1).replace('.', ',') + ' km';
 
 /* ======================= ENTRADA ======================= */
 async function huella(clave) {
@@ -245,7 +293,7 @@ function indexar() {
   if (T && T.tecnicos) {
     for (const [tec, lista] of Object.entries(T.tecnicos)) for (const x of lista) {
       const r = { dia: diaAYmd(D.fechaHoy), fam: famDe(x.t), cat: x.cat || x.t, est: x.e, cod: x.cie || '', der: x.der || '', fr: x.f || '',
-        tec: limpiarTec(tec), com: x.com || '', o: x.o, d: x.d || '', hi: x.hi || '', hf: x.hf || '', hoy: true };
+        tec: limpiarTec(tec), com: x.com || '', o: x.o, d: x.d || '', hi: x.hi || '', hf: x.hf || '', lat: x.lat, lng: x.lng, hoy: true };
       const prev = D.hoyOrden.get(r.o);
       const pri = { 'Completado': 0, 'No Realizada': 1, 'Iniciado': 2, 'en ruta': 3, 'Pendiente': 4, 'Suspendido': 5, 'Cancelado': 6 };
       if (!prev || (pri[r.est] ?? 9) < (pri[prev.est] ?? 9)) D.hoyOrden.set(r.o, r);
@@ -265,207 +313,206 @@ async function cargar() {
   if (h.status === 'rejected' && t.status === 'rejected') $('estadoDatos').textContent = 'No se pudieron bajar los datos. Revisa internet o vuelve a entrar con tu clave.';
 }
 
-/* ======================= BUSCAR ======================= */
-function buscarOrden(q) {
-  q = q.toUpperCase().replace(/\s+/g, '');
-  if (!q) return [];
-  const todas = new Set([...D.porOrden.keys(), ...D.hoyOrden.keys()]);
-  if (todas.has(q)) return [q];
-  if (todas.has('1-' + q)) return ['1-' + q];
-  if (q.length < 5) return [];
-  return [...todas].filter((o) => o.endsWith(q) || o.includes(q)).slice(0, 8);
-}
 function badge(est) {
   const c = est === 'Completado' ? 'b-ok' : est === 'No Realizada' ? 'b-nr' : (est === 'Cancelado' || est === 'Suspendido') ? 'b-x' : 'b-cur';
   return `<span class="badge ${c}">${esc(est || '—')}</span>`;
 }
-function siNo(lista, hoy) {
-  if (lista.some((r) => r.est === 'Completado') || (hoy && hoy.est === 'Completado')) return { t: 'SÍ', c: 'si' };
-  if (hoy && !['No Realizada', 'Cancelado', 'Suspendido'].includes(hoy.est)) return { t: 'EN CURSO', c: 'cur' };
-  return { t: 'NO', c: 'no' };
-}
+/* Visitas a la dirección de la orden (VTR cambia el número al reagendar: se cuenta por dirección) */
 function datosOrden(o) {
   const hist = (D.porOrden.get(o) || []).slice().sort((a, b) => a.dia.localeCompare(b.dia));
   const hoy = D.hoyOrden.get(o);
   const base = hoy || hist[hist.length - 1];
+  if (!base) return null;
   const kd = claveDir(base.d);
-  /* VTR cambia el número de orden al reagendar: las visitas se cuentan POR DIRECCIÓN (todas las órdenes de la casa) */
   const enDir = (kd ? (D.porDir.get(kd) || []) : hist).filter((r) => r.est === 'Completado' || r.est === 'No Realizada');
   const hoyDir = [...D.hoyOrden.values()].filter((r) => (kd ? claveDir(r.d) === kd : r.o === o) && (r.est === 'Completado' || r.est === 'No Realizada'));
-  const vis = enDir.concat(hoyDir);
-  const prev = enDir.concat(hoyDir.filter((r) => r.o !== o));                   // lo que pasó ANTES de este aviso
-  return { hist, hoy, base, vis, prev, kd };
+  const prev = enDir.concat(hoyDir.filter((r) => r.o !== o));
+  return { hist, hoy, base, vis: enDir.concat(hoyDir), prev };
 }
-function fichaOrden(o) {
-  const { hist, hoy, base, vis } = datosOrden(o);
-  const visitas = vis.length, quiebres = vis.filter((r) => r.est === 'No Realizada').length;
-  const sn = siNo(hist, hoy);
-  const ordenes = new Set(vis.map((r) => r.o)).size;
-  const filas = vis.slice().sort((a, b) => (b.dia + (b.hoy ? 1 : 0)).localeCompare(a.dia + (a.hoy ? 1 : 0))).slice(0, 20)
-    .map((r) => `<tr${r.o === o ? ' style="font-weight:600"' : ''}><td class="nw">${r.hoy ? 'Hoy' : ymdADia(r.dia).slice(0, 5)}</td><td>${badge(r.est)}<small>${esc(r.cod)}</small></td><td>${esc(r.tec)}<small>${esc(r.fam)} · ${esc(r.o)}${r.o === o ? ' (esta orden)' : ''}</small></td></tr>`).join('');
-  return `
-  <div class="card">
-    <div class="fila" style="justify-content:space-between"><h2 style="margin:0">${esc(o)}</h2>${hoy ? badge(hoy.est) + ' <span class="badge">hoy</span>' : '<span class="badge">no está en las bandejas de hoy</span>'}</div>
-    <div class="kv" style="margin-top:10px">
-      <b>Actividad</b><span>${esc(base.cat || base.fam)}</span>
-      <b>Técnico</b><span>${esc(base.tec)}</span>
-      <b>Comuna</b><span>${esc(base.com)}</span>
-      <b>Dirección</b><span>${esc(dirVer(base.d))}</span>
-      <b>Franja</b><span>${esc(base.fr)}${hoy && hoy.hi ? ' · inicio ' + esc(hoy.hi) : ''}</span>
-    </div>
-    <div class="big3">
-      <div><strong>${visitas}</strong><span>veces visitada esta dirección</span></div>
-      <div><strong class="no">${quiebres}</strong><span>de esas, no realizadas</span></div>
-      <div><strong class="${sn.c}">${sn.t}</strong><span>¿Se completó esta orden?</span></div>
-    </div>
-    <p class="ayuda">VTR cambia el número de orden cuando reagenda, por eso las visitas se cuentan por dirección (todas las órdenes de la casa desde el 01-10${ordenes > 1 ? `; aquí hay ${ordenes} órdenes distintas` : ''}). Solo cuentan las completadas y las no realizadas.</p>
-    <h3>Visitas a esta dirección</h3>
-    ${filas ? `<div class="tw"><table><thead><tr><th>Día</th><th>Estado y código de cierre</th><th>Técnico · actividad · orden</th></tr></thead><tbody>${filas}</tbody></table></div>` : '<p class="vacio">Es la primera vez que se va a esta dirección (desde el 01-10).</p>'}
-  </div>
-  ${formAviso()}`;
+function tablaVisitas(o, vis) {
+  const filas = vis.slice().sort((a, b) => (b.dia + (b.hoy ? 1 : 0)).localeCompare(a.dia + (a.hoy ? 1 : 0))).slice(0, 15)
+    .map((r) => `<tr${r.o === o ? ' style="font-weight:600"' : ''}><td class="nw">${r.hoy ? 'Hoy' : ymdADia(r.dia).slice(0, 5)}</td><td>${badge(r.est)}<small>${esc(r.cod)}</small></td><td>${esc(r.tec)}<small>${esc(r.fam)} · ${esc(r.o)}</small></td></tr>`).join('');
+  return filas ? `<div class="tw"><table><thead><tr><th>Día</th><th>Estado y cierre</th><th>Técnico · orden</th></tr></thead><tbody>${filas}</tbody></table></div>`
+    : '<p class="vacio">Primera visita a esta dirección (desde el 01-10).</p>';
 }
-function formAviso() {
-  return `
-  <div class="card" id="cAviso">
-    <h2>Registrar el aviso</h2>
-    <form id="fAviso">
-      <div class="f"><label for="aMot">¿Por qué quiere derivar el técnico?</label>
-        <select id="aMot" required><option value="">Elige el motivo</option>${MOTIVOS.map((m) => `<option>${esc(m)}</option>`).join('')}</select></div>
-      <div class="f"><label>¿Qué decides?</label><div class="dec">
-        ${DECISIONES.map((d, i) => `<label><input type="radio" name="aDec" value="${esc(d.v)}" ${i ? '' : 'required'}> ${esc(d.t)}</label>`).join('')}</div></div>
-      <div class="f"><label for="aTic">Ticket de la plataforma (si hay)</label><input id="aTic" autocomplete="off"></div>
-      <div class="f"><label for="aCom">Comentario</label><textarea id="aCom" placeholder="Qué te dijo el técnico, qué revisaste…"></textarea></div>
-      <button class="prim" type="submit" id="bGuardar">Guardar aviso</button>
-    </form>
-    <div id="msgAviso"></div>
-  </div>`;
-}
-function mostrarBusqueda() {
-  const q = $('qOrden').value; const res = $('resultado');
-  if (!D.listo) { res.innerHTML = '<div class="card vacio">Esperando los datos…</div>'; return; }
-  const hits = buscarOrden(q);
-  const toa = D.hoy && D.hoy.toa && D.hoy.toa.estados ? D.hoy.toa.estados : {};
-  const qq = q.toUpperCase().replace(/\s+/g, ''), kq = toa[qq] ? qq : toa['1-' + qq] ? '1-' + qq : '';
-  if (!hits.length && kq) { res.innerHTML = `<div class="card"><h2>${esc(kq)}</h2><p>Hoy salió de las bandejas: <b>${esc(toa[kq].estado)}</b>. ${esc(toa[kq].nota || '')}</p></div>`; return; }
-  if (!hits.length) { res.innerHTML = `<div class="card"><p class="vacio">No encontré la orden <b>${esc(q.toUpperCase())}</b> ni en las bandejas de hoy ni en la historia de la RM (desde el 01-10). Revisa el número.</p></div>`; return; }
-  if (hits.length > 1) {
-    res.innerHTML = `<div class="card"><h2>Encontré ${hits.length} órdenes</h2>${hits.map((o) => `<button class="sec" style="width:100%;margin-top:8px" data-o="${esc(o)}" type="button">${esc(o)}</button>`).join('')}</div>`;
-    res.querySelectorAll('[data-o]').forEach((b) => b.addEventListener('click', () => { $('qOrden').value = b.dataset.o; mostrarBusqueda(); }));
-    return;
-  }
-  const o = hits[0]; res.innerHTML = fichaOrden(o);
-  const X = datosOrden(o);
-  $('fAviso').addEventListener('submit', (e) => { e.preventDefault(); guardarAviso(o, X.base, X.prev.length, X.prev.filter((r) => r.est === 'No Realizada').length, X.hoy ? X.hoy.est : 'no está hoy'); });
-}
-$('fBusca').addEventListener('submit', (e) => { e.preventDefault(); mostrarBusqueda(); });
 
-/* ======================= GUARDAR EN LA PLANILLA ======================= */
-const conPlanilla = () => /^https:\/\/script\.google\.com\//.test(SCRIPT_URL) && !!TOKEN;
-function pendientes() { try { return JSON.parse(localStorage.getItem('itoPend') || '[]'); } catch (e) { return []; } }
-function guardarPend(l) { try { localStorage.setItem('itoPend', JSON.stringify(l)); } catch (e) {} }
-function locales() { try { return JSON.parse(localStorage.getItem('itoLocal') || '[]'); } catch (e) { return []; } }
+/* ======================= BOTONES EN VIVO / A DISTANCIA ======================= */
+document.querySelectorAll('[data-modo]').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-modo]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  $('secVivo').hidden = b.dataset.modo !== 'vivo'; $('secDist').hidden = b.dataset.modo !== 'dist';
+  if (b.dataset.modo === 'dist') pintarMisReg();
+}));
+
+/* ======================= EN VIVO: TÉCNICOS CERCANOS ======================= */
+/* Todas las órdenes de HOY "en ruta" o "Iniciado" (altas, migraciones y reparaciones).
+   La posición del técnico = la casa de esa orden (lat/lng del export en rutas_rm.json). */
+let MI_POS = null;
+const abiertas = new Set();
+function candidatas() {
+  if (!D.fechaHoy || D.fechaHoy !== isoADia(hoyISO())) return [];
+  const out = [];
+  for (const r of D.hoyOrden.values()) if (r.est === 'Iniciado' || r.est === 'en ruta') out.push({ ...r });
+  return out;
+}
+function pintarCerca() {
+  const box = $('cerca');
+  if (!D.listo) { box.innerHTML = '<div class="card vacio">Esperando los datos…</div>'; return; }
+  if (D.fechaHoy !== isoADia(hoyISO())) { box.innerHTML = `<div class="card vacio">Los datos son del ${esc(D.fechaHoy)}, no de hoy: todavía no parte el monitor.</div>`; return; }
+  const L = candidatas(), ahora = minAhora();
+  L.forEach((r) => {
+    r.km = (MI_POS && r.lat != null && r.lng != null && r.lat !== '') ? kmEntre(MI_POS.lat, MI_POS.lng, +r.lat, +r.lng) : null;
+    const X = datosOrden(r.o); r.vis = X ? X.vis : []; r.nrPrev = X ? X.prev.filter((v) => v.est === 'No Realizada').length : 0; r.visPrev = X ? X.prev.length : 0;
+    const m = minHora(r.hi); r.hace = r.est === 'Iniciado' && m != null ? Math.max(0, ahora - m) : null;
+  });
+  if (MI_POS) L.sort((a, b) => (a.km ?? 1e9) - (b.km ?? 1e9));
+  else L.sort((a, b) => (a.est === b.est ? 0 : a.est === 'Iniciado' ? -1 : 1) || (a.hace ?? 1e9) - (b.hace ?? 1e9));
+  const ini = L.filter((r) => r.est === 'Iniciado').length;
+  const cab = `<p class="estadoDatos" style="margin:12px 2px 0">${L.length} ${L.length === 1 ? 'técnico' : 'técnicos'} trabajando o en camino (${ini} ${ini === 1 ? 'iniciado' : 'iniciados'}, ${L.length - ini} en ruta) · datos de las ${esc(D.act || '—')}${MI_POS ? ' · del más cercano al más lejano' : ' · sin tu ubicación'}</p>`;
+  if (!L.length) { box.innerHTML = cab + '<div class="card vacio">Ahora no hay técnicos en ruta ni con órdenes iniciadas.</div>'; return; }
+  box.innerHTML = cab + L.map((r) => {
+    const mh = minHora(r.hi), tarde = mh != null && mh < ahora;
+    const est = r.est === 'Iniciado' ? `<span class="badge b-cur">Iniciada${r.hace != null ? ' hace ' + r.hace + ' min' : ''}</span>`
+      : `<span class="badge">${r.hi ? (tarde ? 'En ruta · debía llegar ' + esc(r.hi) : 'En ruta · llega ~' + esc(r.hi)) : 'En ruta'}</span>`;
+    const dest = (r.lat != null && r.lng != null && r.lat !== '') ? `${r.lat},${r.lng}` : encodeURIComponent(dirVer(r.d) + ', ' + r.com);
+    const ab = abiertas.has(r.o);
+    return `<div class="oc">
+      <div class="cab"><div class="km">${MI_POS ? kmTxt(r.km) : ''}</div>${est}</div>
+      <div class="q">${esc(r.tec)}</div>
+      <div class="ayuda" style="margin:2px 0 0">${esc(r.cat || r.fam)} · ${esc(r.o)}</div>
+      <div class="ayuda" style="margin:2px 0 0">${esc(dirVer(r.d))}, ${esc(r.com)} · franja ${esc(r.fr)}</div>
+      ${r.nrPrev ? `<div class="alerta">⚠ Esta casa ya quebró ${r.nrPrev} ${r.nrPrev === 1 ? 'vez' : 'veces'} (${r.visPrev} ${r.visPrev === 1 ? 'visita' : 'visitas'} desde el 01-10)</div>` : ''}
+      <div class="acc"><a href="https://www.google.com/maps/dir/?api=1&destination=${dest}" target="_blank" rel="noopener">Cómo llegar</a><button type="button" data-ver="${esc(r.o)}" aria-expanded="${ab}">${ab ? 'Ocultar historia' : 'Ver historia'}</button></div>
+      ${ab ? `<div class="hist">${tablaVisitas(r.o, r.vis)}</div>` : ''}
+    </div>`; }).join('');
+  box.querySelectorAll('[data-ver]').forEach((b) => b.addEventListener('click', () => {
+    const o = b.dataset.ver; abiertas.has(o) ? abiertas.delete(o) : abiertas.add(o); pintarCerca(); }));
+}
+$('bUbic').addEventListener('click', () => {
+  if (!navigator.geolocation) { $('ubicTxt').textContent = 'Este navegador no entrega la ubicación.'; return; }
+  $('ubicTxt').textContent = 'Buscando tu ubicación…';
+  navigator.geolocation.getCurrentPosition((p) => {
+    MI_POS = { lat: p.coords.latitude, lng: p.coords.longitude };
+    $('ubicTxt').textContent = `Ubicación tomada a las ${horaAhora()} (precisión ~${Math.round(p.coords.accuracy)} m). Tócalo de nuevo si te mueves.`;
+    $('bUbic').textContent = '📍 Actualizar mi ubicación'; pintarCerca();
+  }, (e) => { $('ubicTxt').textContent = e.code === 1 ? 'No diste permiso de ubicación: en Chrome toca el candado junto a la dirección → Permisos → Ubicación → Permitir.' : 'No se pudo tomar la ubicación. Revisa que el GPS esté encendido.'; pintarCerca(); },
+  { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+});
+
+/* ======================= A DISTANCIA: REGISTRO CON FOTO ======================= */
+let FOTO = '';   // jpg en base64, achicada en el celular (máx. 1600 px) para que suba rápido
+function buscarPet(q) {
+  q = q.toUpperCase().replace(/\s+/g, '');
+  if (!q) return '';
+  const todas = new Set([...D.porOrden.keys(), ...D.hoyOrden.keys()]);
+  if (todas.has(q)) return q;
+  if (todas.has('1-' + q)) return '1-' + q;
+  if (q.length < 6) return '';
+  const l = [...todas].filter((o) => o.endsWith(q));
+  return l.length === 1 ? l[0] : '';
+}
+function fichaPet() {
+  const q = $('rPet').value.trim(); const box = $('rFicha');
+  if (!q) { box.innerHTML = ''; return null; }
+  if (!D.listo) { box.innerHTML = '<div class="ficha vacio">Esperando los datos…</div>'; return null; }
+  const o = buscarPet(q), X = o ? datosOrden(o) : null;
+  if (!X) { box.innerHTML = `<div class="ficha vacio">No encontré la petición <b>${esc(q.toUpperCase())}</b> en los datos de la RM. Igual puedes guardarla.</div>`; return null; }
+  const b = X.base, nr = X.prev.filter((r) => r.est === 'No Realizada').length;
+  box.innerHTML = `<div class="ficha"><b>${esc(o)}</b> ${X.hoy ? badge(X.hoy.est) : '<span class="badge">no está hoy</span>'}<br>
+    ${esc(b.tec)} · ${esc(b.cat || b.fam)}<br>${esc(dirVer(b.d))}, ${esc(b.com)}
+    ${X.prev.length ? `<br><span class="${nr ? 'no' : ''}">${X.prev.length} visitas previas a la dirección${nr ? ', ' + nr + ' no realizadas' : ''}</span>` : ''}</div>`;
+  return { o, X };
+}
+$('rPet').addEventListener('input', fichaPet);
+
+function achicar(file) {
+  return new Promise((ok, mal) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const M = 1600, k = Math.min(1, M / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      ok(c.toDataURL('image/jpeg', 0.75));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); mal(new Error('foto')); };
+    img.src = url;
+  });
+}
+$('rFoto').addEventListener('change', async () => {
+  const f = $('rFoto').files[0]; if (!f) return;
+  try { FOTO = await achicar(f); $('rPrev').src = FOTO; $('rPrev').hidden = false; $('rQuitar').hidden = false; $('rErr').textContent = ''; }
+  catch (e) { FOTO = ''; $('rErr').textContent = 'No pude leer esa foto. Prueba con otra.'; }
+});
+$('rQuitar').addEventListener('click', () => { FOTO = ''; $('rFoto').value = ''; $('rPrev').hidden = true; $('rQuitar').hidden = true; });
+
+/* ---- envío a la planilla (con reintento si no hay señal) ---- */
+const conPlanilla = () => !MUESTRA && /^https:\/\/script\.google\.com\//.test(SCRIPT_URL) && !!TOKEN;
+const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || '') ?? d; } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 async function enviar(obj) {
   const r = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: TOKEN, ...obj }) });
   const j = await r.json(); if (!j.ok) throw new Error(j.error || 'error'); return j;
 }
 async function reintentar() {
   if (!conPlanilla()) return;
-  const l = pendientes(); if (!l.length) return;
+  const l = lsGet('itoRegPend', []); if (!l.length) return;
   const quedan = [];
-  for (const a of l) { try { await enviar(a); } catch (e) { quedan.push(a); } }
-  guardarPend(quedan);
+  for (const a of l) { try { const j = await enviar(a); marcar(a.id, j.foto_url || ''); } catch (e) { quedan.push(a); } }
+  lsSet('itoRegPend', quedan); pintarMisReg();
 }
-async function guardarAviso(o, base, visPrev, nrPrev, estHoy) {
-  const dec = (document.querySelector('input[name=aDec]:checked') || {}).value;
-  const P = sesion();
-  const a = { accion: 'aviso', id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    fecha: isoADia(hoyISO()), hora: horaAhora(), ito: P ? P.quien : '', orden: o, tecnico: base.tec, actividad: base.cat || base.fam,
-    comuna: base.com, motivo: $('aMot').value, decision: dec, ticket: $('aTic').value.trim(), comentario: $('aCom').value.trim(),
-    visitas_dir: visPrev, nr_dir: nrPrev, estado_al_avisar: estHoy };
-  const b = $('bGuardar'); b.disabled = true; b.textContent = 'Guardando…';
-  const loc = locales(); loc.push(a); try { localStorage.setItem('itoLocal', JSON.stringify(loc.slice(-400))); } catch (e) {}
+function marcar(id, url) {   // deja el registro del equipo como "subido"
+  const loc = lsGet('itoReg', []); const x = loc.find((a) => a.id === id); if (x) { x.subido = true; x.foto_url = url; lsSet('itoReg', loc); }
+}
+$('fReg').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('rErr').textContent = '';
+  const pet = $('rPet').value.trim().toUpperCase().replace(/\s+/g, '');
+  const mot = (document.querySelector('input[name=rMot]:checked') || {}).value;
+  if (!pet) { $('rErr').textContent = 'Falta el número de petición.'; $('rPet').focus(); return; }
+  if (!mot) { $('rErr').textContent = 'Elige el motivo.'; return; }
+  if (!FOTO) { $('rErr').textContent = 'Falta la foto que mandó el técnico.'; return; }
+  const F = fichaPet(), b = F ? F.X.base : {}, P = sesion();
+  const a = { accion: 'registro', id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    fecha: isoADia(hoyISO()), hora: horaAhora(), ito: P ? P.quien : '', orden: F ? F.o : pet,
+    tecnico: b.tec || '', actividad: b.cat || b.fam || '', comuna: b.com || '', direccion: dirVer(b.d || ''),
+    motivo: mot, observacion: $('rObs').value.trim(), estado_al_registrar: F && F.X.hoy ? F.X.hoy.est : (F ? 'no está hoy' : 'sin dato'),
+    foto: FOTO };
+  const btn = $('bReg'); btn.disabled = true; btn.textContent = 'Guardando…';
+  const sinFoto = { ...a }; delete sinFoto.foto;
+  const loc = lsGet('itoReg', []); loc.push(sinFoto); lsSet('itoReg', loc.slice(-200));
   let msg;
-  if (!conPlanilla()) msg = '<div class="aviso">Guardado solo en este equipo: falta conectar la planilla (URL_PLANILLA en claves_itos.txt y volver a correr armar_claves_itos.bat).</div>';
+  if (MUESTRA) msg = `<div class="aviso"><b>Muestra:</b> no se mandó a la planilla. Se habría guardado: ${esc(a.fecha)} ${esc(a.hora)} · ${esc(a.orden)} · ${esc(mot)}${a.tecnico ? ' · ' + esc(a.tecnico) : ''} · foto de ${Math.round(FOTO.length * 0.75 / 1024)} KB.</div>`;
+  else if (!conPlanilla()) msg = '<div class="aviso">Guardado solo en este equipo: falta conectar la planilla (volver a correr armar_claves_itos.bat).</div>';
   else {
-    try { await enviar(a); msg = `<div class="ok">✔ Aviso guardado en la planilla · ${esc(a.hora)} · ${esc(o)} · ${esc(dec)}</div>`; }
-    catch (e) { const l = pendientes(); l.push(a); guardarPend(l); msg = '<div class="aviso">Sin conexión con la planilla: quedó guardado en el equipo y se enviará solo cuando vuelva la señal.</div>'; }
+    try { const j = await enviar(a); marcar(a.id, j.foto_url || ''); msg = `<div class="ok">✔ Registro guardado en la planilla con la foto · ${esc(a.hora)} · ${esc(a.orden)} · ${esc(mot)}</div>`; }
+    catch (er) {
+      const l = lsGet('itoRegPend', []); l.push(a);
+      msg = lsSet('itoRegPend', l) ? '<div class="aviso">Sin conexión con la planilla: quedó guardado en el celular y se enviará solo cuando vuelva la señal.</div>'
+        : '<div class="aviso">Sin conexión y el celular no tiene espacio para guardar la foto. Vuelve a intentarlo cuando tengas señal.</div>';
+    }
   }
-  $('fAviso').hidden = true; $('msgAviso').innerHTML = msg;
-}
-
-/* ======================= RESUMEN DEL DÍA ======================= */
-let RES = { filas: [], dia: '' };
-function estadoFinal(a) {
-  if (a.fecha === D.fechaHoy) { const h = D.hoyOrden.get(a.orden); return h ? h.est : 'No está hoy'; }
-  const l = (D.porOrden.get(a.orden) || []).filter((r) => r.dia === diaAYmd(a.fecha));
-  if (l.some((r) => r.est === 'Completado')) return 'Completado';
-  if (l.some((r) => r.est === 'No Realizada')) return 'No Realizada';
-  return l[0] ? l[0].est : 'Sin dato';
-}
-function completo(est) { return est === 'Completado' ? 'SÍ' : ['No Realizada', 'Cancelado', 'Suspendido'].includes(est) ? 'NO' : 'EN CURSO'; }
-async function cargarResumen() {
-  const iso = $('fechaRes').value || hoyISO(), dia = isoADia(iso); RES.dia = dia;
-  $('resumen').innerHTML = '<p class="vacio">Cargando…</p>';
-  let filas = [], nota = '';
-  if (conPlanilla()) {
-    try { const r = await fetch(SCRIPT_URL + '?token=' + encodeURIComponent(TOKEN) + '&fecha=' + encodeURIComponent(dia)); const j = await r.json(); if (!j.ok) throw 0; filas = j.filas || []; }
-    catch (e) { nota = '<div class="aviso">No se pudo leer la planilla: se muestran solo los avisos guardados en este equipo.</div>'; filas = locales().filter((a) => a.fecha === dia); }
-  } else { nota = '<div class="aviso">Falta conectar la planilla: se muestran solo los avisos guardados en este equipo.</div>'; filas = locales().filter((a) => a.fecha === dia); }
-  filas.forEach((a) => { a.est = estadoFinal(a); a.comp = completo(a.est); });
-  RES.filas = filas;
-  /* deja el resultado (SÍ / NO) en la planilla cuando la orden ya cerró */
-  if (conPlanilla()) for (const a of filas) if (a.comp !== 'EN CURSO' && a.completo !== a.comp && a.id) { enviar({ accion: 'resultado', id: a.id, completo: a.comp, estado: a.est }).catch(() => {}); }
-  pintarResumen(nota);
-}
-function pintarResumen(nota) {
-  const F = RES.filas, n = F.length;
-  if (!n) { $('resumen').innerHTML = nota + `<p class="vacio" style="margin-top:12px">No hay avisos registrados el ${esc(RES.dia)}.</p>`; return; }
-  const cuenta = (fn) => F.filter(fn).length;
-  const si = cuenta((a) => a.comp === 'SÍ'), no = cuenta((a) => a.comp === 'NO'), cur = n - si - no;
-  const resc = cuenta((a) => a.decision === 'No se deriva' && a.comp === 'SÍ');
-  const noDer = cuenta((a) => a.decision === 'No se deriva');
-  const grupo = (k) => { const m = new Map(); F.forEach((a) => { const v = a[k] || '—'; m.set(v, (m.get(v) || 0) + 1); }); return [...m.entries()].sort((x, y) => y[1] - x[1]); };
-  const porIto = grupo('ito').map(([q, c]) => { const l = F.filter((a) => (a.ito || '—') === q); const s = l.filter((a) => a.comp === 'SÍ').length;
-    return `<tr><td>${esc(q)}</td><td>${c}</td><td>${s}</td><td>${l.filter((a) => a.comp === 'NO').length}</td><td>${c - s - l.filter((a) => a.comp === 'NO').length}</td></tr>`; }).join('');
-  const tabla = (pares) => pares.map(([k, c]) => `<tr><td>${esc(k)}</td><td>${c}</td></tr>`).join('');
-  const lista = F.slice().sort((a, b) => String(a.hora).localeCompare(String(b.hora))).map((a) =>
-    `<tr><td>${esc(a.hora)}</td><td class="nw">${esc(a.orden)}<small>${esc(a.tecnico)}</small></td><td>${esc(a.motivo)}</td><td>${esc(a.decision)}</td><td class="${a.comp === 'SÍ' ? 'si' : a.comp === 'NO' ? 'no' : 'cur'}"><b>${a.comp}</b><br><small>${esc(a.est)}</small></td><td>${esc((a.ito || '').split(' ')[0])}</td></tr>`).join('');
-  $('resumen').innerHTML = nota + `
-    <div class="big3">
-      <div><strong>${n}</strong><span>avisos</span></div>
-      <div><strong class="si">${si}</strong><span>se completaron</span></div>
-      <div><strong class="no">${no}</strong><span>no se completaron</span></div>
-    </div>
-    <div class="barra" aria-hidden="true"><span style="width:${100 * si / n}%;background:#0e7c7b"></span><span style="width:${100 * no / n}%;background:#d64933"></span><span style="width:${100 * cur / n}%;background:#e9a23b"></span></div>
-    <p class="ayuda">${cur ? cur + ' todavía en curso. ' : ''}De ${noDer} avisos donde se decidió no derivar, ${resc} terminaron completados (rescatados).</p>
-    <h3>Por ITO</h3><div class="tw"><table><thead><tr><th>ITO</th><th>Avisos</th><th>Sí</th><th>No</th><th>En curso</th></tr></thead><tbody>${porIto}</tbody></table></div>
-    <h3>Por motivo del técnico</h3><table><tbody>${tabla(grupo('motivo'))}</tbody></table>
-    <h3>Por decisión</h3><table><tbody>${tabla(grupo('decision'))}</tbody></table>
-    <h3>Avisos del día</h3><div class="tw"><table><thead><tr><th>Hora</th><th>Orden</th><th>Motivo</th><th>Decisión</th><th>¿Se completó?</th><th>ITO</th></tr></thead><tbody>${lista}</tbody></table></div>`;
-}
-$('bRes').addEventListener('click', cargarResumen);
-$('bWsp').addEventListener('click', async () => {
-  const F = RES.filas; if (!F.length) return;
-  const si = F.filter((a) => a.comp === 'SÍ').length, no = F.filter((a) => a.comp === 'NO').length;
-  const t = [`*Avisos ITO RM · ${RES.dia}*`, `Avisos: ${F.length} · Se completaron: ${si} · No: ${no} · En curso: ${F.length - si - no}`, '']
-    .concat(F.map((a) => `${a.hora} ${a.orden} · ${a.motivo} · ${a.decision} → ${a.comp}`)).join('\n');
-  try { await navigator.clipboard.writeText(t); $('bWsp').textContent = '✔ Copiado'; setTimeout(() => { $('bWsp').textContent = 'Copiar para WhatsApp'; }, 1800); } catch (e) { prompt('Copia el texto:', t); }
+  $('msgReg').innerHTML = msg;
+  $('fReg').reset(); FOTO = ''; $('rPrev').hidden = true; $('rQuitar').hidden = true; $('rFicha').innerHTML = '';
+  btn.disabled = false; btn.textContent = 'Guardar registro'; pintarMisReg();
 });
+function pintarMisReg() {
+  const hoy = isoADia(hoyISO()), pend = new Set(lsGet('itoRegPend', []).map((a) => a.id));
+  const l = lsGet('itoReg', []).filter((a) => a.fecha === hoy).reverse();
+  $('misReg').innerHTML = l.length ? l.map((a) => `<div class="reg"><b>${esc(a.hora)}</b> · ${esc(a.orden)} · <b>${esc(a.motivo)}</b>
+    ${a.tecnico ? `<br><small class="ayuda">${esc(a.tecnico)} · ${esc(a.comuna)}</small>` : ''}
+    <br><small class="${pend.has(a.id) ? 'cur' : a.subido ? 'si' : 'ayuda'}">${pend.has(a.id) ? '⏳ esperando señal para subir' : a.subido ? '✔ en la planilla' : MUESTRA ? 'muestra (no se sube)' : 'solo en este equipo'}</small></div>`).join('')
+    : '<p class="vacio">Todavía no registras nada hoy en este equipo.</p>';
+}
 
-/* ======================= PESTAÑAS E INICIO ======================= */
-document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
-  document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
-  $('tabBuscar').hidden = b.dataset.tab !== 'buscar'; $('tabResumen').hidden = b.dataset.tab !== 'resumen';
-  if (b.dataset.tab === 'resumen') cargarResumen();
-}));
+/* ======================= INICIO ======================= */
 async function entrar() {
+  $('bandaMuestra').hidden = !MUESTRA;
   const P = sesion(); if (!P) { $('login').hidden = false; $('app').hidden = true; return; }
   $('login').hidden = true; $('app').hidden = false; usarPlanilla();
-  $('quienTxt').textContent = P.quien + ' · RM'; $('fechaRes').value = hoyISO();
-  await cargar(); reintentar();
-  if ($('qOrden').value) mostrarBusqueda();
+  $('quienTxt').textContent = P.quien + ' · RM';
+  await cargar(); pintarCerca(); reintentar();
 }
-setInterval(() => { if (sesion() && !document.hidden) cargar(); }, 5 * 60 * 1000);
+setInterval(async () => { if (sesion() && !document.hidden) { await cargar(); pintarCerca(); fichaPet(); reintentar(); } }, 5 * 60 * 1000);
+setInterval(() => { if (!document.hidden && D.listo && !$('secVivo').hidden) pintarCerca(); }, 60 * 1000);
+window.addEventListener('online', reintentar);
 entrar();
 </script>
 </body>
