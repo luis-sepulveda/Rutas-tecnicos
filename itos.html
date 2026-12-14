@@ -7,7 +7,8 @@
 <meta name="robots" content="noindex">
 <style>
 /* App de los ITOs de la RM. 11-12-2026: avisos antes de derivar. 14-12-2026: se reemplaza por dos botones:
-   EN VIVO  = "Mi ubicación" y los técnicos más cercanos (todas las órdenes en ruta o iniciadas de hoy).
+   EN VIVO  = "Mi ubicación" y los técnicos más cercanos (todas las órdenes en ruta o iniciadas de hoy). Desde el
+              14-12 (11:25) cada tarjeta tiene "Registrar lo que pasó" (resultado + observación + ubicación del ITO).
    A DISTANCIA = registro con número de petición, motivo (Sin moradores / Reagenda / Desiste / No factible),
                  observación y la foto que el técnico manda por WhatsApp. Va a la hoja "Registros ITO" de la
                  planilla "Avisos ITO RM" y la foto a la carpeta "Fotos ITO RM" del Drive de esa cuenta.
@@ -98,6 +99,15 @@ th{font-size:12px;color:var(--mut);font-weight:600}
 .foto input{position:absolute;opacity:0;width:1px;height:1px}
 .foto img{max-width:120px;max-height:120px;border-radius:10px;border:1px solid var(--line);object-fit:cover}
 .ficha{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px}
+.oc .bReg{width:100%;margin-top:8px;min-height:46px;border-radius:12px;border:2px solid var(--teal);background:light-dark(#e6f4f3,#10302f);color:var(--teal);font-weight:800;font-size:15px}
+.oc .regOk{margin-top:8px;font-size:14px;color:var(--teal);font-weight:700;text-align:center}
+.oc .regPend{margin-top:8px;font-size:14px;color:#b7791f;font-weight:700;text-align:center}
+.oc .fv{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.res{display:grid;gap:8px}
+.res label{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px;min-height:50px;font-weight:700;background:var(--bg)}
+.res input{position:absolute;opacity:0;pointer-events:none}
+.res label:has(input:checked){border-color:var(--navy);background:var(--navy);color:#fff}
+.res label:has(input:focus-visible){outline:3px solid var(--amber);outline-offset:2px}
 .muestra{background:#e9a23b;color:#14213d;text-align:center;font-weight:800;font-size:13px;padding:6px}
 .reg{border-bottom:1px solid var(--line);padding:8px 0;font-size:14px}
 .reg:last-child{border-bottom:0}
@@ -136,6 +146,7 @@ th{font-size:12px;color:var(--mut);font-weight:600}
       <div class="card">
         <button class="ubic" id="bUbic" type="button">📍 Mi ubicación</button>
         <p class="ayuda" id="ubicTxt">Toca el botón para ver los técnicos más cercanos a ti (órdenes de hoy en ruta o iniciadas).</p>
+        <div id="msgVivo" aria-live="polite"></div>
       </div>
       <div id="cerca"></div>
     </section>
@@ -190,10 +201,10 @@ const URL_HOY  = LOCAL ? 'rutas_rm.json' : RAW + 'rutas_rm.json';
 
 const ITO_CLAVES = [
 /*CLAVES_ITOS_INICIO*/
-  {"h": "9efe0ef2ad8c8ef49dba47d073637f211f3ddccd07482d31d2ab1092221d2ff9", "quien": "Felipe Salamanca · ITO", "s": "2UZl8ZvrUJOISXBvP8kdkQ==", "iv": "ejn1nv5hsp3ETg9L", "w": "g27NJV6S0esLHexB3srk+4XKr8k9WwNVcn8YKlsU2Fqk8Rb80NSIvPZ6YOt7a/4D", "pi": "i5d/3FUhlJL43M6Q", "p": "muZAZ24R7/cp1Aw21J9iMdVaZMoQj1cIlZ40gPDie2A240FidKpeTX9Rcp2UnzXhJ0OSEPF1wIIrUI9jbDXWYXI2R5HTRdLK8pruKKr87PJy5Kt2otSXOpe7sgbYlV+fRnEkaudib0LF2nCYZIM/tzqm7LOZIi/X/Y4wT7K2rezabU/mK5CqnTxC19PJ99VBu/A1q5WzwxqgE8zpWFRzXb1FiBE9ikAD9DXU5E9PrTgBnE1l7lh//FKv"},
-  {"h": "fab0525d51abf95770e976936196d76ab3139a9571f5f1f627d467b661a71bfb", "quien": "Crystal Martínez · ITO", "s": "/j3BPygDia4zgKxEKsDteQ==", "iv": "/HGB+TKEP7JBhUQs", "w": "21cjEB1efw1+uObcHjVEFHLyTHqNbAIxYmmM+AZRiH8WJDV1sDoGSRx0LDxL8rh1", "pi": "9FlDyHKNhPYirQkK", "p": "kXktDxUsycroPBQBuFOADx/Wb0I7/P+48ZEjkHx6ugx01mmnb3X9ciDD0pa9kKt3UZSvSAN/bxksYmNRPWD+p+crgYpZvE+R36VMXqY35PobWadi0zbptc+4dtBdfOfUlVQ6qkMgIH0hbi7vZ2Dushi+knSI1q75P6Bvx+6xZbkCnj1a5d4oU4X8t8Ar+dfBH5DpHGUbVVDH91obbkJJk2K+1j8HE1NwGWvXzoRlKU7dfXfye9Tb1OjR"},
-  {"h": "25a72ccfa363badfe3db350620efa550cdea95f24758e4aa6970eb2ae14c8c02", "quien": "Luis Sepúlveda", "s": "kvsQSwnTpBQRdhI20ug8ew==", "iv": "TWerTgV6IGGFaupT", "w": "+XapZhIvWx3tKpobgulOqiKomgIA7sGXaLO1EzJc7g83zoG0DkEYIQXtfDpc77Ft", "pi": "SmHafWPWbLXwVf+l", "p": "GzFu8/roj/8Nu22nR9ZpqN7dkeMq0udIfSx1zHJPUgJo6BC7RojtSN3D3SPukDEj2S3qenLHadil4d4zeIOmA3TGZbraAR8cgF7b1NtRY2TSMsooO6hfxClaRY+G0OAtcv7vpohD9yFVykI6oWt/vFwRNh9VYbHdYw4deHjoVoaGrlXXMAqFD+XuMQAGi8EBGct25B7Va9g5JUNGQ+OMYLSze3DXPsnmS6tJwY0iF2WY4kaE3CwQQIWb"},
-  {"h": "a8fdae119b4de39286d9c105659ab8565e5e7b1f58b7cfc3411e1b0a205693ab", "quien": "Karina Ortega", "s": "PzYQIT9EVqSq12Xk7D5U5g==", "iv": "pknd4nN6BJwS0h1z", "w": "5x6QuyJ9yEArOKFvvbbKiNzkDqjN0R3i8ivYVssijNf/Im32P5vu4ZsMZBJkTgKB", "pi": "dGHO/Lau5iX8nBjG", "p": "OFKb+wcb6XyrvXpyEWtflRtEKFVW+0rn6dKO94Oo6a4LlZ7ow114MPqkBzYkDJkQnbSI9ywuImKJj2yg2mS9TxYMD7+/SmmBBmI+fUDyez1H+iqjDWDTo3hlQH1u5LQ4AZlBSoEBhHP1HKqt7Ea55EXwcVmxh6WyvGO7SZJhXfJm1SdftRgcF/PpFk8g47qwFXNIBDJvUoeahO0ZnZ8EU24mJL9HVdBfcWp/MJ54mm4kYE9yaXnkkCTi"}
+  {"h": "9efe0ef2ad8c8ef49dba47d073637f211f3ddccd07482d31d2ab1092221d2ff9", "quien": "Felipe Salamanca · ITO", "s": "GD5PMNi+RHem1PlCx3fcHg==", "iv": "dAmK9h3gEzRKo/xS", "w": "f8H+dNmxtETkOYAvY/Ckuew8mTok0tYq1UZGBWfyjlnkzeSg0wure7QRHhmKC2bN", "pi": "UZdjdE9LTYsZxC9Y", "p": "da0SFLCXw8cwJPYRv4hNTafc6zpzhBJlqRQa7YFOFz1U8aascGo/ej4VqESZCUMM4xV788HQpb14BDvZ7NQanA9nDi7kx7Dyu/oPFtyCO2WZMQc9qJ1KX39s+hlOCY+Z4gpysWu/2cVFdKLeQoS6h+PPTzmppy4sd6pZ7tM5PbxMguNAO426dCelkSliN4d10rk/sCSCIZYRXatSs4o8N36owVunwredN9bKZWO5zYnUtu7nKYXcBsvR"},
+  {"h": "fab0525d51abf95770e976936196d76ab3139a9571f5f1f627d467b661a71bfb", "quien": "Crystal Martínez · ITO", "s": "IoQ83BKdgixvCoQOwU4TjQ==", "iv": "7++G97TY6xeI5r6O", "w": "SbHsQUHR/FaagSLhhYoEYlvnY8ux3BmR0zwl1x+qSDBpB3R/8wkqn+WBkNGFIq0b", "pi": "1thRtg1iO/c5fEBh", "p": "+tlWodjNhgVN/s2ekyWKMq+UxkHDZhWTnzdlOwMReHE8NKOuLcwOWHzvzlQ+11iKcmrDjiS6UhsJRU0s+Z11L/PXDV2eqWgeyShxP4gnmw1wYUagwS+uvQIhPMK+XJhNtN8FdblcTSZGZKyJNkn2UitOfUuMxGhQLO5e+a3Bg9ia4nIIg/YxQWbMzRwMm7TlZ9QXXjjso1zv9FdoJ73Hi29Ef1a1DCi11jsMYItmAFIGauCrh9oFDMHx"},
+  {"h": "25a72ccfa363badfe3db350620efa550cdea95f24758e4aa6970eb2ae14c8c02", "quien": "Luis Sepúlveda", "s": "5/sprNYh+7T9qC66abC71w==", "iv": "nwgzsZ7DSSBA53x3", "w": "NBc/eZrjkC6ng1WWXMvYEO9aAR5wx+UN8WIiIRC4nFaxdXBNfcy6VoG1sc/qgLHs", "pi": "eZG5EjFbW7EJulW8", "p": "Z1FUCGaxYvC3W4uKAhzkUGXW6Ghlx8Z2vYB8aKLctkattuFDoSMmOvlAsmYfkjBFCqM4drzDoG4IGvqvlUXeMTuAdQVtxcrcGwTh64vB0cBlkk7xwny15hbCbk3Dsiv15/2cbQ6BV6rp4hBxh8pw635kXitPi0wktjqsPgZHmlqXo8mMfRAmM7dzJ5gWG3NcUCsR8I0aX8ADZCjNm5Zu/7J63mAzRNEAfwzbCN0q6DcKQozt6DKpD0RK"},
+  {"h": "a8fdae119b4de39286d9c105659ab8565e5e7b1f58b7cfc3411e1b0a205693ab", "quien": "Karina Ortega", "s": "m6BLSsgKbqX8ccTgfS8xPA==", "iv": "k2IBfmA+U2oqljby", "w": "i6E61wQbp/vYco9WwHTsxYskkD3AstvR8j5wsAZmTeDodaZV+Wrn3nYjUTkvQ9jf", "pi": "eaEMpK8qdkFc1vsK", "p": "QKo/vCmC4T/fYJ3+ZDH0bI/ATix1b8cFKOLjw/M49Qt0xF41hIb8v/IaogiA9HDKnfeeVeuncHFzMH/1FrqQQWBBINOjXmL9rq3FbU5/Bs5ZVWn2zKfJC+evIxaC+MEFw4gnzqfaQJfehRWrE1MpEE7kxUya3R1sB5l4J7PCm5k5+IwFiu2N40M5842iN4zAA0CC3oGgxS2tjfz0Gj4rCZOdag03EBI5GGD3YNLiBUcR89F2ywq8uZIT"}
 /*CLAVES_ITOS_FIN*/
 ];
 
@@ -383,9 +394,61 @@ function pintarCerca() {
       ${r.nrPrev ? `<div class="alerta">⚠ Esta casa ya quebró ${r.nrPrev} ${r.nrPrev === 1 ? 'vez' : 'veces'} (${r.visPrev} ${r.visPrev === 1 ? 'visita' : 'visitas'} desde el 01-10)</div>` : ''}
       <div class="acc"><a href="https://www.google.com/maps/dir/?api=1&destination=${dest}" target="_blank" rel="noopener">Cómo llegar</a><button type="button" data-ver="${esc(r.o)}" aria-expanded="${ab}">${ab ? 'Ocultar historia' : 'Ver historia'}</button></div>
       ${ab ? `<div class="hist">${tablaVisitas(r.o, r.vis)}</div>` : ''}
+      ${regLinea(r)}
     </div>`; }).join('');
+  box.querySelectorAll('[data-reg]').forEach((b) => b.addEventListener('click', () => { REG_ABIERTO = b.dataset.reg; pintarCerca(); }));
+  box.querySelectorAll('[data-cancel]').forEach((b) => b.addEventListener('click', () => { REG_ABIERTO = ''; pintarCerca(); }));
+  box.querySelectorAll('form[data-fv]').forEach((f) => f.addEventListener('submit', (e) => { e.preventDefault(); guardarVivo(f, L.find((x) => x.o === f.dataset.fv)); }));
   box.querySelectorAll('[data-ver]').forEach((b) => b.addEventListener('click', () => {
     const o = b.dataset.ver; abiertas.has(o) ? abiertas.delete(o) : abiertas.add(o); pintarCerca(); }));
+}
+/* ---- registrar en vivo lo que pasó con la orden fiscalizada ---- */
+const RESULTADOS_VIVO = ['Cliente contactado · orden en curso', 'Sin moradores', 'Cliente reagenda', 'Cliente desiste', 'No factible'];
+let REG_ABIERTO = '';   // orden con el formulario abierto (mientras esté abierto la lista no se repinta sola)
+function regDeHoy(o) {
+  const hoy = isoADia(hoyISO());
+  return lsGet('itoReg', []).filter((a) => a.fecha === hoy && a.orden === o && a.tipo === 'En vivo').pop();
+}
+function regLinea(r) {
+  const x = regDeHoy(r.o);
+  if (REG_ABIERTO === r.o) return `<form class="fv" data-fv="${esc(r.o)}" novalidate>
+      <div class="f" style="margin-top:0"><label>¿Qué pasa con la orden?</label>
+        <div class="res" role="radiogroup">${RESULTADOS_VIVO.map((m) => `<label><input type="radio" name="vRes" value="${esc(m)}"> ${esc(m)}</label>`).join('')}</div></div>
+      <div class="f"><label for="vObs">Observación</label><textarea id="vObs" placeholder="Qué viste en la casa, qué dijo el técnico o el cliente…"></textarea></div>
+      <p class="ayuda">Al guardar se toma tu ubicación: queda en la planilla si estabas en la casa.</p>
+      <div class="err" id="vErr" aria-live="polite" style="text-align:left"></div>
+      <button class="prim" type="submit" id="bVivo">Guardar</button>
+      <button class="sec" type="button" data-cancel="1" style="width:100%;margin-top:8px">Cancelar</button>
+    </form>`;
+  if (x) { const pend = lsGet('itoRegPend', []).some((p) => p.id === x.id);
+    return `<div class="${pend ? 'regPend' : 'regOk'}">${pend ? '⏳' : '✓'} Registrado a las ${esc(x.hora)} · ${esc(x.motivo)}${pend ? ' (esperando señal)' : ''}</div>`; }
+  return `<button class="bReg" type="button" data-reg="${esc(r.o)}">📋 Registrar lo que pasó</button>`;
+}
+function ubicAhora() {
+  return new Promise((ok) => {
+    if (!navigator.geolocation) return ok(null);
+    navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude, prec: Math.round(p.coords.accuracy) }),
+      () => ok(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+  });
+}
+async function guardarVivo(f, r) {
+  const res = (f.querySelector('input[name=vRes]:checked') || {}).value;
+  if (!res) { $('vErr').textContent = 'Elige qué pasa con la orden.'; return; }
+  const btn = $('bVivo'); btn.disabled = true; btn.textContent = 'Tomando tu ubicación…';
+  const u = await ubicAhora();
+  if (!u) { $('vErr').textContent = 'Activa la ubicación del celular para guardar (en Chrome: candado → Permisos → Ubicación → Permitir).'; btn.disabled = false; btn.textContent = 'Guardar'; return; }
+  MI_POS = { lat: u.lat, lng: u.lng };
+  const conCasa = r.lat != null && r.lng != null && r.lat !== '';
+  const P = sesion();
+  const a = { accion: 'registro', tipo: 'En vivo', id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    fecha: isoADia(hoyISO()), hora: horaAhora(), ito: P ? P.quien : '', orden: r.o, tecnico: r.tec, actividad: r.cat || r.fam,
+    comuna: r.com, direccion: dirVer(r.d), motivo: res, observacion: f.querySelector('#vObs').value.trim(),
+    estado_al_registrar: r.est, foto: '', distancia_m: conCasa ? Math.round(kmEntre(u.lat, u.lng, +r.lat, +r.lng) * 1000) : '',
+    precision_m: u.prec, sin_coord: !conCasa };
+  btn.textContent = 'Guardando…';
+  const msg = await subir(a);
+  REG_ABIERTO = ''; pintarCerca();
+  $('msgVivo').innerHTML = msg;
 }
 $('bUbic').addEventListener('click', () => {
   if (!navigator.geolocation) { $('ubicTxt').textContent = 'Este navegador no entrega la ubicación.'; return; }
@@ -457,7 +520,7 @@ async function reintentar() {
   const l = lsGet('itoRegPend', []); if (!l.length) return;
   const quedan = [];
   for (const a of l) { try { const j = await enviar(a); marcar(a.id, j.foto_url || ''); } catch (e) { quedan.push(a); } }
-  lsSet('itoRegPend', quedan); pintarMisReg();
+  lsSet('itoRegPend', quedan); pintarMisReg(); if (!REG_ABIERTO && D.listo) pintarCerca();
 }
 function marcar(id, url) {   // deja el registro del equipo como "subido"
   const loc = lsGet('itoReg', []); const x = loc.find((a) => a.id === id); if (x) { x.subido = true; x.foto_url = url; lsSet('itoReg', loc); }
@@ -470,33 +533,38 @@ $('fReg').addEventListener('submit', async (e) => {
   if (!mot) { $('rErr').textContent = 'Elige el motivo.'; return; }
   if (!FOTO) { $('rErr').textContent = 'Falta la foto que mandó el técnico.'; return; }
   const F = fichaPet(), b = F ? F.X.base : {}, P = sesion();
-  const a = { accion: 'registro', id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+  const a = { accion: 'registro', tipo: 'A distancia', id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     fecha: isoADia(hoyISO()), hora: horaAhora(), ito: P ? P.quien : '', orden: F ? F.o : pet,
     tecnico: b.tec || '', actividad: b.cat || b.fam || '', comuna: b.com || '', direccion: dirVer(b.d || ''),
     motivo: mot, observacion: $('rObs').value.trim(), estado_al_registrar: F && F.X.hoy ? F.X.hoy.est : (F ? 'no está hoy' : 'sin dato'),
     foto: FOTO };
   const btn = $('bReg'); btn.disabled = true; btn.textContent = 'Guardando…';
-  const sinFoto = { ...a }; delete sinFoto.foto;
-  const loc = lsGet('itoReg', []); loc.push(sinFoto); lsSet('itoReg', loc.slice(-200));
-  let msg;
-  if (MUESTRA) msg = `<div class="aviso"><b>Muestra:</b> no se mandó a la planilla. Se habría guardado: ${esc(a.fecha)} ${esc(a.hora)} · ${esc(a.orden)} · ${esc(mot)}${a.tecnico ? ' · ' + esc(a.tecnico) : ''} · foto de ${Math.round(FOTO.length * 0.75 / 1024)} KB.</div>`;
-  else if (!conPlanilla()) msg = '<div class="aviso">Guardado solo en este equipo: falta conectar la planilla (volver a correr armar_claves_itos.bat).</div>';
-  else {
-    try { const j = await enviar(a); marcar(a.id, j.foto_url || ''); msg = `<div class="ok">✔ Registro guardado en la planilla con la foto · ${esc(a.hora)} · ${esc(a.orden)} · ${esc(mot)}</div>`; }
-    catch (er) {
-      const l = lsGet('itoRegPend', []); l.push(a);
-      msg = lsSet('itoRegPend', l) ? '<div class="aviso">Sin conexión con la planilla: quedó guardado en el celular y se enviará solo cuando vuelva la señal.</div>'
-        : '<div class="aviso">Sin conexión y el celular no tiene espacio para guardar la foto. Vuelve a intentarlo cuando tengas señal.</div>';
-    }
-  }
-  $('msgReg').innerHTML = msg;
+  $('msgReg').innerHTML = await subir(a);
   $('fReg').reset(); FOTO = ''; $('rPrev').hidden = true; $('rQuitar').hidden = true; $('rFicha').innerHTML = '';
   btn.disabled = false; btn.textContent = 'Guardar registro'; pintarMisReg();
 });
+/* guarda en el equipo y manda a la planilla (o deja pendiente sin señal). Devuelve el mensaje para mostrar. */
+async function subir(a) {
+  const sinFoto = { ...a }; delete sinFoto.foto;
+  const loc = lsGet('itoReg', []); loc.push(sinFoto); lsSet('itoReg', loc.slice(-200));
+  const det = `${esc(a.hora)} · ${esc(a.orden)} · ${esc(a.motivo)}`;
+  let msg;
+  if (MUESTRA) msg = `<div class="aviso"><b>Muestra:</b> no se mandó a la planilla. Se habría guardado (${esc(a.tipo)}): ${det}${a.tecnico ? ' · ' + esc(a.tecnico) : ''}${a.foto ? ' · foto de ' + Math.round(a.foto.length * 0.75 / 1024) + ' KB' : ''}${a.distancia_m !== undefined && a.distancia_m !== '' ? ' · a ' + kmTxt(a.distancia_m / 1000) + ' de la casa' : ''}.</div>`;
+  else if (!conPlanilla()) msg = '<div class="aviso">Guardado solo en este equipo: falta conectar la planilla (volver a correr armar_claves_itos.bat).</div>';
+  else {
+    try { const j = await enviar(a); marcar(a.id, j.foto_url || ''); msg = `<div class="ok">✔ Guardado en la planilla · ${det}</div>`; }
+    catch (er) {
+      const l = lsGet('itoRegPend', []); l.push(a);
+      msg = lsSet('itoRegPend', l) ? '<div class="aviso">Sin conexión con la planilla: quedó guardado en el celular y se enviará solo cuando vuelva la señal.</div>'
+        : '<div class="aviso">Sin conexión y el celular no tiene espacio para guardarlo. Vuelve a intentarlo cuando tengas señal.</div>';
+    }
+  }
+  return msg;
+}
 function pintarMisReg() {
   const hoy = isoADia(hoyISO()), pend = new Set(lsGet('itoRegPend', []).map((a) => a.id));
   const l = lsGet('itoReg', []).filter((a) => a.fecha === hoy).reverse();
-  $('misReg').innerHTML = l.length ? l.map((a) => `<div class="reg"><b>${esc(a.hora)}</b> · ${esc(a.orden)} · <b>${esc(a.motivo)}</b>
+  $('misReg').innerHTML = l.length ? l.map((a) => `<div class="reg"><b>${esc(a.hora)}</b> · <span class="badge">${esc(a.tipo || 'A distancia')}</span> ${esc(a.orden)} · <b>${esc(a.motivo)}</b>
     ${a.tecnico ? `<br><small class="ayuda">${esc(a.tecnico)} · ${esc(a.comuna)}</small>` : ''}
     <br><small class="${pend.has(a.id) ? 'cur' : a.subido ? 'si' : 'ayuda'}">${pend.has(a.id) ? '⏳ esperando señal para subir' : a.subido ? '✔ en la planilla' : MUESTRA ? 'muestra (no se sube)' : 'solo en este equipo'}</small></div>`).join('')
     : '<p class="vacio">Todavía no registras nada hoy en este equipo.</p>';
@@ -510,8 +578,8 @@ async function entrar() {
   $('quienTxt').textContent = P.quien + ' · RM';
   await cargar(); pintarCerca(); reintentar();
 }
-setInterval(async () => { if (sesion() && !document.hidden) { await cargar(); pintarCerca(); fichaPet(); reintentar(); } }, 5 * 60 * 1000);
-setInterval(() => { if (!document.hidden && D.listo && !$('secVivo').hidden) pintarCerca(); }, 60 * 1000);
+setInterval(async () => { if (sesion() && !document.hidden) { await cargar(); if (!REG_ABIERTO) pintarCerca(); fichaPet(); reintentar(); } }, 5 * 60 * 1000);
+setInterval(() => { if (!document.hidden && D.listo && !$('secVivo').hidden && !REG_ABIERTO) pintarCerca(); }, 60 * 1000);
 window.addEventListener('online', reintentar);
 entrar();
 </script>
