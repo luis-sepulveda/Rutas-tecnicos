@@ -15,6 +15,8 @@
    14-12 (12:25): anota sola en la planilla si la orden se completó (seguirReg).
    14-12 (12:00): marca ▼ (rojo) junto al nombre de los 10 técnicos que más derivan (calcTopDer).
    14-12 (11:50): cada tarjeta muestra también el supervisor y el fono del técnico (distribución de la semana, SUP_DIST).
+   15-12-2026: botones RM / 5ta Región (Francisco Arriagada y José Gatica entran en la 5ta); registros de la 5ta a la hoja
+   "Registros ITO · V Región" (Apps Script: campo region).
    Datos: rm_hist.json (días anteriores) y rutas_rm.json (hoy, cada 5 min), CIFRADOS en la rama data de Rutas-tecnicos. */
 :root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0b111d);--card:light-dark(#fff,#141c2c);--ink:light-dark(#14213d,#e8edf6);--mut:light-dark(#5b6576,#9aa6ba);--line:light-dark(#dde2ea,#26314a);--navy:#14213d;--teal:#0e7c7b;--coral:#d64933;--amber:#e9a23b;--soft:light-dark(#f6f8fb,#101827)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
@@ -77,6 +79,9 @@ th{font-size:12px;color:var(--mut);font-weight:600}
 .fila input[type=date]{font:inherit;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 10px;background:var(--bg);color:var(--ink)}
 .barra{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--soft);margin:6px 0 2px}
 .tw{overflow-x:auto}
+.regsel{display:flex;gap:6px;max-width:620px;margin:12px auto 0}
+.regsel button{flex:1;min-height:40px;border-radius:999px;border:1px solid #33456e;background:transparent;color:#c9d3e6;font-weight:800;font-size:14px}
+.regsel button[aria-pressed=true]{background:#e9a23b;border-color:#e9a23b;color:#14213d}
 .big2{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:620px;margin:12px auto 0}
 .big2 button{min-height:64px;border:0;border-radius:14px;background:#0d1730;color:#c9d3e6;font-size:17px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .big2 button small{font-size:12px;font-weight:500;color:inherit;opacity:.85}
@@ -124,7 +129,7 @@ a.tel{color:var(--teal);font-weight:700;text-decoration:none;white-space:nowrap}
 <div class="muestra" id="bandaMuestra" hidden>MUESTRA · lo que registres aquí NO se guarda en la planilla</div>
 
 <div id="login" hidden>
-  <div class="lgTop"><h1>ITO · RM</h1><p>En vivo y a distancia · Dominion</p></div>
+  <div class="lgTop"><h1>ITO · RM y 5ta Región</h1><p>En vivo y a distancia · Dominion</p></div>
   <div class="login"><form id="fLog" autocomplete="on">
     <b>Entra con tu clave</b>
     <input id="pw" type="password" autocomplete="current-password" placeholder="Clave" autocapitalize="none" autocorrect="off" spellcheck="false" required>
@@ -137,8 +142,12 @@ a.tel{color:var(--teal);font-weight:700;text-decoration:none;white-space:nowrap}
 <div id="app" hidden>
   <header class="top">
     <div class="in">
-      <div><small id="quienTxt">ITO</small><h1>ITO · RM</h1></div>
+      <div><small id="quienTxt">ITO</small><h1 id="tituloApp">ITO · RM</h1></div>
       <button class="sal" id="bSalir" type="button">Salir</button>
+    </div>
+    <div class="regsel" role="group" aria-label="Región">
+      <button type="button" data-reg="RM" aria-pressed="true">RM</button>
+      <button type="button" data-reg="V" aria-pressed="false">5ta Región</button>
     </div>
     <div class="big2">
       <button type="button" data-modo="vivo" aria-pressed="true">📍 En vivo<small>Técnicos cercanos</small></button>
@@ -205,22 +214,28 @@ const RAW = 'https://raw.githubusercontent.com/luis-sepulveda/Rutas-tecnicos/dat
 const LOCAL = location.protocol === 'file:' || /^(localhost|127\.)/.test(location.hostname);
 const URL_HIST = LOCAL ? 'rm_hist.json' : RAW + 'rm_hist.json';
 const URL_HOY  = LOCAL ? 'rutas_rm.json' : RAW + 'rutas_rm.json';
+/* 15-12-2026: 5ta Región (Quilpué / Villa Alemana). Hoy = rutas.json (el monitor, cada 5 min); historia = historial_dir.json
+   (solo las visitas NO realizadas desde el 17-08, por dirección; no trae las completadas). */
+const URL_HIST_V = LOCAL ? 'historial_dir.json' : RAW + 'historial_dir.json';
+const URL_HOY_V  = LOCAL ? 'rutas.json' : RAW + 'rutas.json';
+/* Quién entra directo en la 5ta Región (los demás entran en la RM). Igual pueden cambiar con los botones. */
+const ITOS_V = ['FRANCISCO ARRIAGADA', 'JOSE GATICA'];
 
 const ITO_CLAVES = [
 /*CLAVES_ITOS_INICIO*/
-  {"h": "9efe0ef2ad8c8ef49dba47d073637f211f3ddccd07482d31d2ab1092221d2ff9", "quien": "Felipe Salamanca · ITO", "s": "c+iywulKlg8XctfpwwYJGQ==", "iv": "6AoofXUpMSdif8kG", "w": "MQqZrNfzHoHKvrDOlY6Sof4huap/m6VwAnmZtPNgSLYa06HVterTa6yYhXzBAFyd", "pi": "NkuURX5E8s+I6Sbl", "p": "V1tGjtX9OscNv2HBo7wiy1P35LWIRJDSgPnxiJulepwLV1yiH/nQATtur2x3bOKxnmF8f7i+Nh2ikRxtaDg+0sBPDk06Fjzz9CDrGYMgwzzwxVq920vo7HJn9fPQgpmCB5ztz9OiEma7sAgkFX0w0D/2tkH/JgvRu2auNGnkt1yHSBU2BaLmcVzy8vBK7to2HIs7+mYDwsXzMtbgAMKgSOeJo176DuqEHB7XyCL6k3vlD8+hO00Yc7AN"},
-  {"h": "fab0525d51abf95770e976936196d76ab3139a9571f5f1f627d467b661a71bfb", "quien": "Crystal Martínez · ITO", "s": "H4PBvcuwGc1bwstsflnQag==", "iv": "+TK5EiRuZ+hTfplo", "w": "R8dWZWjoR96GivmX9wM/Ln3rsHnp9dfi7rJ7LrpJJMuqjk8Iz/l/NS7W6H5BU5LG", "pi": "vJThobnA0Lbjhekt", "p": "bLqkUlAJTar9KVaEPEaVLRoJqzxZBmJrnb0yFCpL4mefBNPWh3uo9+bDHQ0wsEvng4/jG3Kr+TM+o82rZIvvUSO8vnWdGhvipnwFaH+io7xwFHI2XSRXTL7b1Tsb/sPJkGXEmnj6smMa2XiIS3bpCRYYPchaTBIO97lrSTbf2T/CFLedj5cYi0g+GkfCW4nWSlfUmTYz5ArkDGOzWGaYWr0MQRurFBSIhpzMgl/l1hGV9jOfPczm0JOD"},
-  {"h": "25a72ccfa363badfe3db350620efa550cdea95f24758e4aa6970eb2ae14c8c02", "quien": "Luis Sepúlveda", "s": "8JC3L8m4AgRoxXIVERVY+A==", "iv": "3HPZYl7Kwn4wVKUC", "w": "0HZw6Zc/S3KwKu7LY1hJkja4kDTsQk/xSyFqb8i+cq2PRdt+tmijdA4WxXyu5A+C", "pi": "Y+2YeyZwoKGm8jN1", "p": "TSuFPuKx45KdIeiCVvSEKPe/wQzwhtgO6WwWPHtETQhPf+OXAng67A5UqE3J1FxX5DU8OhMZWywTd4daWqmtVrgw8m6bKOezUkxM3cTDtrk9k8+2ShWBhCNCgx0FuiiO1SwaitjZ6zpLoq4mEIGgMNMysgdxlPkNhQJjbLdBpHCAzw+9viAHUw5g3LpFj6586UndOzLAqUgC8fQnD7HLx4eBQ0YA1Uehbw0HyzNYh0A7Bd2lfCAt2vIH"},
-  {"h": "a8fdae119b4de39286d9c105659ab8565e5e7b1f58b7cfc3411e1b0a205693ab", "quien": "Karina Ortega", "s": "yLNVmvomdZ7/UaZct3pftg==", "iv": "Abct6Ut6XmvX8yJA", "w": "LvQ1cv5fSkLXo66xrX0LdQ6ulOfyNmuoy/JQB3IwskrOscg0w0Qhonsp41i4F46e", "pi": "0lVPYtK9+zw6CJLa", "p": "zsJgkRMN+f7kXtfG2rPGChpTo+B+TXUTk34pEsOFxTiX/n/HNMKeWjOBlEvwTd7jmReOEQT2WItCw33BFe7GPQlp+x8eSPK0Z+BSmpoXKLBtVvDpP0vO8PIOfa0NGDJmjf+ECCbOUO9PR4XD+fME0g1xPoEl1soGWMQIsifC8uauaBMf1bT3dLBPqVUM+fZ1f0v4xnxyGLScwRpQ9oB67JNMItMwir9JhJDFP2MCxGqtcVcsKQvgNHRP"},
-  {"h": "1b4adc039550349f7f1ca008b974c4903c5f3b4b0caf4a073ba60bbb526f7c42", "quien": "Jorge Ceballos · ITO", "s": "8MoAHu+LTlzTIQI1CCBfbQ==", "iv": "T6QyAYwq3gTxSoKW", "w": "w/wOPzxdc/yi6WkpKJEkhKgX4If7YVQ8EYe3BB+OJV2BFTLwFt/tPhLIhIXdy3xU", "pi": "FhqHa8hht7yMemHq", "p": "nqAEIwRt/BFZU/Ix0OagA6O3wdWdySrnvxOh0KmDpkJT7j3VmJRl80om8FCXh/m1tCTUjay0MbDtm7Aw/YpyyXZsmJFG6QGh/d+PmD6FN13F5OzhftWq4hGq1KFA8D5HqIm4+4nRKVk8e+LMLYADd5DRbZrZ4WiwPjVh0NxRslJ07cIbvJjINbU7C4M21nAYHaW1v7QPk7zQ2oBeRXpPYtOATwDBDye81m7ajpKnAUzwBwmjXK7u78fO"},
-  {"h": "72ef27575dbade11e72f613f61df2e5a1f48ef2096634b7a787436c8b3422c34", "quien": "Pablo Hernández · ITO", "s": "9wTS9qWL4MgvtBko+xjzdw==", "iv": "MA9dX7CDtp5E26Dc", "w": "Z4l2G5hzBKmWpYUDoClXduGHb22moWnRCh7ST0y2n+b/TNkDTzooqSjzz5pAAoAp", "pi": "2VRdSq/Gqdad447O", "p": "52HzRqRsMSoJtokFpnCtIlvY0TXCj/DV4hr7r7zX/tJnaknd/bgeti9SUCKjJ63yZTPuP47dsCK8ulpmKEi5MEOJtADmkjw55isLwdH7mcckoVNFsWJY0gdQgFkGrhHja9jmcGdf5HZmEQXN5N1ExJNBAlnBfDDUp7Yt8tRPbfsxPftM/zMALUlYVq19j8hBKwaLKjcue3m3TGZDEMd+yD0eGFPFOur+IU7GzFVvgzdq29ATWU14276O"},
-  {"h": "1818e8b4e6fc229b48069907b053af687c84af58993e94a083001fa2833762c3", "quien": "Francisco Arriagada · ITO", "s": "MXh00DIUB2JCSjKslQxaTA==", "iv": "2tHfpoIfTm9gk9Kc", "w": "lh8Dk265A0G62JkrJKmR2TfuXF7UlXJ4LdPYOaLGQlJebq1jHn1AbHMTgPD3HEi3", "pi": "DA/JOFNc/ndt00xp", "p": "ET9VpHWYlwwfZk2PaUsMvGVuuvyNJg8zaUe4V043SEq1edm9Q7pOZib6XaG/jeCHYTgncrPVBA0ZO/apZotNnmqQreoS36pNVYUkJpJxmUo4cqiqO3td+o54jNrJs5yZ//UYoa8Mwog7w97k/lFtKWUSYIJEeaEv9NRMAa69r+exCxS2AF1wPX8JN4DhMdTnMwlQLMS/31y3zCor2XQNivbJWeKOkkO634b2fZZ3eUCQbYjBgOuHFpM2"},
-  {"h": "6da4a69ec8d018a71756b9d0880095ff1fbd7c136a5c78ffe187b4883d66f502", "quien": "José Gatica · ITO", "s": "F89Z+Hjrb2zjToQ3IGlqNA==", "iv": "7m9FKA7T3Peaxb0m", "w": "kXsr9psK5x5I0M6b78wWghMzkF+yGEr7566Me0TSrcwxptT0xw+R/CqZRjwZAcix", "pi": "Q5XsMkFwEuTP4rcW", "p": "M7G5hHZRl/kxFrb61jKRvQEMXhPdEqinjNefGVFzNGSrIrhgm3sIIBbHtsD+PNSRTBlE9WdbLNNMxNJEICc7zYtjRUvFQAzet/xdJ0GIC+6ipQDp6N34CmYp6h4AltF8ZDCG1opXJuXjPZ2Wxzi0+4oyZzuMLjpYrj8rNxHygVlVrPh26cJefhxCGheK3W4ww7sHMuNafYG8fcExBKjdwl7Gr0p4OARa6WYdnM8vFDj8mRa/jtbEt65A"}
+  {"h": "9efe0ef2ad8c8ef49dba47d073637f211f3ddccd07482d31d2ab1092221d2ff9", "quien": "Felipe Salamanca · ITO", "s": "wQsjLdNPxKMlGCR6i5s2kg==", "iv": "l0NMtZOVdkRfprff", "w": "ACCjxOlxwveWCanZ6V2D6w62R69tC7DNcNj2xqLi0GHveeQ1VTob5S3rZs5QM+Fx", "pi": "qw0fjkLo0DsrieJp", "p": "GSLBV71BQecUcMis2l3oZMyWCIpH1b21YDQ2m3yp23MihTZedbVaQQYSkS7YNDGDgzUXq6u/Jx7UpKPJTZrxxwFJXlnqWir0dPPPJwWTa3YpoI3oIEzOyrIZGQAnU+3yZ3XLReFgt1HgeE5mMdx/c37N6V42dX8AWiXyBTDXdQtf0pwZMIPiC5o7ylRgldaOerS7tnSZICgrCQ7n7rLmGOCjpeGhtLpB21zny5AUDEFDinQU/TAF5GVD"},
+  {"h": "fab0525d51abf95770e976936196d76ab3139a9571f5f1f627d467b661a71bfb", "quien": "Crystal Martínez · ITO", "s": "OraHBMAagzAKVCFaQc0uUQ==", "iv": "muQrZ7AOhjA/gFQs", "w": "AVudlSmdDeB5gX5Iii3PEwkbsehgkliRjkQp30d21arEO2YW1UbqGmhyXV5aDgvF", "pi": "9qMKKQxAShgoGqE4", "p": "c8qc51C1KSc+l6+h/xr7amaVH6CkBzvT1/TG2wu8B4Eziheojynw3iXXfRZDqFz5tQwgoZ3/jHC9yw9IfTR1SoDKDATtetXRvX3V3jK94KGFpz8OqTkKAwnUBkNKRsfvDBjTqUKdLy6ONE4d9t2OVw3Gqu0foXV8uLcO2etf4i7kjgOXWsb1kX+Kn8HRYJSUXdCA7f7rMo0vsAG7f27J8S58eGJZRIY8pL/Oqmh9iIni43tSjRgzdPLS"},
+  {"h": "25a72ccfa363badfe3db350620efa550cdea95f24758e4aa6970eb2ae14c8c02", "quien": "Luis Sepúlveda", "s": "MTJQCEhyiXiljARUY8ZgRg==", "iv": "UdIleQfCnWSpJ8uH", "w": "WHcPhUZIopRxn/XIA/kzus6LF51xTEBUiVOZILMOFukyYtZGw/PECCs6I1JKQHaZ", "pi": "EeHh0x5+uqiOaIb1", "p": "tQSiCFE1liRIuX/qq+yYvBc+LrRWhhd36z3d91NjB8SKLMvmymAooU1Tqcn8YkzX1FjvPZhV22jz3Qa9g59tsx5JvelNXTtwKAkFvUAQwszB/YS34hQDarEwRJQppcltLOOKKIJtBH27ioCk9MB9yh0mtKLmHamQYHRHabofwoBpEdW/gH1py2jGkMtLkxHCH9xEsUS5MvUdsmajEESqSroKspw8VWTfBPdNtUOPkn/Lu7EWiQFum7b5"},
+  {"h": "a8fdae119b4de39286d9c105659ab8565e5e7b1f58b7cfc3411e1b0a205693ab", "quien": "Karina Ortega", "s": "6zia/C03N1EpCK9WD+ZvrQ==", "iv": "Yoya9NnZlcVAGFgn", "w": "zTI0LeAhGJOQBRqVb/Oz3bTxypHO/hNpDaqXr20JmwPQWe5DMqyAvsmHS0nK85/t", "pi": "3D8cXymkB1eYKq94", "p": "egE/EDlg42/2qk9v+nDkC3E7pLNXBnpZOIwPWHW5Kd9msn7OkcRhLI1D2o9KBWOWs90DRxGyh0NIWEQwrLKHsEaXhrHLYiGAjmq+/TfN0jcgxdpFenIcE7ahvTnk3EdHZl6QuFgN2GNhE6x6qtE+u25q1yGQiMVThIloHmjF+kn5GThLQjyls8QX0ddDGALfQ1RJuzLDOT9rxqKQ9W+pUjM6qRbbwCyI0bL8rNP2UPsAiiEyJSpNGg+g"},
+  {"h": "1b4adc039550349f7f1ca008b974c4903c5f3b4b0caf4a073ba60bbb526f7c42", "quien": "Jorge Ceballos · ITO", "s": "nQyb5BypR9phb4YO/nRG/g==", "iv": "eHmUtob8iNleGkhQ", "w": "QwiQUMY48tKgmI56E7OBOgGJuxxqVkE1oPiBhwkmJjirhAStCUvBnRURXfkWyQSA", "pi": "3eJ9HXefzzl7GDX9", "p": "UzdnyaItM7LsRv5OU9+rbFs22ZWk0m49Jum6pDH/SRdkrw3xcQZdikJkJS1bN1AS/ZcDONercyHcfm3h3lfAdz2pBeM/hg60LBSr4asV8CqMNWHCfAbTHxPpfUWYi9E9bmRpyw80U3SzgqlDhin68bKS0JsWo7acmbKPiZQ5A9oY7mlxMxKZyOy5r+yop3C1OTQwv8cM8ClvdvZwIaNpp2N5r/vOu9UP1R0clK4wIhz2Qvj/h8NR5HFl"},
+  {"h": "72ef27575dbade11e72f613f61df2e5a1f48ef2096634b7a787436c8b3422c34", "quien": "Pablo Hernández · ITO", "s": "b7IDu1Qfmp4eoLj3FeHOqQ==", "iv": "A8kPOVK9CafkwJlr", "w": "Mbgo0ayiYFzTobsnMpQkjX9VNPZNY+lm3wozk42kwgFxyqrPc3bA6fDALLXSdH1m", "pi": "7MCAoP/3Wq892Zdr", "p": "eZ/BPbamUeQJX6VxjzrrlGN79NywMbbZ5v8O7ZTiQCdm12zioj0aFzOFQhs7BrJwRzPYtOTZnzGaS1LNQSpAbp98kfNBhMHFgx4ZkNQ3zV1HzU0QEXD7QNFX9NkBKlmJYH97ojTHSy+65TalrjKh6OuUe/CnJ7d273ZBFDWo/DG7eKTdEseMqFMhWoAzCdH9cSlEjgKEUNTXYnYizNrB5vQvcP9ALHeQw8yy49GviKf7gJmYjl69MveG"},
+  {"h": "1818e8b4e6fc229b48069907b053af687c84af58993e94a083001fa2833762c3", "quien": "Francisco Arriagada · ITO", "s": "PN1J7zF4Uiwl8wgb2w/xnw==", "iv": "bHiJmgl4uQTliR1l", "w": "+7dbcm1TlIg5yCmyMdx4rWNpXd8+ODNQu3exdbc1R0qLQBX+edROxwAhVFKtgEiS", "pi": "ESlWD90rMjhwa08D", "p": "oUlcfGeyhR6oaxBxibTqpDAobbZWfpwddMuj2v8xTLavfvwJn2XSGMvXvA4wBZ0tN1TT8BeuBwPOizX4AWTKX1lo8wA00BIoSwwDxiFSNd1Xk+YoHtG7hGcOy3I+s7QhvTuqo0+FmbSmZ8ofGJVJcVy+bwGtJsFISOl3ytzfvy5l8TBOjxoUPdDTR/LEY0FUqu45Y/lZKtAIcNkIEqjNYoXjAggPuGp5/yTpO+y/ADLXbvfjvQACUpYy"},
+  {"h": "6da4a69ec8d018a71756b9d0880095ff1fbd7c136a5c78ffe187b4883d66f502", "quien": "José Gatica · ITO", "s": "d4B/jQ0I6feNQVIJUXiFsw==", "iv": "N9JFzYX+H7JsT1DE", "w": "0nhZxniYMroJOKKrqzqEp29PiXBYYzRvHqZiuCxZHYW6JVQQ1Mw/xhSKzNYquJt2", "pi": "s1XycY9Nlsj+fp8k", "p": "4Yu3Rc067qdvZhFfJfq+4Qd1zm/8yhrlkEZDAstPQTZqr4+IkFubN2LzOeHk0f9KjdABdlPh3bzk0ys9DvWP0JvtkeUbEAhmHGz0+I9y4pXX8NPsBHjfeKGbeT5SHdKWQnfxSGKNaxyCbPZPXN4kHErVp4wcYH9NgsssJflNymmU57svCGm3XPqOQWREZekPwG6miqY1TOVaWzd89ygyqaEXbg6uw0fyYXTioudxIaxReent/6C9zC7V"}
 /*CLAVES_ITOS_FIN*/
 ];
 /* Distribución de la semana (técnico, supervisor, contacto), CIFRADA con la llave de los datos.
    La pone armar_claves_itos.bat desde la distribución más nueva de la carpeta RM (igual que cerca.html). */
-const SUP_DIST = /*DIST_INICIO*/{"cifrado": "aesgcm1", "z": 1, "iv": "lotP+y3JInZlr1Qt", "datos": "YgwAOHtL0T3Qsd3GnM9T84iCtAXUzs/TDYMqalnb76SEnOG+PEzOHpA3p89mdsFHcvVCi7LrM+UqL77TzcnP7Zc/yGQh31tjJBoR20amPPV8Tgn6rdg+L7wbIkM8IpvGDDiqsnJPBafoHfovQTvHCZagMrtOff6EteE2/L6X66VEW8fp0xuVGaXNO1FWNRrVe+Dqr+mooPcN1PW4+RoYGhAsgknpBn8dmglh3Iv183TOcIY/l1JVTv/L8YumBoIkmeYgppgkJiSHxhzr5ByZFeRgOSDYJKWuT9PQYBNY/L81OJLPdpGO2Gfip0NPvz67pTWzl1EX1HnY8hvKB7h6deqqu/TJb+zsRXDefQDxS+bxWi46adYh6CGEW/N2tVh0HUukX/AnO6ouWMjC+6gAhEVfY6Bdo7hMyw9B4yEjmS6WmoA1INLqSS0p5Po7x5IIBxZr0bm/E2KWFArAxFUB6CcirrSMnX1rriwzcyaifgue5lxkYdulmn+CQvfdIgpLcpaZUTeOKo9h9cg/JcICYvko7HWLpGYrOBw+xKqX7VtLUlikdtvKdmlJZuyNnvmIsOOZLEZ/q0JAvFXOhR33jTPG4Gfs4IjOJ3BWqSQv5DT0VPLy7nTbVpvOwmcQwNWiqbKyZE1ZdYrUT7Gct3oqHWaqnyIp0rRppT0e8ecDXni01Dc6Etl0VOI4P1ecETPYvLv0L8MgXx5MyHbjjOZ/S3XpAHzyYAnaP7lHSrhrJAceHm/GGXNOc5kZB+lvcCvWfO+TckRPmYEvco4EGNaAaGO6wQ7r4IFTAp/Z9KC+HsDhf2ZCXKIEAcS5d1hrxalop1HvJMNesNz6rmQ0YG5IIHCXTqaL0AbCMv0X5/H6Xb6Sx8uZOPbrusZbAAUQt7K2P2KUYGGundizLV2mdHxj2A3bXMe3iPCQr7TK2pL/4jXvceFOxYJXt/knc5/aTTNkR7caNLBuLYKydIrYtG2j0/xQD/S7XQfkhdWcD+xSfeIyF8mh6VVbQ3uLHiN5hs/iDXtacFTUrk7f7DxQMNYsn2Lmvckfl6mdtwZDJHGLxL8zXqZBLl/amX95AXTh2IC5Zr1DwTGUk55bv5lbGIfV5TqpHcE/zu/gFyoVb0DK9EegEN25lPUPJ6lmLU6BvCNLFnyZUu/tZKjTMHfzgMkNP4pJaANJrXpcEKiUBI3/Ne4ALmGqppGCbYIncUHRYtuFkb9zaaIJjcaPtt+mhq2yyDCVOVwBLL4wLB9a41+65Pdwpf0l0WZv/MHv2gtD/ffJaWcNSnyedcQj6Jg+r9sgbNEPApQ2ThuhWwgATGzHIUk4+9DGUkUBMCvJzLnjKRTBXlMBSOtixfRGGhi+d3fy8H/hesHJqpRi+S8dYHV4alu/oPPSerE5BRw08/jhgeVUuw2hiK8zHJh4n5rH3ABlW4i1AhGVkV7van9ZTtCcuAlG66CxY1KAwbR1wRR9UveZFPS/06jGdc2J26ri+aENuSz6f+Q6H+k1swn0UIZMw/czx2KdBaCpaMMWBvU22rxaCsio4WbkJgyGLszHeFwndKB0iGRlUSB1Y0sD5nSo4inFegkOC/ZF1NWdLXNSCXadQs2xyjK8WuVn4OUdyFWzc9+VooSaFZ9v4grEDotYIVxA22uDZoc8ybk4RpgQFcuhCMorJ74QYJI6TblxNtqLQEB1tL8M2qkJdKq8ICzrtV3Mj8VmC6JhbR80JeYQnoK+pibV61pEsAHi1kbgzGGUty2XmcVzJVhQPizVoB14xlJgqV+ym2D02wSIQQoc5kf6O1uV8sTaxcTT5EG4TPjaf52rmC727uqlT+1q9UfXaujHDi918emg08iuaNdNqdLXd9Systm0pl/eCYvZl6/jZZcSvZ1/YwrZj9nxFk3DSXee9OCFhhqceBvrshMEMC2RzBMJ8kIGI92JxayYXY7YNwiqT5JxqlgNAIrv55UUCCDw8tuR9vM3zbk7E2/XVqUVZNK0dSOnomS/"}/*DIST_FIN*/;
+const SUP_DIST = /*DIST_INICIO*/{"cifrado": "aesgcm1", "z": 1, "iv": "xBjROpKTMzf+eyEN", "datos": "NIOS+9SL3PhISdPeixme2grgh2GzUHnOTtRm/ejJCdNTcM4uchedB3J6ZRSeReSDmcP+gtyJrQT0kuQddRVynclc+tiI5ka5fdVs1tWsNrcDzUydzXzDRpz0MbbXiNGQLMlvkVvdA2MYI63nmZHIFel2JBPmfhUcIO//b5ygyRwCqcIkwC71sJDv0OFRzMx6XRjN9FC6h1b7RCuYJUh3TmGGkbMSIiEGqP4IrZEe601whnt4VIN1IBfuHc+yRYWLWyfWfQYwd25Oj/wRMRVgqgNTi0RmWDioYHIEPDVfL/ljNlhH3DyonAsk9IayLzON/Do2JLs0WiEvr6GlZ7YJxYGPmkSkCPxjefdnIjTa4wdj4PHLstW7RP1BHrE9tEXbfrESA8qJFYpp6rQrgwZtmeBTazfbDQVo9r/X/MPEbcB9+Vu0eFQKSEG83+q9w2LfzDcuZKHh2lQ0GMtzceYke1krEFM/uJX9oJuqg++m6kE91PCVDbDA6yzLEdkpcZZlnVcOjzLETpgsHJrzTmncFYhZ5pAvdiJEr4de7sJM7LwUj65Qkk3H8MVHhc+Cp4i435fGGKkzXODFbRBpYrEpmjtwUk5sfYgC+ZF0s0W+/khhM/kxrxjE1XzIE1yRDXbdRU0XUlnyDONiT8mq1h+CpZrJP2kmThjj7sW96cFpfltcbRUW3GHyZdblFtcr1cesL+VmKYwqrtIgjM0sVWOxaCMYF+9+eOF0YgVQI21mO4NTtFM4KiegA4WWj6yq9zDA3Tnbvjcgs6PB8TdpZIbRcmK7dCw4ROUAtgneuvl96USxuDmWc2o4PhcGArvhlgrEbqXLd8nQWfiUqjjcU2VHDD1T54QuaiFoAL+AYgpHh8Hpf0CkRUWyp/JiuAenE5vI0JRD0DVZFgoiMJIMgsAPuo5+ml9J2St1I7B1NJ/c/aSoV7Kr9WfzmAiIt85b4Ws9ZPeM/euTCRye8U3QWBMTQcwk4mGlAme3Sen/NpyKVD9iVDha6/GI4OWGge16jRIkrm8A75tV8Ihu8ERZFasF306y0KL0nbXTmG25DjAfkyXf4BeJxnPH79Iw+mMKC9eHTdSvRv7CDbe7gw11LaMkrQD5wZj6RWqqOCg+rfi04NmmwSJdNnWHi1QPKoPVF9lMrKgTzC8pCRtniCsTV2NjhdulEJ17/+JBERRuCoZKsKkgUU4Hmm9Hsj1xNc3/CnXE1M/IQOHkzM6h7KmdtCk8qXPPM8zCqGoFPSw5xNhDCB95BklKeDglVRy36x0Q2/uZfL6sHoWAZ6byT6VOnaPvlV93D5Ycyp8QdI7ehu2ILgeNb05Id8bSj4P/PwSTnxMbFpLRolBvZBOrNs6Ko1yRCjFW0p0fGtd7kGqLHb6pDSNL2JdEjpbgU3Yo8xhujvi6UUXiNhimouLP6dXssoscoBkJZixQ19Iodvq4e7GFBLIyI+A/OhkUp8FDwxtk7ZJevkqzszF7Wht2jy3otongDqbWNvO3oRkaL4gX4Q6HL5T9JgE5gnWKg+KWGj51j1K9S3Raah8bl6+08omXTtM3GvNyTX3YzJt8F1Gpay1GHDdxjaIBCJB2BZ9MXQZ0sXYfFayxKONzb7sg+fF13hoa5J5LCW2SNC1Fs2dvfJreGSJYxm4aHuSKO5VL8IhT8hcgIcEgSOMM+l0gyd/s6M4/pScYQH/BGwE4EPFV3i3yRNOirPMAkPTxlbIpyD9Ypol7jEreh3X/Cfk0JyEM1E3tF8jr30NufZunrmMb6wQn/h1JsyRzxFAgBlv00hgjXNwwwAkvnao8lwfl8f4nZUyNdRz3Itsq3aTt6v/RaGAgC3NWS7J2xcjbXoMkD1fIaJWCBjwOO3K4kyiIKtf1QP+HOQ5BY/+BxXC+Xo+ALf/aSx0yhU45YJQEW/WT5XYUkbh4SjFH8TQ9ayDMh86R1xF8FU2rYLSQ1gV2Fxd7GsODraLW1u27A8e1UVNx1juYplUzxi+255aTfa/I"}/*DIST_FIN*/;
 
 /* ======================= UTILIDADES ======================= */
 const $ = (id) => document.getElementById(id);
@@ -240,6 +255,7 @@ const limpiarTec = (t) => String(t || '').replace(/^.*?_DOMII?_/, '').replace(/\
 const claveDir = (d) => String(d || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
   .replace(/,\s*[^,]*$/, '').replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 const dirVer = (d) => String(d || '').replace(/,\s*SANTIAGO\s*$/i, '');
+const comDir = (d) => { const m = /,\s*([^,]+)$/.exec(d || ''); return m && !/^SANTIAGO$/i.test(m[1].trim()) ? m[1].trim().toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()) : ''; };   // 5ta: la comuna viene al final de la dirección
 const famDe = (t) => { t = String(t || '').toLowerCase(); return t.startsWith('alta') ? 'Altas' : t.startsWith('migra') ? 'Migraciones' : t.startsWith('repara') ? 'Reparaciones' : t; };
 const minHora = (h) => { const m = /^(\d{1,2}):(\d{2})/.exec(h || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
 const minAhora = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
@@ -317,7 +333,12 @@ $('fLog').addEventListener('submit', async (e) => {
 $('bSalir').addEventListener('click', () => { st.del('itoH'); st.del('itoDatos'); st.del('itoPlan'); location.reload(); });
 
 /* ======================= DATOS ======================= */
-const D = { hist: null, hoy: null, porOrden: new Map(), porDir: new Map(), hoyOrden: new Map(), fechaHoy: '', act: '', listo: false };
+const nuevoD = (reg) => ({ reg, hist: null, hoy: null, porOrden: new Map(), porDir: new Map(), hoyOrden: new Map(), fechaHoy: '', act: '', listo: false });
+const DR = nuevoD('RM'), DV = nuevoD('V');
+let D = DR;                      // la región que se está mirando (RM o V)
+let REG = 'RM';
+const regNombre = (r) => r === 'V' ? '5ta Región' : 'RM';
+const HIST_DESDE = () => D.reg === 'V' ? '17-08' : '01-10';
 async function abrirJson(js) {
   if (!js || js.cifrado !== 'aesgcm1') return js;               // en el PC (prueba) llega normal
   const key = await crypto.subtle.importKey('raw', b64(st.get('itoDatos')), 'AES-GCM', false, ['decrypt']);
@@ -333,7 +354,14 @@ async function bajar(url) {
 function indexar() {
   D.porOrden.clear(); D.porDir.clear(); D.hoyOrden.clear();
   const H = D.hist;
-  if (H && H.filas) {
+  if (D.reg === 'V' && H && H.dirs) {   // historial_dir.json: [{d, v:[{f, o, tec, cat, cierre, gsa}]}] + unicas {OT: dirección}
+    const agregar = (r) => { if (!D.porOrden.has(r.o)) D.porOrden.set(r.o, []); D.porOrden.get(r.o).push(r);
+      const k = claveDir(r.d); if (k) { if (!D.porDir.has(k)) D.porDir.set(k, []); D.porDir.get(k).push(r); } };
+    for (const x of H.dirs) for (const v of (x.v || [])) agregar({ dia: diaAYmd(v.f || ''), fam: famDe(v.cat), cat: v.cat || '', est: 'No Realizada',
+      cod: v.cierre || '', fr: '', tec: limpiarTec(v.tec), com: comDir(x.d), o: v.o, d: x.d || '' });
+    for (const [o, d] of Object.entries(H.unicas || {})) if (!D.porOrden.has(o)) agregar({ dia: '', fam: '', cat: '', est: 'No Realizada', cod: '', fr: '', tec: '', com: comDir(d), o, d });
+  }
+  if (D.reg === 'RM' && H && H.filas) {
     for (const f of H.filas) {   // [dia, fam, est, cod, gsa, franja, tecnico, comuna, orden, dir]
       const r = { dia: f[0], fam: H.fams[f[1]], est: H.ests[f[2]], cod: H.cods[f[3]] || '', fr: H.frs[f[5]] || '',
         tec: limpiarTec(H.tecs[f[6]]), com: H.coms[f[7]] || '', o: f[8], d: (H.dirs && f[9] != null) ? H.dirs[f[9]] : '' };
@@ -347,7 +375,7 @@ function indexar() {
   if (T && T.tecnicos) {
     for (const [tec, lista] of Object.entries(T.tecnicos)) for (const x of lista) {
       const r = { dia: diaAYmd(D.fechaHoy), fam: famDe(x.t), cat: x.cat || x.t, est: x.e, cod: x.cie || '', der: x.der || '', fr: x.f || '',
-        tec: limpiarTec(tec), com: x.com || '', o: x.o, d: x.d || '', hi: x.hi || '', hf: x.hf || '', lat: x.lat, lng: x.lng, hoy: true };
+        tec: limpiarTec(tec), com: x.com || comDir(x.d), o: x.o, d: x.d || '', hi: x.hi || '', hf: x.hf || '', lat: x.lat, lng: x.lng, hoy: true };
       const prev = D.hoyOrden.get(r.o);
       const pri = { 'Completado': 0, 'No Realizada': 1, 'Iniciado': 2, 'en ruta': 3, 'Pendiente': 4, 'Suspendido': 5, 'Cancelado': 6 };
       if (!prev || (pri[r.est] ?? 9) < (pri[prev.est] ?? 9)) D.hoyOrden.set(r.o, r);
@@ -355,15 +383,17 @@ function indexar() {
   }
 }
 async function cargar() {
-  $('estadoDatos').textContent = 'Cargando datos…';
-  const [h, t] = await Promise.allSettled([bajar(URL_HIST), bajar(URL_HOY)]);
+  $('estadoDatos').textContent = 'Cargando datos de la ' + regNombre(D.reg) + '…';
+  const V = D.reg === 'V';
+  const [h, t] = await Promise.allSettled([bajar(V ? URL_HIST_V : URL_HIST), bajar(V ? URL_HOY_V : URL_HOY)]);
   if (h.status === 'fulfilled') D.hist = h.value; if (t.status === 'fulfilled') D.hoy = t.value;
   if (!DIST.length && SUP_DIST) { try { const l = await abrirJson(SUP_DIST); DIST = (l || []).map((x) => ({ n: normN(x[0]).split(' '), s: cortoSup(x[1]), t: String(x[2] || '') })); supCache.clear(); telCache.clear(); } catch (e) {} }
-  indexar(); calcTopDer(); D.listo = true;
-  const dias = D.hist && D.hist.dias ? D.hist.dias : [];
+  indexar(); if (D.reg === 'RM') calcTopDer(); D.listo = true;
+  const dias = D.hist && Array.isArray(D.hist.dias) ? D.hist.dias : (D.hist && D.hist.desde ? [diaAYmd(D.hist.desde), diaAYmd(D.hist.hasta)] : []);
   const partes = [];
+  partes.unshift(regNombre(D.reg));
   partes.push(t.status === 'fulfilled' ? `Hoy ${D.fechaHoy}${D.act ? ' · datos de las ' + D.act : ''}` : 'No se pudo bajar lo de hoy');
-  partes.push(h.status === 'fulfilled' && dias.length ? `historia del ${ymdADia(dias[0])} al ${ymdADia(dias[dias.length - 1])}` : 'sin historia');
+  partes.push(h.status === 'fulfilled' && dias.length ? `${V ? 'no realizadas' : 'historia'} del ${ymdADia(dias[0])} al ${ymdADia(dias[dias.length - 1])}` : 'sin historia');
   $('estadoDatos').textContent = partes.join(' · ');
   if (h.status === 'rejected' && t.status === 'rejected') $('estadoDatos').textContent = 'No se pudieron bajar los datos. Revisa internet o vuelve a entrar con tu clave.';
 }
@@ -386,9 +416,9 @@ function datosOrden(o) {
 }
 function tablaVisitas(o, vis) {
   const filas = vis.slice().sort((a, b) => (b.dia + (b.hoy ? 1 : 0)).localeCompare(a.dia + (a.hoy ? 1 : 0))).slice(0, 15)
-    .map((r) => `<tr${r.o === o ? ' style="font-weight:600"' : ''}><td class="nw">${r.hoy ? 'Hoy' : ymdADia(r.dia).slice(0, 5)}</td><td>${badge(r.est)}<small>${esc(r.cod)}</small></td><td>${esc(r.tec)}<small>${esc(r.fam)} · ${esc(r.o)}</small></td></tr>`).join('');
+    .map((r) => `<tr${r.o === o ? ' style="font-weight:600"' : ''}><td class="nw">${r.hoy ? 'Hoy' : r.dia ? ymdADia(r.dia).slice(0, 5) : '—'}</td><td>${badge(r.est)}<small>${esc(r.cod)}</small></td><td>${esc(r.tec)}<small>${esc(r.fam)} · ${esc(r.o)}</small></td></tr>`).join('');
   return filas ? `<div class="tw"><table><thead><tr><th>Día</th><th>Estado y cierre</th><th>Técnico · orden</th></tr></thead><tbody>${filas}</tbody></table></div>`
-    : '<p class="vacio">Primera visita a esta dirección (desde el 01-10).</p>';
+    : `<p class="vacio">${D.reg === 'V' ? 'Sin visitas fallidas antes en esta dirección' : 'Primera visita a esta dirección'} (desde el ${HIST_DESDE()}).</p>`;
 }
 
 /* ======================= LOS QUE MÁS DERIVAN (14-12-2026) ======================= */
@@ -471,10 +501,10 @@ function pintarCerca() {
     return `<div class="oc">
       <div class="cab"><div class="km">${MI_POS ? kmTxt(r.km) : ''}</div>${est}</div>
       <div class="q">${esc(r.cat || r.fam)} · ${esc(r.tec)}${topHtml(r.tec)}</div>
-      <div class="sup">Supervisor: ${supDe(r.tec) ? esc(supDe(r.tec)) : 'no está en la distribución'}</div>
-      ${telHtml(r.tec) ? `<div class="telTec">Técnico: ${telHtml(r.tec)}</div>` : ''}
+      ${D.reg === 'RM' ? `<div class="sup">Supervisor: ${supDe(r.tec) ? esc(supDe(r.tec)) : 'no está en la distribución'}</div>` : ''}
+      ${D.reg === 'RM' && telHtml(r.tec) ? `<div class="telTec">Técnico: ${telHtml(r.tec)}</div>` : ''}
       <div class="ayuda" style="margin:4px 0 0">${esc(dirVer(r.d))}, ${esc(r.com)} · franja ${esc(r.fr)} · ${esc(r.o)}</div>
-      ${r.nrPrev ? `<div class="alerta">⚠ Esta casa ya quebró ${r.nrPrev} ${r.nrPrev === 1 ? 'vez' : 'veces'} (${r.visPrev} ${r.visPrev === 1 ? 'visita' : 'visitas'} desde el 01-10)</div>` : ''}
+      ${r.nrPrev ? `<div class="alerta">⚠ Esta casa ya quebró ${r.nrPrev} ${r.nrPrev === 1 ? 'vez' : 'veces'} (${r.visPrev} ${r.visPrev === 1 ? 'visita' : 'visitas'} desde el ${HIST_DESDE()})</div>` : ''}
       <div class="acc"><a href="https://www.google.com/maps/dir/?api=1&destination=${dest}" target="_blank" rel="noopener">Cómo llegar</a><button type="button" data-ver="${esc(r.o)}" aria-expanded="${ab}">${ab ? 'Ocultar historia' : 'Ver historia'}</button></div>
       ${ab ? `<div class="hist">${tablaVisitas(r.o, r.vis)}</div>` : ''}
       ${regLinea(r)}
@@ -523,7 +553,7 @@ async function guardarVivo(f, r) {
   MI_POS = { lat: u.lat, lng: u.lng };
   const conCasa = r.lat != null && r.lng != null && r.lat !== '';
   const P = sesion();
-  const a = { accion: 'registro', tipo: 'En vivo', id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+  const a = { accion: 'registro', region: D.reg, tipo: 'En vivo', id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     fecha: isoADia(hoyISO()), hora: horaAhora(), ito: P ? P.quien : '', orden: r.o, tecnico: r.tec, actividad: r.cat || r.fam,
     comuna: r.com, direccion: dirVer(r.d), motivo: res, observacion: f.querySelector('#vObs').value.trim(),
     estado_al_registrar: r.est, foto: '', distancia_m: conCasa ? Math.round(kmEntre(u.lat, u.lng, +r.lat, +r.lng) * 1000) : '',
@@ -564,7 +594,7 @@ function fichaPet() {
   if (!X) { box.innerHTML = `<div class="ficha vacio">No encontré la petición <b>${esc(q.toUpperCase())}</b> en los datos de la RM. Igual puedes guardarla.</div>`; return null; }
   const b = X.base, nr = X.prev.filter((r) => r.est === 'No Realizada').length;
   box.innerHTML = `<div class="ficha"><b>${esc(o)}</b> ${X.hoy ? badge(X.hoy.est) : '<span class="badge">no está hoy</span>'}<br>
-    ${esc(b.tec)}${topHtml(b.tec)} · ${esc(b.cat || b.fam)}<br>Supervisor: ${esc(supDe(b.tec) || 'no está en la distribución')}${telHtml(b.tec) ? ' · Técnico: ' + telHtml(b.tec) : ''}<br>${esc(dirVer(b.d))}, ${esc(b.com)}
+    ${esc(b.tec)}${topHtml(b.tec)} · ${esc(b.cat || b.fam)}${D.reg === 'RM' ? `<br>Supervisor: ${esc(supDe(b.tec) || 'no está en la distribución')}${telHtml(b.tec) ? ' · Técnico: ' + telHtml(b.tec) : ''}` : ''}<br>${esc(dirVer(b.d))}, ${esc(b.com)}
     ${X.prev.length ? `<br><span class="${nr ? 'no' : ''}">${X.prev.length} visitas previas a la dirección${nr ? ', ' + nr + ' no realizadas' : ''}</span>` : ''}</div>`;
   return { o, X };
 }
@@ -617,7 +647,7 @@ $('fReg').addEventListener('submit', async (e) => {
   if (!mot) { $('rErr').textContent = 'Elige el motivo.'; return; }
   if (!FOTO) { $('rErr').textContent = 'Falta la foto que mandó el técnico.'; return; }
   const F = fichaPet(), b = F ? F.X.base : {}, P = sesion();
-  const a = { accion: 'registro', tipo: 'A distancia', id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+  const a = { accion: 'registro', region: D.reg, tipo: 'A distancia', id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     fecha: isoADia(hoyISO()), hora: horaAhora(), ito: P ? P.quien : '', orden: F ? F.o : pet,
     tecnico: b.tec || '', actividad: b.cat || b.fam || '', comuna: b.com || '', direccion: dirVer(b.d || ''),
     motivo: mot, observacion: $('rObs').value.trim(), estado_al_registrar: F && F.X.hoy ? F.X.hoy.est : (F ? 'no está hoy' : 'sin dato'),
@@ -647,7 +677,7 @@ async function subir(a) {
 }
 function pintarMisReg() {
   const hoy = isoADia(hoyISO()), pend = new Set(lsGet('itoRegPend', []).map((a) => a.id));
-  const l = lsGet('itoReg', []).filter((a) => a.fecha === hoy).reverse();
+  const l = lsGet('itoReg', []).filter((a) => a.fecha === hoy && (a.region || 'RM') === D.reg).reverse();
   $('misReg').innerHTML = l.length ? l.map((a) => `<div class="reg"><b>${esc(a.hora)}</b> · <span class="badge">${esc(a.tipo || 'A distancia')}</span> ${esc(a.orden)} · <b>${esc(a.motivo)}</b>
     ${a.tecnico ? `<br><small class="ayuda">${esc(a.tecnico)} · ${esc(a.comuna)}</small>` : ''}
     <br><small class="${pend.has(a.id) ? 'cur' : a.subido ? 'si' : 'ayuda'}">${pend.has(a.id) ? '⏳ esperando señal para subir' : a.subido ? '✔ en la planilla' : MUESTRA ? 'muestra (no se sube)' : 'solo en este equipo'}</small></div>`).join('')
@@ -669,24 +699,40 @@ let SIGUIENDO = false;
 async function seguirReg() {
   if (!conPlanilla() || SIGUIENDO || !D.listo) return; SIGUIENDO = true;
   try {
-    const r = await fetch(SCRIPT_URL + '?token=' + encodeURIComponent(TOKEN) + '&tipo=reg_pend');
+    const r = await fetch(SCRIPT_URL + '?token=' + encodeURIComponent(TOKEN) + '&tipo=reg_pend&region=' + D.reg);
     const j = await r.json(); if (!j || !j.ok) return;
     for (const a of j.filas || []) {
       const e = estadoFinalR(a.fecha, a.orden); if (!e) continue;
       const comp = compDe(e.est); if (comp === 'EN CURSO') continue;
       if (comp === a.completo && e.est === a.estado && (e.cod || '') === (a.codigo || '')) continue;   // nada nuevo
-      await enviar({ accion: 'resultado_r', id: a.id, completo: comp, estado: e.est, codigo: e.cod }).catch(() => {});
+      await enviar({ accion: 'resultado_r', region: D.reg, id: a.id, completo: comp, estado: e.est, codigo: e.cod }).catch(() => {});
     }
   } catch (e) { /* sin señal: se intenta en la próxima carga */ }
   finally { SIGUIENDO = false; }
 }
+
+/* ======================= RM / 5TA REGIÓN ======================= */
+function regionInicial(P) {
+  const g = st.get('itoRegion'); if (g === 'RM' || g === 'V') return g;
+  return ITOS_V.some((n) => normN(P.quien).includes(n)) ? 'V' : 'RM';
+}
+async function ponerRegion(r, cargarYa) {
+  REG = r; D = r === 'V' ? DV : DR; st.set('itoRegion', r, true);
+  document.querySelectorAll('[data-reg]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.reg === r)));
+  $('tituloApp').textContent = 'ITO · ' + regNombre(r); document.title = 'ITO · ' + regNombre(r);
+  const P = sesion(); if (P) $('quienTxt').textContent = P.quien + ' · ' + regNombre(r);
+  REG_ABIERTO = '';
+  if (cargarYa) { await cargar(); pintarCerca(); pintarMisReg(); fichaPet(); seguirReg(); }
+}
+document.querySelectorAll('[data-reg]').forEach((b) => b.addEventListener('click', async () => {
+  if (b.dataset.reg !== REG) await ponerRegion(b.dataset.reg, true); }));
 
 /* ======================= INICIO ======================= */
 async function entrar() {
   $('bandaMuestra').hidden = !MUESTRA;
   const P = sesion(); if (!P) { $('login').hidden = false; $('app').hidden = true; return; }
   $('login').hidden = true; $('app').hidden = false; usarPlanilla();
-  $('quienTxt').textContent = P.quien + ' · RM';
+  await ponerRegion(regionInicial(P), false);
   await cargar(); pintarCerca(); await reintentar(); seguirReg();
 }
 setInterval(async () => { if (sesion() && !document.hidden) { await cargar(); if (!REG_ABIERTO) pintarCerca(); fichaPet(); await reintentar(); seguirReg(); } }, 5 * 60 * 1000);
