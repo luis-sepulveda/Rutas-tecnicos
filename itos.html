@@ -12,6 +12,7 @@
    A DISTANCIA = registro con número de petición, motivo (Sin moradores / Reagenda / Desiste / No factible),
                  observación y la foto que el técnico manda por WhatsApp. Va a la hoja "Registros ITO" de la
                  planilla "Avisos ITO RM" y la foto a la carpeta "Fotos ITO RM" del Drive de esa cuenta.
+   14-12 (12:25): anota sola en la planilla si la orden se completó (seguirReg).
    14-12 (12:00): marca ▼ (rojo) junto al nombre de los 10 técnicos que más derivan (calcTopDer).
    14-12 (11:50): cada tarjeta muestra también el supervisor y el fono del técnico (distribución de la semana, SUP_DIST).
    Datos: rm_hist.json (días anteriores) y rutas_rm.json (hoy, cada 5 min), CIFRADOS en la rama data de Rutas-tecnicos. */
@@ -207,15 +208,15 @@ const URL_HOY  = LOCAL ? 'rutas_rm.json' : RAW + 'rutas_rm.json';
 
 const ITO_CLAVES = [
 /*CLAVES_ITOS_INICIO*/
-  {"h": "9efe0ef2ad8c8ef49dba47d073637f211f3ddccd07482d31d2ab1092221d2ff9", "quien": "Felipe Salamanca · ITO", "s": "GD5PMNi+RHem1PlCx3fcHg==", "iv": "dAmK9h3gEzRKo/xS", "w": "f8H+dNmxtETkOYAvY/Ckuew8mTok0tYq1UZGBWfyjlnkzeSg0wure7QRHhmKC2bN", "pi": "UZdjdE9LTYsZxC9Y", "p": "da0SFLCXw8cwJPYRv4hNTafc6zpzhBJlqRQa7YFOFz1U8aascGo/ej4VqESZCUMM4xV788HQpb14BDvZ7NQanA9nDi7kx7Dyu/oPFtyCO2WZMQc9qJ1KX39s+hlOCY+Z4gpysWu/2cVFdKLeQoS6h+PPTzmppy4sd6pZ7tM5PbxMguNAO426dCelkSliN4d10rk/sCSCIZYRXatSs4o8N36owVunwredN9bKZWO5zYnUtu7nKYXcBsvR"},
-  {"h": "fab0525d51abf95770e976936196d76ab3139a9571f5f1f627d467b661a71bfb", "quien": "Crystal Martínez · ITO", "s": "IoQ83BKdgixvCoQOwU4TjQ==", "iv": "7++G97TY6xeI5r6O", "w": "SbHsQUHR/FaagSLhhYoEYlvnY8ux3BmR0zwl1x+qSDBpB3R/8wkqn+WBkNGFIq0b", "pi": "1thRtg1iO/c5fEBh", "p": "+tlWodjNhgVN/s2ekyWKMq+UxkHDZhWTnzdlOwMReHE8NKOuLcwOWHzvzlQ+11iKcmrDjiS6UhsJRU0s+Z11L/PXDV2eqWgeyShxP4gnmw1wYUagwS+uvQIhPMK+XJhNtN8FdblcTSZGZKyJNkn2UitOfUuMxGhQLO5e+a3Bg9ia4nIIg/YxQWbMzRwMm7TlZ9QXXjjso1zv9FdoJ73Hi29Ef1a1DCi11jsMYItmAFIGauCrh9oFDMHx"},
-  {"h": "25a72ccfa363badfe3db350620efa550cdea95f24758e4aa6970eb2ae14c8c02", "quien": "Luis Sepúlveda", "s": "5/sprNYh+7T9qC66abC71w==", "iv": "nwgzsZ7DSSBA53x3", "w": "NBc/eZrjkC6ng1WWXMvYEO9aAR5wx+UN8WIiIRC4nFaxdXBNfcy6VoG1sc/qgLHs", "pi": "eZG5EjFbW7EJulW8", "p": "Z1FUCGaxYvC3W4uKAhzkUGXW6Ghlx8Z2vYB8aKLctkattuFDoSMmOvlAsmYfkjBFCqM4drzDoG4IGvqvlUXeMTuAdQVtxcrcGwTh64vB0cBlkk7xwny15hbCbk3Dsiv15/2cbQ6BV6rp4hBxh8pw635kXitPi0wktjqsPgZHmlqXo8mMfRAmM7dzJ5gWG3NcUCsR8I0aX8ADZCjNm5Zu/7J63mAzRNEAfwzbCN0q6DcKQozt6DKpD0RK"},
-  {"h": "a8fdae119b4de39286d9c105659ab8565e5e7b1f58b7cfc3411e1b0a205693ab", "quien": "Karina Ortega", "s": "m6BLSsgKbqX8ccTgfS8xPA==", "iv": "k2IBfmA+U2oqljby", "w": "i6E61wQbp/vYco9WwHTsxYskkD3AstvR8j5wsAZmTeDodaZV+Wrn3nYjUTkvQ9jf", "pi": "eaEMpK8qdkFc1vsK", "p": "QKo/vCmC4T/fYJ3+ZDH0bI/ATix1b8cFKOLjw/M49Qt0xF41hIb8v/IaogiA9HDKnfeeVeuncHFzMH/1FrqQQWBBINOjXmL9rq3FbU5/Bs5ZVWn2zKfJC+evIxaC+MEFw4gnzqfaQJfehRWrE1MpEE7kxUya3R1sB5l4J7PCm5k5+IwFiu2N40M5842iN4zAA0CC3oGgxS2tjfz0Gj4rCZOdag03EBI5GGD3YNLiBUcR89F2ywq8uZIT"}
+  {"h": "9efe0ef2ad8c8ef49dba47d073637f211f3ddccd07482d31d2ab1092221d2ff9", "quien": "Felipe Salamanca · ITO", "s": "THzSL+92q0Zl+gBzNbgUIQ==", "iv": "cgWxD7cawNUly5Ag", "w": "ccbhnZXsreAWUsDtFLhZNMOG/AAg9ojKhmQs0GkSJHBMcMgzL/pg1N9KdptgViR6", "pi": "ReyMeosYNER6nNHq", "p": "M4W/23ijQ5HdOisaQIrqTav8OiR0mvbctu3gbVIP4XXy5nQpSWGRh/2ttvsrvIODEtJTUDwFOp/Q46dFroBjkxVkEhZmJYdfCglBZXgn/alDxw78j69Ex4CZpNpl2upNG8pYrHhdgkbB5vxctMVLuA4SLPOa62aPRsw5uZzgVv3PxNrURycI2gBdLUxFEQ5wD0C3NprNgRurQuUCzjjLQTiFw4++PjStQZ6poRsneHq9+TuiVU+iaCWB"},
+  {"h": "fab0525d51abf95770e976936196d76ab3139a9571f5f1f627d467b661a71bfb", "quien": "Crystal Martínez · ITO", "s": "0ncEXmiFTbuZqF3d5CBATg==", "iv": "r3KSFvvDCrooB7ox", "w": "seEDi6LFEkcf3cq6sWGbzse6WpvlzZcfZQ46fgjoaq5Pe3l/Q49MoybFky+mn+pm", "pi": "8w8NhSxgHuZZnbPO", "p": "eAdsmwnNq99Xcn4BVosi1b2TUO76mqe9yQzsAz8OQjdEvKephzPViEiKtwUnsc26JM4JL8qcdil6vJM/PhUzCtjsaNZISWQeMydHo993IUgkQwDDCNR/f7HWv97+dxoqXX8tOsO1Ooo+N0aqBxHRF8Nhtrq3lcQjuU1G91wehHUR8WgF019eSTDiQyXWoeMV///kD4V+dMgkUhE+sq2hhkSteKdd5mo95sMlt4LM6X4YMohyRbTpnMCp"},
+  {"h": "25a72ccfa363badfe3db350620efa550cdea95f24758e4aa6970eb2ae14c8c02", "quien": "Luis Sepúlveda", "s": "G0kcdk0lMDxeiY6gau9phQ==", "iv": "OrQBRJijqdIjwo8y", "w": "o4BpTONP2QZG3a9o6+7DlTHGx5Mppl75L7iUDcB8cEt/jV3NRDdkcWDEckAlO2KN", "pi": "zJekLnMOg9H1x01K", "p": "blb9AfTO+ak23hmmW/fK/3wPbiWeoISRmLBh/y0Orhh3LjDeERTiAN4rvJ9WlmFn8imtMF2kooWWIr4b/4IrQiJoRmECVwTT5gzvGpWZpv1MOp/VvouwYCzzTaJOFpmtr6lqBXjdM1hJVJqV46ks7zuqFm5bnA6/n+avimU1BHsJhbYoFQb2ABqg3S/CK0PN1e1ixLS+wpl5VV4mBs74CfPqGqDDGt9mce9dqfVwIYvUDw50coMFirJR"},
+  {"h": "a8fdae119b4de39286d9c105659ab8565e5e7b1f58b7cfc3411e1b0a205693ab", "quien": "Karina Ortega", "s": "RySUSLOGuS2Be1mmCqO9KA==", "iv": "N8VIB7kFtVM8BlOb", "w": "T0sOcgO8ESgusnkSVHBqZvngHWV1N3CJ69/zZ9MUYaJV1vVSVGA1xcXh6QKjOLv0", "pi": "iBnq4sL5DLVT0zvu", "p": "0MoKmvFUsH72nrzsPmoDlNt6douyZH8G6RG6rW32YvHfS51U//XkWeGOhWft7iSOAiSswgLMGevfon+EZfrzCI0l8PeYi4xDwZVINfiFYwlN3YoSHFO0KA21+qnTNUK9c4fyLa65p/U0ELSxeyxWWXOAlk+BA/2xhrVuDfc+z/3CxQO7USB4Ip3p6sm526/YZRQ20mn0m7EeK77SG7N2deUDoE2ewblUwMdT5iH4UUiAYDXDGTmGyGGY"}
 /*CLAVES_ITOS_FIN*/
 ];
 /* Distribución de la semana (técnico, supervisor, contacto), CIFRADA con la llave de los datos.
    La pone armar_claves_itos.bat desde la distribución más nueva de la carpeta RM (igual que cerca.html). */
-const SUP_DIST = /*DIST_INICIO*/{"cifrado": "aesgcm1", "z": 1, "iv": "MRVOH2nObfk6+oMB", "datos": "qffHA82wZ51skxJisFhMu1VqnhsDkO7WOrQF6MkgkYQFUlNqbt6hd6tdAnH+09aijyirvOlSTopdV11PF5+OjR1drlu5ZUIZf8IbevujUGzWcIyzViusyDZmp4ysS2WpSJXT06iXw670kTj68hvxFKQ2Kmn5+acsEx9arniOD8ZEqYNrN057VcfPINg8XAOWCj50nPBzUtvAQa8yeILmw1cox0LXc9ikiF+DFnG5IaGhPJJhbOQ51jzIajX4H3wPF4Fgk9vseqkNNHJDvfYq6aMjwLbfmB7HiwrIgm1rPVo3FA+B3Xh2pHEmaKD+qfKXB0PjLizQcgL3P3jjEorCxkBvd0RC6OSpOLs1pvrGGS/3ZNDM9jm8eLBhQiSevsBMwkFVVaQS9PrYH2wZDEDyJEWcntEN7rutWNnWpKV+MMCJ1M/3i68C6WehD3rpvqk4dskTmSHNL8QDshc+r/0R8BnK+kPoB5s3iL4D0uL5Rw38fsGEGqCKnOFStEjfG/9/vG09OYVyIaubkT3JSW48+qVlNI5j/If/XMO5XTdxxECGwvOo/J8zLbPyqdkbhNj2vDmetjU+GEWdtJ79DwBpfZO5vBvS+KaY7N4uXez7CEoX0LSgDNkPPZwmddt0V4KDsUUmgiRn0aPCQpevvXFMiKrXDqh2OWHjYz5cWjRzBj7/7N4ovmsrL04P3/oXZZkwtdNHYPECx3bx92/CGeDHfy93AWcPByAdzaBJBWAQJ+fHccP+2DRvPAWIS6KtZmgFfbQBKdRI+pO4Vpn22DY1ry8D6VHS9LYMuFkxzFC6isXvWJwC+txBSYw7QLbhnUkGNfwjfRZjRFAAEqLdg8Vmw4FdQap+ghQOKOgTChcbsm80yglzoW3ovyywvCH0zWD0TaSZQETr/X5VEduxKogofFoghv6om77DJ/qmyuMdyoZS/mbBUeLFn2F+j7priqnfg4K+n4rDBdN4MkL/FEUlNh79ooo5GAJJDdvY5s0ayJqqOQZsarAH1C1nBEsNL4Ob4yUhrpOneoEOZNN+M1OWYEf1G3WGC/mFtmVK7suW9cT7P0urKvR0yE4cxWCU7Z8CxJmB7ZbyNjBf4+ObdZhsgI0NE24guOfCUG/xnA7JeVYMByZSfjJWBsqKnbalUKmmdUsHsGaWuhxxwCMKWf3RpCei+9ocPtCTU+gcx5IhuT0XARzTii2uaDfZ8/FNBW0Ifk51zF8UpOxXosXCzNYlT9QP2R6wvl6ufQx/oeWE6uZqf4w2ZT3ZMjHiFW3F+iPrpxHU2+T4HLQmolvW+j4PAvvNqmPm/MGOWaNGQ+ynA5NLgt2GWWRSG9UsLh/KVtfuJbdPBtm8emy4pey5bzHUwsHUlxWEpIijQaRRV+Uxh7kY7xe2HzSjKciOmNwV8ZFNES/jgtjmZfqjo4xyi0enppTL3noZRb8INMysdrH6Gd0jouk7e3yKzuAAN79ZW43Tg6Gqo2vi5/LUNhiIKQbWXoMOLAcusqUv3CXdBtgke40312UFMLrsRxBRmUhs7OKhr/Zvx0ZoB7R0q8U5jxOY9hbH5nn0FbSGh4A6lB/6EQ23LgUld1F2QqEDnwgINqLKol4mKbX1DIie2E3CONAyZd7+inwHpN3u0yOZHf5tfKVomvtdD7D1fe9Bb4oeN9gwqLxYCTIhaV1VAHuuwnS3ybbLm3PEJKj3A2sU1k18voBBTesJUwhFFXDmA0Run5+bJvA3q5LWoF/x4A/RGsV4WPe6GJCcTWmmicPw1gKTukoqryouxkTWVBQi3N2g/8jqPvRrTGmntnNsh4ta0hH+3rGjb/MpQeBYlqn66OELPUUmG4UJb4eosM87yk+nWac9Ayrhb4F23wgE7aZTzRDehr1h1PrlwyX8bLxpl1d+c6ZH/7W/RJJ7wupZT8vfJwT8FiwKS6QMSJ3azhG3QmsDR9YY1cKCn/8UXISi92u79iitj0VUcgmxoGFdlBkACw3WvDFzAvsBD7Ww"}/*DIST_FIN*/;
+const SUP_DIST = /*DIST_INICIO*/{"cifrado": "aesgcm1", "z": 1, "iv": "nfiq86nfl0MEZgsE", "datos": "QlYb7jLyBi3HSWHmJkyPm5mAfPjDJ12POfTuaJeYO5eMHv35Q/knit2LOFZlbLycv2FF/d58MHNY3OJoR5YQsK9m5l7F8Rugb9qa191whx1+U/aXX1yq4eqGkcNegDDwRwJcLsqQ79vrPfqEw5pMffEJJakQnU7J+58IY8jQqBntCbgicbeD12BLFppSFfdzULm2a7rdvPtfdckxEoJG9pWWuJ13sipU3OIxIwHIV2ic1qoUcMvleYj9k4DISmT4Nol8K88XUdycfHI75eFKdmMwMaW1mf19Tg5AhEi4bTXwQOJuzXR0qQghogdpYaRhEM/SHzXde3cyUoJgB2PWPSNFWNjzP0Mh2xWHAZO020pRkguzOICKBv8JHhJc19zaoEsGmeZdJp6dsr5jAOarPY/63Q0pXoLzAueqW7JNzyYD0j1JeY0WsLbs9s6sPoUNAHCepJpugPp8Z35/9feUmQwRIzLp+uCdYN+FvYkhBCXtUmoehhEOIi4MvhLMgQgg83iuhDupsJypqifXXX4vfLew25lRvlB5OOmzAH4bnDxuiU7fZnB5pHR+OdokEF2L8L4ibbCWXLoP6r+Od6Urcpo8JT6Icoj2VNZa+2i3HOjwydrfP6Cz34l5h4vO8LxE+lZjv/sGXOKRd8Meobr0n/acFugs7+rBqvt2syINqMiq+RAmIS6mfUWak65af2TpeOWdyip0RTv7LnwCOkTOnvQhdyVCY6zkFakzaBzs/DdL253j1Q0IfeGXKOmY6CAPPdzIfBZbjWtErvwxIdQ3nLkrAfON6v5ALI7IzTfYLyyjVAZaSPGbt9PmsGF0PldmZNT9LCKmUHg6sebyzizdcwORGodDsbiRDpf3uHWY2sWpBu/lHmHI5JB39qD/SxoyPTIUJWS/r7iEgWUnycLpXaRs6UycICCbvk5r+G1E7LeITpMMdjmhG/j9T1aXfgAuhmrZp3vIYX5Q/wOV2TLs3OiiuwCDIu5TUPaBItPTeQfbMgq4WFOVjt5osi+LU2qIdeg8FdhkEFwp0PUiL+ri7VVX+2x4DE2F2JUL7CUt84EQE4HHpHsBYWdXx4tr9cisLY38AdVHcjyCmJsQ934dY/C3C2Cg5idzFzUVn6xArdsSsBoPCFb9hX2Bzg/s3QEvGV7NIB61PiRB1R8d3ujk1i7xshh0Ybf39H4KGiX7MPb03srGiQnWiFMJCV109qevqNsv7D5cIfNvudQZxla7d9xDrlgi20gOy+hkr4aeob7Rwii/K0xq8jMwczIkU3fXPaBUZ81JY4g9e5uqVY/YvRabod7ScpwclwtkanBkqn/8+0keyHwwtsKeImodSwkC248EdGyTFfRLpaG+DcjK8ZXborvDEDTN6tpEwXDHy2XVIrSv8yqcpDgbA3k4Q0OpMl8iQcK6bu4JLn8M6bkwe/ARDfQebSdT03pALbCZMqsS5DgLgu39SDptFpTrei92eCRH0MzbbjNQt0pPiJNnRY1kAq0OUhYLklCTxs3D710r9SiIrnGt4fLO7ziLBZpkTolHh1Z3tu3omPUUXyPr6yqcGVTX9nG7tskmunotM4Nvq9FNHSiCE+5UE+KJQxDyrN1XxvsDAe2as5oCTOVBp+Cto/TwRabkvb/x1Hb48RiwNcrtTy3FQu46DE0B0LJcUNobL2sWVAV1rgTKrpvcOwuaikvLbzhy8Er38F1iI7l66X0ZKKABtbPY1JfWTifvhg/iKL1/5SWFeuoD5DLdDHZQ86y3dOej/wrzrKT+VCSD71JsBJWSWv8PZrezaTKvxfBITaLok+XrwYsZsmpHIiTnVwh1saqXFuvP7u0fAmPv6nVB9owdKRyZ7jjtnzot2O+1mWlDFQ99LKTzdW3bcEU/ghMUTMvJCgXog3a1hcVnEYbxn2OBz9Ka3+hGwbOzv8UMwBASDpeomzLXpq8u35uQhRdAlLZ3M84d7i7eMBOJoPMdwMvHdJhYRH0aOpuP0K1QCtEgqk9h"}/*DIST_FIN*/;
 
 /* ======================= UTILIDADES ======================= */
 const $ = (id) => document.getElementById(id);
@@ -649,15 +650,42 @@ function pintarMisReg() {
     : '<p class="vacio">Todavía no registras nada hoy en este equipo.</p>';
 }
 
+/* ======================= ¿SE COMPLETÓ? (14-12-2026, 12:25) ======================= */
+/* Al abrir la app y cada 5 min: pide a la planilla los registros de los últimos 7 días que siguen EN CURSO
+   (de TODOS los ITOs) y anota SÍ / NO, el estado final y el código de cierre. Hoy: rutas_rm.json; días anteriores:
+   rm_hist.json (trae el código de cierre). SÍ = Completado; NO = No Realizada / Cancelado / Suspendido. */
+function estadoFinalR(fecha, orden) {
+  if (fecha === D.fechaHoy) { const h = D.hoyOrden.get(orden); return h ? { est: h.est, cod: h.cod || '' } : null; }
+  const l = (D.porOrden.get(orden) || []).filter((r) => r.dia === diaAYmd(fecha)); if (!l.length) return null;
+  const r = l.find((x) => x.est === 'Completado') || l.find((x) => x.est === 'No Realizada') || l[0];
+  return { est: r.est, cod: r.cod || '' };
+}
+const compDe = (est) => est === 'Completado' ? 'SÍ' : ['No Realizada', 'Cancelado', 'Suspendido'].includes(est) ? 'NO' : 'EN CURSO';
+let SIGUIENDO = false;
+async function seguirReg() {
+  if (!conPlanilla() || SIGUIENDO || !D.listo) return; SIGUIENDO = true;
+  try {
+    const r = await fetch(SCRIPT_URL + '?token=' + encodeURIComponent(TOKEN) + '&tipo=reg_pend');
+    const j = await r.json(); if (!j || !j.ok) return;
+    for (const a of j.filas || []) {
+      const e = estadoFinalR(a.fecha, a.orden); if (!e) continue;
+      const comp = compDe(e.est); if (comp === 'EN CURSO') continue;
+      if (comp === a.completo && e.est === a.estado && (e.cod || '') === (a.codigo || '')) continue;   // nada nuevo
+      await enviar({ accion: 'resultado_r', id: a.id, completo: comp, estado: e.est, codigo: e.cod }).catch(() => {});
+    }
+  } catch (e) { /* sin señal: se intenta en la próxima carga */ }
+  finally { SIGUIENDO = false; }
+}
+
 /* ======================= INICIO ======================= */
 async function entrar() {
   $('bandaMuestra').hidden = !MUESTRA;
   const P = sesion(); if (!P) { $('login').hidden = false; $('app').hidden = true; return; }
   $('login').hidden = true; $('app').hidden = false; usarPlanilla();
   $('quienTxt').textContent = P.quien + ' · RM';
-  await cargar(); pintarCerca(); reintentar();
+  await cargar(); pintarCerca(); await reintentar(); seguirReg();
 }
-setInterval(async () => { if (sesion() && !document.hidden) { await cargar(); if (!REG_ABIERTO) pintarCerca(); fichaPet(); reintentar(); } }, 5 * 60 * 1000);
+setInterval(async () => { if (sesion() && !document.hidden) { await cargar(); if (!REG_ABIERTO) pintarCerca(); fichaPet(); await reintentar(); seguirReg(); } }, 5 * 60 * 1000);
 setInterval(() => { if (!document.hidden && D.listo && !$('secVivo').hidden && !REG_ABIERTO) pintarCerca(); }, 60 * 1000);
 window.addEventListener('online', reintentar);
 entrar();
