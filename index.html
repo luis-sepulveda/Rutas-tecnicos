@@ -27625,6 +27625,315 @@ var FUERA_RUTA = true;
   anPintar = function(){ const r = _ap.apply(this, arguments); try { boton(); } catch(x){ console.warn('fuera de ruta:', x); } return r; };
   setTimeout(function(){ try { const p = document.getElementById('anPage'); if(p && p.classList.contains('abierto')) anPintar(); } catch(x){} }, 0);
 })();
+/* (14-12-2026, 14:45) BOTON "SIGUEN SALIENDO" (solo en la RM, a la derecha de El mes). Luis: "un boton en el modulo de la rm
+   que muestre lo que necesitamos con graficos ordenados" (lo que el jefe le muestra a VTR: cliente desiste, no factibles,
+   reagenda 3+, sin moradores 3+, 2+ visitas sin completar, y que siguen saliendo a terreno). Mismo criterio que
+   resumen_vtr.py (solo codigos de cierre; las notas no van en el Modulo). Datos: RMD.hist (rm_hist.json, dias anteriores a hoy)
+   y RMD.db (rutas_rm.json, bandejas de hoy). Pestanas: Para visitar hoy · Problemas · Reinyectadas hoy · Semana a semana.
+   SIGUEN_SALIENDO = false lo apaga. */
+var SIGUEN_SALIENDO = true;
+(function(){
+  if(!SIGUEN_SALIENDO || typeof anPintar !== 'function' || window.__ssBoton) return; window.__ssBoton = 1;
+  const e = function(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); };
+  const n0 = function(v){ return (v || 0).toLocaleString('es-CL'); };
+  const p2 = function(v){ return v == null || isNaN(v) ? '–' : v.toFixed(2).replace('.', ',') + ' %'; };
+  const sinT = function(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, ''); };
+  const low = function(s){ return sinT(s).toLowerCase().trim(); };
+  const claveDir = function(d){ d = sinT(String(d || '').toUpperCase()); if(d.indexOf(',') >= 0) d = d.replace(/,\s*[^,]*$/, '');
+    return d.replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); };
+  const dirVer = function(d){ return String(d || '').replace(/,\s*SANTIAGO\s*$/i, '').trim(); };
+  const tecN = function(t){ return String(t || '').replace(/^.*?_DOMII?_/i, '').replace(/\s+/g, ' ').trim().toLowerCase().replace(/(^|\s)\S/g, function(c){ return c.toUpperCase(); }); };
+  const famDe = function(t){ t = low(t); return t.indexOf('alta') === 0 ? 'alta' : t.indexOf('migra') === 0 ? 'migr' : t.indexOf('repara') === 0 ? 'rep' : 'otro'; };
+  const fmt = function(s){ return String(s).slice(6, 8) + '-' + String(s).slice(4, 6); };
+  const mins = function(h){ const m = /^(\d{1,2}):(\d{2})/.exec(String(h || '')); return m ? (+m[1]) * 60 + (+m[2]) : 9999; };
+  const DESISTE = ['cliente desiste', 'clte desiste motivo comercial', 'clte desiste motivo com sc'];
+  const NOFACT = ['nap problema ubicacion', 'direccion incorrecta', 'ductos tapados', 'sin acceso a vivienda', 'nap problema niveles po',
+    'orden mal generada', 'nap puerto pon cruzado', 'direccion no encontrada', 'sin red', 'sin apoyo vivienda-pierrack', 'nap problema acceso',
+    'zona roja', 'ley de ductos', 'sin apoyo de poste', 'sin acceso a camara', 'no factible', 'riesgo electrico', 'nap copado',
+    'problema de niveles', 'casa sin medidor-remarcador', 'acometida fuera de norma', 'derivacion ticket onf'];
+  const REAG = ['cliente reagenda', 'cliente reagenda sin contacto'];
+  const PROB = [['desiste', 'Cliente desiste', '#0891b2'], ['nofact', 'No factible', '#ca8a04'], ['reag', 'Reagenda 3+ veces', '#ea580c'],
+    ['sm', 'Sin moradores 3+ veces', '#7c3aed'], ['dos', '2+ visitas sin completar', '#dc2626']];
+  const PN = {}, PC = {}; PROB.forEach(function(p){ PN[p[0]] = p[1]; PC[p[0]] = p[2]; });
+  const EXPL = { desiste:'El cliente desistió y la dirección volvió a terreno (se perdió otra visita o está hoy en bandeja)',
+    nofact:'Derivada por problema técnico o de dirección (NAP, sin red, ductos, dirección incorrecta, sin acceso…) y volvió a terreno',
+    reag:'El cliente reagendó 3 o más veces', sm:'Sin moradores 3 o más veces', dos:'2 o más visitas no realizadas y nunca se completó' };
+  let TAB = 'hoy', CACHE = null;
+
+  /* ------------------------------ cálculo ------------------------------ */
+  function hoyIso(){ const D = RMD.db || {}; const m = /^(\d{2})-(\d{2})-(\d{4})/.exec(String(D.fecha_datos || ''));
+    if(m) return m[3] + m[2] + m[1]; const d = new Date(); return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); }
+  function problemas(v, famHoy){
+    const out = [], nr = v.filter(function(x){ return x.est === 'No Realizada'; }), co = v.length - nr.length;
+    [['desiste', DESISTE], ['nofact', NOFACT]].forEach(function(p){
+      const pri = nr.filter(function(x){ return p[1].indexOf(low(x.cod)) >= 0; })[0]; if(!pri) return;
+      if(famHoy != null){ if(famDe(pri.fam) === famHoy) out.push(p[0]); }
+      else if(v.some(function(x){ return x.dia > pri.dia && x.est === 'No Realizada'; })) out.push(p[0]);
+    });
+    if(nr.filter(function(x){ return REAG.indexOf(low(x.cod)) >= 0; }).length >= 3) out.push('reag');
+    if(nr.filter(function(x){ return low(x.cod).indexOf('sin morador') >= 0; }).length >= 3) out.push('sm');
+    if(nr.length >= 2 && !co) out.push('dos');
+    return out;
+  }
+  function calcular(){
+    const H = RMD.hist, D = RMD.db; if(!H || !H.filas || !D) return null;
+    const clave = (D.actualizado || '') + '|' + (H.dias ? H.dias.length : 0);
+    if(CACHE && CACHE.clave === clave) return CACHE;
+    const hoy = hoyIso(), vis = {}, nrSem = {};
+    H.filas.forEach(function(f){   /* [dia, fam, est, cod, gsa, franja, tecnico, comuna, orden, dir] */
+      const dia = String(f[0]); if(dia >= hoy) return;
+      const est = H.ests[f[2]]; if(est !== 'Completado' && est !== 'No Realizada') return;
+      const d = H.dirs && f[9] != null ? H.dirs[f[9]] : ''; const k = claveDir(d); if(!k) return;
+      const m = vis[k] = vis[k] || {}; const id = dia + '|' + f[8];
+      if(m[id] && m[id].est === 'Completado') return;
+      m[id] = { dia:dia, est:est, cod:String(H.cods[f[3]] || ''), fam:H.fams[f[1]], com:String(H.coms[f[7]] || ''), dir:dirVer(d), tec:tecN(H.tecs[f[6]]) };
+    });
+    const hoyB = {}; const T = D.tecnicos || {};
+    Object.keys(T).forEach(function(t){ (T[t] || []).forEach(function(x){ const k = claveDir(x.d); if(!k) return; (hoyB[k] = hoyB[k] || []).push(Object.assign({}, x, { tecN:tecN(t) })); }); });
+    const lista = [];
+    Object.keys(vis).forEach(function(k){
+      const v = Object.keys(vis[k]).map(function(i){ return vis[k][i]; }).sort(function(a, b){ return a.dia < b.dia ? -1 : 1; });
+      const enHoy = (hoyB[k] || []).filter(function(x){ return x.e !== 'Cancelado'; });
+      const p = problemas(v);
+      enHoy.forEach(function(x){ problemas(v, famDe(x.t || x.cat)).forEach(function(q){ if((q === 'desiste' || q === 'nofact') && p.indexOf(q) < 0) p.push(q); }); });
+      if(!p.length) return;
+      const nr = v.filter(function(x){ return x.est === 'No Realizada'; }).length;
+      lista.push({ k:k, v:v, p:PROB.map(function(q){ return q[0]; }).filter(function(q){ return p.indexOf(q) >= 0; }), nr:nr, co:v.length - nr, hoy:enHoy, com:v[v.length - 1].com, dir:v[v.length - 1].dir });
+    });
+    lista.sort(function(a, b){ return (b.hoy.length ? 1 : 0) - (a.hoy.length ? 1 : 0) || b.nr - a.nr || a.com.localeCompare(b.com); });
+    lista.forEach(function(a, i){ a.n = i + 1; });
+    const porK = {}; lista.forEach(function(a){ porK[a.k] = a; });
+    /* para visitar hoy */
+    const visitar = [];
+    Object.keys(hoyB).forEach(function(k){ const a = porK[k]; if(!a) return;
+      hoyB[k].forEach(function(x){ if(['Completado', 'No Realizada', 'Cancelado', 'Suspendido'].indexOf(x.e) >= 0) return;
+        const p = a.p.filter(function(q){ return q !== 'desiste' && q !== 'nofact'; }).concat(problemas(a.v, famDe(x.t || x.cat)).filter(function(q){ return q === 'desiste' || q === 'nofact'; }));
+        const pp = PROB.map(function(q){ return q[0]; }).filter(function(q){ return p.indexOf(q) >= 0; });
+        if(pp.length) visitar.push({ a:a, x:x, p:pp }); }); });
+    visitar.sort(function(z, w){ return String(z.x.f || '').localeCompare(String(w.x.f || '')) || z.a.com.localeCompare(w.a.com) || w.a.nr - z.a.nr; });
+    /* reinyectadas hoy */
+    const rein = [];
+    Object.keys(hoyB).forEach(function(k){ const l = hoyB[k];
+      const q = l.filter(function(x){ return x.e === 'No Realizada'; }).sort(function(a, b){ return mins(a.hi) - mins(b.hi); })[0]; if(!q) return;
+      const r = l.filter(function(x){ return x !== q && x.e !== 'Cancelado' && (mins(x.hi) > mins(q.hi) || x.e === 'Pendiente' || x.e === 'en ruta'); })
+        .concat(l.filter(function(x){ return x !== q && x.e === 'Cancelado' && x.o !== q.o; }));
+      if(!r.length) return; const es = r.map(function(x){ return x.e; });
+      const res = es.indexOf('Completado') >= 0 ? 'Completada' : es.some(function(s){ return ['Pendiente', 'en ruta', 'Iniciado'].indexOf(s) >= 0; }) ? 'En curso'
+        : es.indexOf('No Realizada') >= 0 ? 'Se quebró de nuevo' : 'Cancelada / suspendida';
+      rein.push({ q:q, r:r, res:res, hist:porK[k] || null }); });
+    /* semana a semana: no realizadas de Dominion y cuántas fueron en una dirección que ya había fallado */
+    const sem = {};
+    Object.keys(vis).forEach(function(k){ let fallas = 0;
+      Object.keys(vis[k]).map(function(i){ return vis[k][i]; }).sort(function(a, b){ return a.dia < b.dia ? -1 : 1; }).forEach(function(x){
+        if(x.est !== 'No Realizada') return;
+        const d = new Date(+x.dia.slice(0, 4), +x.dia.slice(4, 6) - 1, +x.dia.slice(6, 8)); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+        const w = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+        sem[w] = sem[w] || { nr:0, rep:0 }; sem[w].nr++; if(fallas >= 1) sem[w].rep++; fallas++; }); });
+    const dias = (H.dias || []).filter(function(d){ return d < hoy; }).sort();
+    CACHE = { clave:clave, lista:lista, visitar:visitar, rein:rein, sem:sem, hoy:hoy, desde:dias[0] || '', hasta:dias[dias.length - 1] || '', hora:String(D.actualizado || '').slice(-5) };
+    return CACHE;
+  }
+
+  /* ------------------------------ estilos ------------------------------ */
+  const st = document.createElement('style');
+  st.textContent = '#anPage .ss-btn.hay small { background:#dc2626 !important; color:#fff !important; }'
+    + '#ssVen { position:fixed; inset:0; z-index:3950; display:none; background:rgba(15,23,42,.6); overflow:auto; padding:22px 12px; font-family:"Segoe UI",Arial,sans-serif; }'
+    + '#ssVen.abierto { display:block; } #ssVen .ss-box { max-width:1250px; margin:0 auto; background:#0f172a; border-radius:14px; padding:16px 18px 22px; box-shadow:0 10px 40px rgba(0,0,0,.45); }'
+    + '#ssVen .ss-top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; color:#f8fafc; }'
+    + '#ssVen h2 { margin:0; font-size:21px; } #ssVen h2 small { font-size:12.5px; color:#94a3b8; font-weight:400; display:block; margin-top:3px; }'
+    + '#ssVen .ss-x.ss-xls { background:#16a34a; border-color:#16a34a; color:#fff; font-weight:700; } #ssVen .ss-x.ss-xls[disabled] { opacity:.45; cursor:default; }'
+    + '#ssVen .ss-x { background:#1e293b; border:1px solid #334155; color:#e2e8f0; border-radius:8px; padding:6px 13px; cursor:pointer; font-size:13.5px; }'
+    + '#ssVen .ss-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; } #ssVen .ss-tab { background:#1e293b; border:1px solid #334155; color:#cbd5e1; border-radius:999px; padding:6px 14px; cursor:pointer; font-size:13.5px; font-weight:600; }'
+    + '#ssVen .ss-tab.on { background:#facc15; color:#0f172a; border-color:#facc15; } #ssVen .ss-tab b { background:#dc2626; color:#fff; border-radius:999px; padding:0 7px; margin-left:6px; font-size:11.5px; }'
+    + '#ssVen .ss-card { background:#fff; color:#0f172a; border-radius:10px; padding:14px 16px; margin-top:12px; }'
+    + '#ssVen h3 { margin:0 0 10px; font-size:15.5px; } #ssVen h3 small { color:#64748b; font-weight:400; font-size:12.5px; margin-left:6px; }'
+    + '#ssVen .ss-g { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px; }'
+    + '#ssVen .ss-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; }'
+    + '#ssVen .ss-kpi { border:1px solid #e2e8f0; border-left:5px solid var(--c,#334155); border-radius:10px; padding:10px 12px; }'
+    + '#ssVen .ss-kpi b { font-size:28px; display:block; line-height:1.1; } #ssVen .ss-kpi span { color:#475569; font-size:12.5px; display:block; }'
+    + '#ssVen .ss-kpi .r { color:#b91c1c; font-weight:700; }'
+    + '#ssVen .ss-bar { display:grid; grid-template-columns:minmax(120px,190px) 1fr 70px; gap:8px; align-items:center; margin:5px 0; font-size:13px; }'
+    + '#ssVen .ss-bar .t { height:18px; background:#f1f5f9; border-radius:5px; overflow:hidden; display:flex; } #ssVen .ss-bar .t i { display:block; height:100%; }'
+    + '#ssVen .ss-bar .v { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }'
+    + '#ssVen .ss-ley { display:flex; gap:12px; flex-wrap:wrap; font-size:12px; color:#475569; margin:4px 0 8px; } #ssVen .ss-ley i { display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:4px; vertical-align:-1px; }'
+    + '#ssVen .ss-chip { display:inline-block; color:#fff; font-size:11.5px; font-weight:700; border-radius:999px; padding:1px 8px; margin:0 4px 2px 0; }'
+    + '#ssVen .ss-or { background:#fff; color:#0f172a; border:1px solid #e2e8f0; border-left:5px solid #dc2626; border-radius:10px; padding:10px 12px; margin:8px 0; }'
+    + '#ssVen .ss-or .d { font-weight:700; font-size:15px; } #ssVen .ss-or .s { color:#475569; font-size:13px; margin-top:2px; }'
+    + '#ssVen .ss-or .h { font-size:12.5px; color:#334155; margin-top:6px; background:#f8fafc; border-radius:6px; padding:5px 8px; line-height:1.6; }'
+    + '#ssVen .ss-or .h .ok { color:#15803d; font-weight:700; } #ssVen .ss-or .h .no { color:#b91c1c; }'
+    + '#ssVen .ss-blq { color:#f8fafc; font-weight:700; margin:16px 2px 2px; font-size:14px; } #ssVen .ss-nada { background:#1e293b; color:#94a3b8; border-radius:10px; padding:16px; text-align:center; margin-top:12px; }'
+    + '#ssVen table { border-collapse:collapse; width:100%; font-size:13px; } #ssVen th, #ssVen td { padding:6px 8px; border-bottom:1px solid #e2e8f0; text-align:left; vertical-align:top; }'
+    + '#ssVen th { color:#475569; background:#f8fafc; font-weight:600; } #ssVen td.n { text-align:right; font-variant-numeric:tabular-nums; } #ssVen .ss-tw { overflow-x:auto; }'
+    + '#ssVen .ss-nota { color:#64748b; font-size:12.5px; margin:8px 0 0; }';
+  document.head.appendChild(st);
+
+  /* ------------------------------ piezas ------------------------------ */
+  const chips = function(p){ return p.map(function(q){ return '<span class="ss-chip" style="background:' + PC[q] + '">' + e(PN[q]) + '</span>'; }).join(''); };
+  const histHtml = function(v){ return v.map(function(x){ return fmt(x.dia) + ' ' + (x.est === 'Completado' ? '<span class="ok">✔</span>' : '<span class="no">✘ ' + e(x.cod) + '</span>'); }).join(' → '); };
+  function barras(items, max){   /* items: [{t, partes:[[valor,color]], v}] */
+    max = max || Math.max.apply(null, items.map(function(i){ return i.v; }).concat([1]));
+    return items.map(function(i){ return '<div class="ss-bar"><span>' + e(i.t) + '</span><span class="t">'
+      + i.partes.map(function(p){ return '<i style="width:' + (100 * p[0] / max).toFixed(2) + '%;background:' + p[1] + '" title="' + e(p[2] || '') + ': ' + p[0] + '"></i>'; }).join('')
+      + '</span><span class="v">' + n0(i.v) + '</span></div>'; }).join('');
+  }
+  const ley = function(){ return '<div class="ss-ley">' + PROB.map(function(p){ return '<span><i style="background:' + p[2] + '"></i>' + e(p[1]) + '</span>'; }).join('') + '</div>'; };
+
+  function tabHoy(C){
+    const V = C.visitar; let h = '';
+    const cuenta = {}; V.forEach(function(z){ z.p.forEach(function(q){ cuenta[q] = (cuenta[q] || 0) + 1; }); });
+    h += '<div class="ss-card"><h3>Para visitar hoy<small>órdenes de las bandejas de hoy (' + e(C.hora) + ') que van a una dirección con problemas · revisar ANTES de que salga el técnico</small></h3>'
+      + '<div class="ss-kpis"><div class="ss-kpi" style="--c:#dc2626"><b>' + n0(V.length) + '</b><span>órdenes para revisar hoy</span></div>'
+      + PROB.filter(function(p){ return cuenta[p[0]]; }).map(function(p){ return '<div class="ss-kpi" style="--c:' + p[2] + '"><b>' + cuenta[p[0]] + '</b><span>' + e(p[1]) + '</span></div>'; }).join('') + '</div></div>';
+    if(!V.length) return h + '<div class="ss-nada">Ninguna orden de hoy va a una dirección con problemas (o el monitor todavía no tiene las bandejas de hoy).</div>';
+    const B = {}; V.forEach(function(z){ const b = z.x.f || 'Sin bloque'; (B[b] = B[b] || []).push(z); });
+    Object.keys(B).sort().forEach(function(b){
+      h += '<div class="ss-blq">Bloque ' + e(b) + ' · ' + B[b].length + (B[b].length === 1 ? ' orden' : ' órdenes') + '</div>';
+      h += B[b].map(function(z){ const x = z.x, a = z.a;
+        return '<div class="ss-or" style="border-left-color:' + PC[z.p[0]] + '"><div class="d">' + e(dirVer(x.d)) + ' · ' + e(x.com || a.com) + '</div>'
+          + '<div class="s">' + chips(z.p) + ' ' + e(x.cat || x.t) + ' · OT ' + e(x.o) + ' · ' + e(x.tecN) + ' · ' + e(x.e) + ' · ' + a.v.length + (a.v.length === 1 ? ' visita antes, ' : ' visitas antes, ') + a.nr + (a.nr === 1 ? ' no realizada' : ' no realizadas') + '</div>'
+          + '<div class="h">' + histHtml(a.v) + '</div></div>'; }).join('');
+    });
+    return h;
+  }
+  function tabProb(C){
+    const L = C.lista; let h = '';
+    const cnt = function(q){ return L.filter(function(a){ return a.p.indexOf(q) >= 0; }); };
+    h += '<div class="ss-card"><h3>Lo que nos afecta<small>visitas de técnicos DOMI del ' + fmt(C.desde) + ' al ' + fmt(C.hasta) + ' · por dirección (al reagendar cambia el número de orden)</small></h3><div class="ss-kpis">'
+      + '<div class="ss-kpi" style="--c:#0f172a"><b>' + n0(L.length) + '</b><span>direcciones con problemas</span><span>' + n0(L.reduce(function(s, a){ return s + a.nr; }, 0)) + ' visitas perdidas</span>'
+      + '<span class="r">' + L.filter(function(a){ return a.hoy.length; }).length + ' hoy de nuevo en terreno</span></div>'
+      + PROB.map(function(p){ const l = cnt(p[0]); return '<div class="ss-kpi" style="--c:' + p[2] + '" title="' + e(EXPL[p[0]]) + '"><b>' + l.length + '</b><span>' + e(p[1]) + '</span><span>'
+        + n0(l.reduce(function(s, a){ return s + a.nr; }, 0)) + ' visitas perdidas</span>' + (l.filter(function(a){ return a.hoy.length; }).length ? '<span class="r">' + l.filter(function(a){ return a.hoy.length; }).length + ' hoy en terreno</span>' : '') + '</div>'; }).join('')
+      + '</div><p class="ss-nota">Una dirección puede tener más de un problema. Pase el mouse sobre cada cuadro para ver qué significa.</p></div>';
+    h += '<div class="ss-g"><div class="ss-card"><h3>Visitas perdidas por problema</h3>'
+      + barras(PROB.map(function(p){ const v = cnt(p[0]).reduce(function(s, a){ return s + a.nr; }, 0); return { t:p[1], v:v, partes:[[v, p[2], p[1]]] }; }).sort(function(a, b){ return b.v - a.v; })) + '</div>';
+    const C2 = {}; L.forEach(function(a){ (C2[a.com] = C2[a.com] || []).push(a); });
+    const coms = Object.keys(C2).sort(function(a, b){ return C2[b].length - C2[a].length; }).slice(0, 12);
+    h += '<div class="ss-card"><h3>Direcciones por comuna<small>las 12 con más · color = problema principal</small></h3>' + ley()
+      + barras(coms.map(function(c){ const pr = {}; C2[c].forEach(function(a){ pr[a.p[0]] = (pr[a.p[0]] || 0) + 1; });
+        return { t:c, v:C2[c].length, partes:PROB.filter(function(p){ return pr[p[0]]; }).map(function(p){ return [pr[p[0]], p[2], p[1]]; }) }; })) + '</div></div>';
+    const top = L.slice().sort(function(a, b){ return b.nr - a.nr || b.v.length - a.v.length; }).slice(0, 15);
+    h += '<div class="ss-card"><h3>Las 15 direcciones con más visitas perdidas</h3><div class="ss-tw"><table><thead><tr><th>Dirección</th><th>Comuna</th><th>Problema</th><th class="n">Visitas</th><th class="n">Perdidas</th><th>Qué pasó en cada visita</th></tr></thead><tbody>'
+      + top.map(function(a){ return '<tr><td><b>' + e(a.dir) + '</b>' + (a.hoy.length ? ' <span class="ss-chip" style="background:#dc2626">hoy en terreno</span>' : '') + '</td><td>' + e(a.com) + '</td><td>' + chips(a.p) + '</td><td class="n">' + a.v.length + '</td><td class="n"><b>' + a.nr + '</b></td><td style="font-size:12px">' + histHtml(a.v) + '</td></tr>'; }).join('')
+      + '</tbody></table></div></div>';
+    return h;
+  }
+  function tabRein(C){
+    const R = C.rein; let h = '';
+    const RES = [['Completada', '#16a34a'], ['En curso', '#0ea5e9'], ['Se quebró de nuevo', '#dc2626'], ['Cancelada / suspendida', '#64748b']];
+    h += '<div class="ss-card"><h3>Quiebres que VTR reinyectó hoy<small>misma dirección, hoy: una orden quedó No realizada y después volvió a terreno otra orden (o la misma) · hasta las ' + e(C.hora) + '</small></h3><div class="ss-kpis">'
+      + '<div class="ss-kpi" style="--c:#0f172a"><b>' + R.length + '</b><span>casos hoy</span></div>'
+      + RES.map(function(r){ const n = R.filter(function(x){ return x.res === r[0]; }).length; return '<div class="ss-kpi" style="--c:' + r[1] + '"><b>' + n + '</b><span>' + r[0] + '</span></div>'; }).join('') + '</div></div>';
+    if(!R.length) return h + '<div class="ss-nada">Todavía no hay quiebres reinyectados hoy.</div>';
+    const M = {}; R.forEach(function(x){ const m = x.q.cie || '(sin código)'; (M[m] = M[m] || []).push(x); });
+    h += '<div class="ss-card"><h3>Por motivo del quiebre<small>color = cómo terminó la reinyección</small></h3><div class="ss-ley">' + RES.map(function(r){ return '<span><i style="background:' + r[1] + '"></i>' + r[0] + '</span>'; }).join('') + '</div>'
+      + barras(Object.keys(M).sort(function(a, b){ return M[b].length - M[a].length; }).map(function(m){ return { t:m, v:M[m].length,
+        partes:RES.map(function(r){ return [M[m].filter(function(x){ return x.res === r[0]; }).length, r[1], r[0]]; }).filter(function(p){ return p[0]; }) }; })) + '</div>';
+    h += '<div class="ss-card"><h3>Casos de hoy</h3>' + R.map(function(x){ const q = x.q;
+      return '<div class="ss-or" style="border-left-color:' + (RES.filter(function(r){ return r[0] === x.res; })[0] || ['', '#334155'])[1] + '"><div class="d">' + e(dirVer(q.d)) + ' · ' + e(q.com || '') + ' · ' + e(x.res) + '</div>'
+        + '<div class="s">Quiebre: OT ' + e(q.o) + ' · ' + e(q.hi || '') + ' · ' + e(q.cie || '') + ' · ' + e(q.tecN) + '</div>'
+        + '<div class="s">Reinyección: ' + x.r.map(function(r){ return 'OT ' + e(r.o) + ' · ' + e(r.e === 'Pendiente' || r.e === 'en ruta' ? 'sin iniciar' : r.hi || '') + ' · ' + e(r.e) + ' · ' + e(r.tecN); }).join(' | ') + '</div>'
+        + (x.hist ? '<div class="h">Antes: ' + histHtml(x.hist.v) + '</div>' : '') + '</div>'; }).join('') + '</div>';
+    return h;
+  }
+  function tabSem(C){
+    const S = C.sem, W = Object.keys(S).sort(); let h = '';
+    if(!W.length) return '<div class="ss-nada">Sin historia.</div>';
+    const max = Math.max.apply(null, W.map(function(w){ return S[w].nr; }).concat([1]));
+    const ancho = 1100, alto = 240, pad = 34, bw = (ancho - pad * 2) / W.length;
+    let svg = '<svg viewBox="0 0 ' + ancho + ' ' + (alto + 40) + '" style="width:100%;height:auto" role="img" aria-label="No realizadas por semana">';
+    for(let i = 0; i <= 4; i++){ const y = alto - (alto - 20) * i / 4; svg += '<line x1="' + pad + '" x2="' + (ancho - 6) + '" y1="' + y + '" y2="' + y + '" stroke="#e2e8f0"/><text x="' + (pad - 6) + '" y="' + (y + 4) + '" font-size="11" text-anchor="end" fill="#64748b">' + Math.round(max * i / 4) + '</text>'; }
+    W.forEach(function(w, i){ const x = pad + i * bw + bw * 0.15, bW = bw * 0.7, s = S[w];
+      const hN = (alto - 20) * s.nr / max, hR = (alto - 20) * s.rep / max;
+      svg += '<rect x="' + x + '" y="' + (alto - hN) + '" width="' + bW + '" height="' + hN + '" fill="#cbd5e1" rx="3"><title>Semana del ' + fmt(w) + ': ' + s.nr + ' no realizadas</title></rect>'
+        + '<rect x="' + x + '" y="' + (alto - hR) + '" width="' + bW + '" height="' + hR + '" fill="#dc2626" rx="3"><title>' + s.rep + ' en direcciones que ya habían fallado</title></rect>'
+        + '<text x="' + (x + bW / 2) + '" y="' + (alto - hN - 5) + '" font-size="11" text-anchor="middle" fill="#334155">' + (s.nr ? p2(100 * s.rep / s.nr) : '') + '</text>'
+        + '<text x="' + (x + bW / 2) + '" y="' + (alto + 16) + '" font-size="11" text-anchor="middle" fill="#475569">' + fmt(w) + '</text>'; });
+    svg += '</svg>';
+    h += '<div class="ss-card"><h3>Semana a semana<small>no realizadas de Dominion en la RM (gris) y cuántas fueron en una dirección que YA había fallado antes (rojo) · el % es la parte roja</small></h3>'
+      + '<div class="ss-ley"><span><i style="background:#cbd5e1"></i>No realizadas</span><span><i style="background:#dc2626"></i>En una dirección que ya había fallado</span></div>' + svg
+      + '<p class="ss-nota">Si VTR corrige las direcciones que le mostramos, la parte roja debería bajar semana a semana. La semana en curso va hasta ayer. Ojo: la historia parte el 01-10, por eso en las primeras semanas casi no hay "direcciones que ya habían fallado" (no se sabe qué pasó antes).</p></div>';
+    h += '<div class="ss-card"><div class="ss-tw"><table><thead><tr><th>Semana del</th><th class="n">No realizadas</th><th class="n">En direcciones que ya habían fallado</th><th class="n">%</th></tr></thead><tbody>'
+      + W.slice().reverse().map(function(w){ const s = S[w]; return '<tr><td>' + fmt(w) + '</td><td class="n">' + n0(s.nr) + '</td><td class="n"><b>' + n0(s.rep) + '</b></td><td class="n">' + p2(s.nr ? 100 * s.rep / s.nr : null) + '</td></tr>'; }).join('')
+      + '</tbody></table></div></div>';
+    return h;
+  }
+
+  /* ------------------------------ Excel: solo las de hoy (para visitar hoy) ------------------------------ */
+  window.ssExcel = function(){
+    const C = calcular(); if(!C || !C.visitar.length) return;
+    if(typeof XLSX === 'undefined'){ alert('No se pudo cargar la librería de Excel (revisa internet) e inténtalo de nuevo.'); return; }
+    const filas = C.visitar.map(function(z){ const x = z.x, a = z.a;
+      return { 'Bloque':x.f || '', 'Orden':x.o || '', 'Actividad':x.cat || x.t || '', 'Técnico':x.tecN || '', 'Estado ahora':x.e || '',
+        'Comuna':x.com || a.com, 'Dirección':dirVer(x.d), 'Problema':z.p.map(function(q){ return PN[q]; }).join(' · '),
+        'Visitas DOMI antes':a.v.length, 'No realizadas antes':a.nr, 'Primera visita':fmt(a.v[0].dia), 'Última visita':fmt(a.v[a.v.length - 1].dia),
+        'Qué pasó antes (fecha · resultado)':a.v.map(function(v){ return fmt(v.dia) + ' ' + (v.est === 'Completado' ? '✔' : '✘ ' + v.cod); }).join('  →  ') }; });
+    const wb = XLSX.utils.book_new();
+    const tit = [['Para visitar hoy · RM · ' + String((RMD.db && RMD.db.fecha_datos) || '') + ' · bandejas de las ' + C.hora],
+      ['Órdenes de hoy que van a una dirección con problemas (historia DOMI del ' + fmt(C.desde) + ' al ' + fmt(C.hasta) + '). Revisar antes de que salga el técnico.'], []];
+    const ws = XLSX.utils.aoa_to_sheet(tit);
+    XLSX.utils.sheet_add_json(ws, filas, { origin:'A4' });
+    ws['!cols'] = [9, 14, 18, 26, 12, 16, 36, 30, 10, 10, 10, 10, 90].map(function(w){ return { wch:w }; });
+    ws['!autofilter'] = { ref:XLSX.utils.encode_range({ s:{ r:3, c:0 }, e:{ r:3 + filas.length, c:12 } }) };
+    XLSX.utils.book_append_sheet(wb, ws, 'Para visitar hoy');
+    /* resumen chico: problema x bloque */
+    const bl = Array.from(new Set(C.visitar.map(function(z){ return z.x.f || 'Sin bloque'; }))).sort();
+    const res = [['Problema'].concat(bl).concat(['Total'])];
+    PROB.forEach(function(p){ const l = C.visitar.filter(function(z){ return z.p.indexOf(p[0]) >= 0; }); if(!l.length) return;
+      res.push([p[1]].concat(bl.map(function(b){ return l.filter(function(z){ return (z.x.f || 'Sin bloque') === b; }).length; })).concat([l.length])); });
+    res.push(['Órdenes (sin repetir)'].concat(bl.map(function(b){ return C.visitar.filter(function(z){ return (z.x.f || 'Sin bloque') === b; }).length; })).concat([C.visitar.length]));
+    const wr = XLSX.utils.aoa_to_sheet(res); wr['!cols'] = [{ wch:26 }].concat(bl.concat(['T']).map(function(){ return { wch:10 }; }));
+    XLSX.utils.book_append_sheet(wb, wr, 'Por problema y bloque');
+    const d = new Date(), z2 = function(n){ return String(n).padStart(2, '0'); };
+    XLSX.writeFile(wb, 'Para_visitar_hoy_RM_' + d.getFullYear() + '-' + z2(d.getMonth() + 1) + '-' + z2(d.getDate()) + '_' + z2(d.getHours()) + z2(d.getMinutes()) + '.xlsx');
+  };
+
+  /* ------------------------------ ventana ------------------------------ */
+  function pintar(){
+    const m = document.getElementById('ssVen'); if(!m || !m.classList.contains('abierto')) return;
+    const y = m.scrollTop;
+    const C = calcular(); let cuerpo;
+    if(!C) cuerpo = '<div class="ss-nada">Cargando la RM…</div>';
+    else cuerpo = TAB === 'hoy' ? tabHoy(C) : TAB === 'prob' ? tabProb(C) : TAB === 'rein' ? tabRein(C) : tabSem(C);
+    const tb = [['hoy', '📍 Para visitar hoy', C ? C.visitar.length : 0], ['prob', '📊 Problemas', 0], ['rein', '🔁 Reinyectadas hoy', C ? C.rein.length : 0], ['sem', '📈 Semana a semana', 0]];
+    m.innerHTML = '<div class="ss-box"><div class="ss-top"><h2>Siguen saliendo a terreno · RM<small>' + (C ? 'Historia del ' + fmt(C.desde) + ' al ' + fmt(C.hasta) + ' · bandejas de hoy a las ' + e(C.hora) : '')
+      + ' · solo técnicos DOMI · por código de cierre</small></h2><div><button class="ss-x ss-xls" data-xls="1"' + (C && C.visitar.length ? '' : ' disabled') + ' title="Excel con las órdenes de hoy que van a direcciones repetidas o con problemas">⬇ Excel para visitar hoy' + (C ? ' (' + C.visitar.length + ')' : '') + '</button> <button class="ss-x" data-x="1">✕ Cerrar</button></div></div>'
+      + '<div class="ss-tabs">' + tb.map(function(t){ return '<button class="ss-tab' + (TAB === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + (t[2] ? '<b>' + t[2] + '</b>' : '') + '</button>'; }).join('') + '</div>'
+      + cuerpo + '</div>';
+    m.scrollTop = y;
+  }
+  window.ssAbrir = function(tab){
+    let m = document.getElementById('ssVen');
+    if(!m){ m = document.createElement('div'); m.id = 'ssVen'; document.body.appendChild(m);
+      m.addEventListener('click', function(ev){
+        if(ev.target === m || ev.target.closest('[data-x]')){ m.classList.remove('abierto'); return; }
+        if(ev.target.closest('[data-xls]')){ ssExcel(); return; }
+        const t = ev.target.closest('[data-tab]'); if(t){ TAB = t.dataset.tab; pintar(); m.scrollTop = 0; } });
+      document.addEventListener('keydown', function(ev){ if(ev.key === 'Escape') m.classList.remove('abierto'); }); }
+    if(tab) TAB = tab;
+    m.classList.add('abierto');
+    if(!RMD.hist || !RMD.db){ try { rmCargar(true); } catch(x){} }
+    pintar();
+  };
+
+  /* ------------------------------ botón a la derecha de El mes ------------------------------ */
+  function boton(){
+    const p = document.getElementById('anPage'); if(!p) return;
+    let b = p.querySelector('.ss-btn');
+    if(window.AN_AREA !== 'RM'){ if(b) b.remove(); return; }
+    const mes = Array.prototype.filter.call(p.querySelectorAll('.an-ordb'), function(x){ return /anOrdTab\('mes'\)/.test(x.getAttribute('onclick') || ''); })[0];
+    if(!mes) return;
+    if(!b){ b = document.createElement('button'); b.type = 'button'; b.className = 'an-ordb ss-btn'; b.title = 'Direcciones que nos afectan y siguen saliendo a terreno (para VTR)';
+      b.addEventListener('click', function(ev){ ev.stopPropagation(); ssAbrir(); }); }
+    if(mes.nextElementSibling !== b) mes.after(b);
+    const C = calcular(), n = C ? C.visitar.length : null;
+    b.innerHTML = '🔁 Siguen saliendo<small>' + (n == null ? '…' : n) + '</small>';
+    b.classList.toggle('hay', !!n);
+    pintar();
+  }
+  const _ap = anPintar;
+  anPintar = function(){ const r = _ap.apply(this, arguments); try { boton(); } catch(x){ console.warn('siguen saliendo:', x); } return r; };
+  setTimeout(function(){ try { const p = document.getElementById('anPage'); if(p && p.classList.contains('abierto')) anPintar(); } catch(x){} }, 0);
+})();
 </script>
 </body>
 </html>
