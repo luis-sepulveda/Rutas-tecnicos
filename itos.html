@@ -12,6 +12,7 @@
    A DISTANCIA = registro con número de petición, motivo (Sin moradores / Reagenda / Desiste / No factible),
                  observación y la foto que el técnico manda por WhatsApp. Va a la hoja "Registros ITO" de la
                  planilla "Avisos ITO RM" y la foto a la carpeta "Fotos ITO RM" del Drive de esa cuenta.
+   14-12 (12:00): marca ▼ (rojo) junto al nombre de los 10 técnicos que más derivan (calcTopDer).
    14-12 (11:50): cada tarjeta muestra también el supervisor y el fono del técnico (distribución de la semana, SUP_DIST).
    Datos: rm_hist.json (días anteriores) y rutas_rm.json (hoy, cada 5 min), CIFRADOS en la rama data de Rutas-tecnicos. */
 :root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0b111d);--card:light-dark(#fff,#141c2c);--ink:light-dark(#14213d,#e8edf6);--mut:light-dark(#5b6576,#9aa6ba);--line:light-dark(#dde2ea,#26314a);--navy:#14213d;--teal:#0e7c7b;--coral:#d64933;--amber:#e9a23b;--soft:light-dark(#f6f8fb,#101827)}
@@ -84,6 +85,7 @@ th{font-size:12px;color:var(--mut);font-weight:600}
 .oc .km{font-size:22px;font-weight:800;line-height:1;white-space:nowrap}
 .oc .cab{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .oc .q{font-weight:700;font-size:16px;margin-top:6px}
+.topDer{display:inline-block;white-space:nowrap;font-size:12px;font-weight:800;color:#fff;background:#d64933;border-radius:999px;padding:2px 8px;vertical-align:2px}
 .oc .sup{font-size:13.5px;color:var(--mut);margin-top:3px}
 a.tel{color:var(--teal);font-weight:700;text-decoration:none;white-space:nowrap}
 .oc .telTec{font-size:13.5px;color:var(--mut);margin-top:2px}
@@ -352,7 +354,7 @@ async function cargar() {
   const [h, t] = await Promise.allSettled([bajar(URL_HIST), bajar(URL_HOY)]);
   if (h.status === 'fulfilled') D.hist = h.value; if (t.status === 'fulfilled') D.hoy = t.value;
   if (!DIST.length && SUP_DIST) { try { const l = await abrirJson(SUP_DIST); DIST = (l || []).map((x) => ({ n: normN(x[0]).split(' '), s: cortoSup(x[1]), t: String(x[2] || '') })); supCache.clear(); telCache.clear(); } catch (e) {} }
-  indexar(); D.listo = true;
+  indexar(); calcTopDer(); D.listo = true;
   const dias = D.hist && D.hist.dias ? D.hist.dias : [];
   const partes = [];
   partes.push(t.status === 'fulfilled' ? `Hoy ${D.fechaHoy}${D.act ? ' · datos de las ' + D.act : ''}` : 'No se pudo bajar lo de hoy');
@@ -383,6 +385,44 @@ function tablaVisitas(o, vis) {
   return filas ? `<div class="tw"><table><thead><tr><th>Día</th><th>Estado y cierre</th><th>Técnico · orden</th></tr></thead><tbody>${filas}</tbody></table></div>`
     : '<p class="vacio">Primera visita a esta dirección (desde el 01-10).</p>';
 }
+
+/* ======================= LOS QUE MÁS DERIVAN (14-12-2026) ======================= */
+/* Los 10 técnicos con mayor % de derivación (no realizadas ÷ visitadas) en ALTAS y MIGRACIONES de las últimas
+   4 semanas cerradas (lunes a domingo), con la historia de la RM (rm_hist.json). Mínimo 10 visitas para entrar.
+   Una orden repetida el mismo día: manda el estado final (Completado > No Realizada). La GSA no cuenta como derivación. */
+const TOP_N = 10, TOP_MIN_VIS = 10;
+let TOP_DER = new Map(), TOP_TXT = '';
+function calcTopDer() {
+  TOP_DER = new Map(); TOP_TXT = '';
+  const H = D.hist; if (!H || !H.filas) return;
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const lunes = new Date(hoy); lunes.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7));
+  const ini = new Date(lunes); ini.setDate(lunes.getDate() - 28);
+  const fin = new Date(lunes); fin.setDate(lunes.getDate() - 1);
+  const ymd = (d) => d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
+  const a = ymd(ini), b = ymd(lunes);
+  const porOD = new Map();
+  for (const f of H.filas) {   // [dia, fam, est, cod, gsa, franja, tecnico, comuna, orden, dir]
+    if (f[0] < a || f[0] >= b) continue;
+    const fam = H.fams[f[1]]; if (fam !== 'Altas' && fam !== 'Migraciones') continue;
+    const est = H.ests[f[2]]; if (est !== 'Completado' && est !== 'No Realizada') continue;
+    const k = f[0] + '|' + f[8], prev = porOD.get(k);
+    if (!prev || (prev.est !== 'Completado' && est === 'Completado')) porOD.set(k, { est, tec: limpiarTec(H.tecs[f[6]]) });
+  }
+  const m = new Map();
+  for (const x of porOD.values()) { const t = m.get(x.tec) || { v: 0, nr: 0 }; t.v++; if (x.est === 'No Realizada') t.nr++; m.set(x.tec, t); }
+  const L = [...m.entries()].filter(([, t]) => t.v >= TOP_MIN_VIS).map(([tec, t]) => ({ tec, v: t.v, nr: t.nr, p: t.nr / t.v }))
+    .sort((x, y) => y.p - x.p || y.nr - x.nr).slice(0, TOP_N);
+  L.forEach((x, i) => TOP_DER.set(x.tec, { pos: i + 1, ...x }));
+  const dm = (d) => pad(d.getDate()) + '-' + pad(d.getMonth() + 1);
+  TOP_TXT = `altas y migraciones del ${dm(ini)} al ${dm(fin)}`;
+}
+const pct2 = (p) => (p * 100).toFixed(2).replace('.', ',') + ' %';
+function topHtml(tec) {
+  const t = TOP_DER.get(tec); if (!t) return '';
+  return ` <span class="topDer" title="Entre los ${TOP_N} que más derivan (${esc(TOP_TXT)}): ${t.nr} no realizadas de ${t.v} visitas"> ▼ #${t.pos} · deriva ${pct2(t.p)}</span>`;
+}
+function topLeyenda() { return TOP_DER.size ? `<p class="estadoDatos" style="margin:4px 2px 0"><span class="topDer">▼ #N</span> = entre los ${TOP_N} técnicos que más derivan (${esc(TOP_TXT)}).</p>` : ''; }
 
 /* ======================= BOTONES EN VIVO / A DISTANCIA ======================= */
 document.querySelectorAll('[data-modo]').forEach((b) => b.addEventListener('click', () => {
@@ -415,7 +455,7 @@ function pintarCerca() {
   if (MI_POS) L.sort((a, b) => (a.km ?? 1e9) - (b.km ?? 1e9));
   else L.sort((a, b) => (a.est === b.est ? 0 : a.est === 'Iniciado' ? -1 : 1) || (a.hace ?? 1e9) - (b.hace ?? 1e9));
   const ini = L.filter((r) => r.est === 'Iniciado').length;
-  const cab = `<p class="estadoDatos" style="margin:12px 2px 0">${L.length} ${L.length === 1 ? 'técnico' : 'técnicos'} trabajando o en camino (${ini} ${ini === 1 ? 'iniciado' : 'iniciados'}, ${L.length - ini} en ruta) · datos de las ${esc(D.act || '—')}${MI_POS ? ' · del más cercano al más lejano' : ' · sin tu ubicación'}</p>`;
+  const cab = `<p class="estadoDatos" style="margin:12px 2px 0">${L.length} ${L.length === 1 ? 'técnico' : 'técnicos'} trabajando o en camino (${ini} ${ini === 1 ? 'iniciado' : 'iniciados'}, ${L.length - ini} en ruta) · datos de las ${esc(D.act || '—')}${MI_POS ? ' · del más cercano al más lejano' : ' · sin tu ubicación'}</p>` + topLeyenda();
   if (!L.length) { box.innerHTML = cab + '<div class="card vacio">Ahora no hay técnicos en ruta ni con órdenes iniciadas.</div>'; return; }
   box.innerHTML = cab + L.map((r) => {
     const mh = minHora(r.hi), tarde = mh != null && mh < ahora;
@@ -425,7 +465,7 @@ function pintarCerca() {
     const ab = abiertas.has(r.o);
     return `<div class="oc">
       <div class="cab"><div class="km">${MI_POS ? kmTxt(r.km) : ''}</div>${est}</div>
-      <div class="q">${esc(r.cat || r.fam)} · ${esc(r.tec)}</div>
+      <div class="q">${esc(r.cat || r.fam)} · ${esc(r.tec)}${topHtml(r.tec)}</div>
       <div class="sup">Supervisor: ${supDe(r.tec) ? esc(supDe(r.tec)) : 'no está en la distribución'}</div>
       ${telHtml(r.tec) ? `<div class="telTec">Técnico: ${telHtml(r.tec)}</div>` : ''}
       <div class="ayuda" style="margin:4px 0 0">${esc(dirVer(r.d))}, ${esc(r.com)} · franja ${esc(r.fr)} · ${esc(r.o)}</div>
@@ -519,11 +559,12 @@ function fichaPet() {
   if (!X) { box.innerHTML = `<div class="ficha vacio">No encontré la petición <b>${esc(q.toUpperCase())}</b> en los datos de la RM. Igual puedes guardarla.</div>`; return null; }
   const b = X.base, nr = X.prev.filter((r) => r.est === 'No Realizada').length;
   box.innerHTML = `<div class="ficha"><b>${esc(o)}</b> ${X.hoy ? badge(X.hoy.est) : '<span class="badge">no está hoy</span>'}<br>
-    ${esc(b.tec)} · ${esc(b.cat || b.fam)}<br>Supervisor: ${esc(supDe(b.tec) || 'no está en la distribución')}${telHtml(b.tec) ? ' · Técnico: ' + telHtml(b.tec) : ''}<br>${esc(dirVer(b.d))}, ${esc(b.com)}
+    ${esc(b.tec)}${topHtml(b.tec)} · ${esc(b.cat || b.fam)}<br>Supervisor: ${esc(supDe(b.tec) || 'no está en la distribución')}${telHtml(b.tec) ? ' · Técnico: ' + telHtml(b.tec) : ''}<br>${esc(dirVer(b.d))}, ${esc(b.com)}
     ${X.prev.length ? `<br><span class="${nr ? 'no' : ''}">${X.prev.length} visitas previas a la dirección${nr ? ', ' + nr + ' no realizadas' : ''}</span>` : ''}</div>`;
   return { o, X };
 }
 $('rPet').addEventListener('input', fichaPet);
+document.querySelectorAll('input[name=rMot]').forEach((x) => x.addEventListener('change', () => { $('rErr').textContent = ''; }));
 
 function achicar(file) {
   return new Promise((ok, mal) => {
