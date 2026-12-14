@@ -13,7 +13,8 @@
                  observación y la foto que el técnico manda por WhatsApp. Va a la hoja "Registros ITO" de la
                  planilla "Avisos ITO RM" y la foto a la carpeta "Fotos ITO RM" del Drive de esa cuenta.
    14-12 (12:25): anota sola en la planilla si la orden se completó (seguirReg).
-   14-12 (12:00): marca ▼ (rojo) junto al nombre de los 10 técnicos que más derivan (calcTopDer).
+   14-12 (12:00): marca ▼ (rojo) junto al nombre de los 10 técnicos que más derivan (calcTopDer). Desde las 20:22 también en la
+   5ta (datos.json de Actividades).
    14-12 (11:50): cada tarjeta muestra también el supervisor y el fono del técnico (distribución de la semana, SUP_DIST).
    15-12-2026: botones RM / 5ta Región (Francisco Arriagada y José Gatica entran en la 5ta); registros de la 5ta a la hoja
    "Registros ITO · V Región" (Apps Script: campo region).
@@ -220,6 +221,9 @@ const URL_HIST_V = LOCAL ? 'historial_dir.json' : RAW + 'historial_dir.json';
 const URL_HOY_V  = LOCAL ? 'rutas.json' : RAW + 'rutas.json';
 /* Quién entra directo en la 5ta Región (los demás entran en la RM). Igual pueden cambiar con los botones. */
 const ITOS_V = ['FRANCISCO ARRIAGADA', 'JOSE GATICA'];
+/* 14-12-2026 (20:22): los que más derivan en la 5ta salen de datos.json del dashboard de Actividades (Quilpué / Villa
+   Alemana, con completadas y no realizadas; cifrado con la misma llave). Se baja una vez por sesión. */
+const URL_ACT_V = LOCAL ? 'datos.json' : 'https://luis-sepulveda.github.io/Actividades-diario/datos.json';
 
 const ITO_CLAVES = [
 /*CLAVES_ITOS_INICIO*/
@@ -388,7 +392,8 @@ async function cargar() {
   const [h, t] = await Promise.allSettled([bajar(V ? URL_HIST_V : URL_HIST), bajar(V ? URL_HOY_V : URL_HOY)]);
   if (h.status === 'fulfilled') D.hist = h.value; if (t.status === 'fulfilled') D.hoy = t.value;
   if (!DIST.length && SUP_DIST) { try { const l = await abrirJson(SUP_DIST); DIST = (l || []).map((x) => ({ n: normN(x[0]).split(' '), s: cortoSup(x[1]), t: String(x[2] || '') })); supCache.clear(); telCache.clear(); } catch (e) {} }
-  indexar(); if (D.reg === 'RM') calcTopDer(); D.listo = true;
+  if (V && !D.act5) { try { D.act5 = await bajar(URL_ACT_V); } catch (e) { D.act5 = null; } }
+  indexar(); calcTopDer(); D.listo = true;
   const dias = D.hist && Array.isArray(D.hist.dias) ? D.hist.dias : (D.hist && D.hist.desde ? [diaAYmd(D.hist.desde), diaAYmd(D.hist.hasta)] : []);
   const partes = [];
   partes.unshift(regNombre(D.reg));
@@ -426,38 +431,58 @@ function tablaVisitas(o, vis) {
    4 semanas cerradas (lunes a domingo), con la historia de la RM (rm_hist.json). Mínimo 10 visitas para entrar.
    Una orden repetida el mismo día: manda el estado final (Completado > No Realizada). La GSA no cuenta como derivación. */
 const TOP_N = 10, TOP_MIN_VIS = 10;
-let TOP_DER = new Map(), TOP_TXT = '';
+/* Cada región guarda su propio ranking: D.top (Map técnico -> {pos, v, nr, p}) y D.topTxt. RM: rm_hist.json;
+   5ta: datos.json de Actividades (D.act5). Misma regla en las dos. */
+function visitasTop(a, b) {   // [{dia aaaammdd, o, est, tec}] de altas y migraciones entre a (incluido) y b (excluido)
+  const out = [], H = D.hist;
+  if (D.reg === 'RM') {
+    if (!H || !H.filas) return out;
+    for (const f of H.filas) {   // [dia, fam, est, cod, gsa, franja, tecnico, comuna, orden, dir]
+      if (f[0] < a || f[0] >= b) continue;
+      const fam = H.fams[f[1]]; if (fam !== 'Altas' && fam !== 'Migraciones') continue;
+      out.push({ dia: f[0], o: f[8], est: H.ests[f[2]], tec: limpiarTec(H.tecs[f[6]]) });
+    }
+    return out;
+  }
+  const J = D.act5; if (!J || !J.cols || !J.rows) return out;
+  const ix = {}; J.cols.forEach((c, i) => { ix[c] = i; }); const dic = J.dic || {};
+  const val = (r, c) => { const v = r[ix[c]]; return ix[c] === undefined ? '' : (dic[c] && typeof v === 'number') ? dic[c][v] : v; };
+  for (const r of J.rows) {
+    const nom = String(val(r, 'Nombre') || ''); if (nom.indexOf('_DOMI_') < 0) continue;
+    const tipo = String(val(r, 'Tipo de Actividad') || '').trim().toUpperCase(); if (!tipo.startsWith('ALTA') && !tipo.startsWith('MIGRA')) continue;
+    const m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(String(val(r, 'Fecha') || '')); if (!m) continue;
+    const dia = m[3] + m[2] + m[1]; if (dia < a || dia >= b) continue;
+    out.push({ dia, o: String(val(r, 'Orden de Trabajo') || ''), est: String(val(r, 'Estado') || ''), tec: limpiarTec(nom) });
+  }
+  return out;
+}
 function calcTopDer() {
-  TOP_DER = new Map(); TOP_TXT = '';
-  const H = D.hist; if (!H || !H.filas) return;
+  D.top = new Map(); D.topTxt = '';
   const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
   const lunes = new Date(hoy); lunes.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7));
   const ini = new Date(lunes); ini.setDate(lunes.getDate() - 28);
   const fin = new Date(lunes); fin.setDate(lunes.getDate() - 1);
   const ymd = (d) => d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
-  const a = ymd(ini), b = ymd(lunes);
   const porOD = new Map();
-  for (const f of H.filas) {   // [dia, fam, est, cod, gsa, franja, tecnico, comuna, orden, dir]
-    if (f[0] < a || f[0] >= b) continue;
-    const fam = H.fams[f[1]]; if (fam !== 'Altas' && fam !== 'Migraciones') continue;
-    const est = H.ests[f[2]]; if (est !== 'Completado' && est !== 'No Realizada') continue;
-    const k = f[0] + '|' + f[8], prev = porOD.get(k);
-    if (!prev || (prev.est !== 'Completado' && est === 'Completado')) porOD.set(k, { est, tec: limpiarTec(H.tecs[f[6]]) });
+  for (const x of visitasTop(ymd(ini), ymd(lunes))) {
+    if (x.est !== 'Completado' && x.est !== 'No Realizada') continue;
+    const k = x.dia + '|' + x.o, prev = porOD.get(k);
+    if (!prev || (prev.est !== 'Completado' && x.est === 'Completado')) porOD.set(k, { est: x.est, tec: x.tec });
   }
   const m = new Map();
   for (const x of porOD.values()) { const t = m.get(x.tec) || { v: 0, nr: 0 }; t.v++; if (x.est === 'No Realizada') t.nr++; m.set(x.tec, t); }
   const L = [...m.entries()].filter(([, t]) => t.v >= TOP_MIN_VIS).map(([tec, t]) => ({ tec, v: t.v, nr: t.nr, p: t.nr / t.v }))
     .sort((x, y) => y.p - x.p || y.nr - x.nr).slice(0, TOP_N);
-  L.forEach((x, i) => TOP_DER.set(x.tec, { pos: i + 1, ...x }));
+  L.forEach((x, i) => D.top.set(x.tec, { pos: i + 1, ...x }));
   const dm = (d) => pad(d.getDate()) + '-' + pad(d.getMonth() + 1);
-  TOP_TXT = `altas y migraciones del ${dm(ini)} al ${dm(fin)}`;
+  if (L.length) D.topTxt = `altas y migraciones del ${dm(ini)} al ${dm(fin)}`;
 }
 const pct2 = (p) => (p * 100).toFixed(2).replace('.', ',') + ' %';
 function topHtml(tec) {
-  const t = TOP_DER.get(tec); if (!t) return '';
-  return ` <span class="topDer" title="Entre los ${TOP_N} que más derivan (${esc(TOP_TXT)}): ${t.nr} no realizadas de ${t.v} visitas"> ▼ #${t.pos} · deriva ${pct2(t.p)}</span>`;
+  const t = D.top && D.top.get(tec); if (!t) return '';
+  return ` <span class="topDer" title="Entre los ${TOP_N} que más derivan (${esc(D.topTxt)}): ${t.nr} no realizadas de ${t.v} visitas"> ▼ #${t.pos} · deriva ${pct2(t.p)}</span>`;
 }
-function topLeyenda() { return TOP_DER.size ? `<p class="estadoDatos" style="margin:4px 2px 0"><span class="topDer">▼ #N</span> = entre los ${TOP_N} técnicos que más derivan (${esc(TOP_TXT)}).</p>` : ''; }
+function topLeyenda() { return D.top && D.top.size ? `<p class="estadoDatos" style="margin:4px 2px 0"><span class="topDer">▼ #N</span> = entre los ${TOP_N} técnicos que más derivan (${esc(D.topTxt)}).</p>` : ''; }
 
 /* ======================= BOTONES EN VIVO / A DISTANCIA ======================= */
 document.querySelectorAll('[data-modo]').forEach((b) => b.addEventListener('click', () => {
