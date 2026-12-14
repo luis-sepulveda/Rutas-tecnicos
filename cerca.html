@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <style>
 /* App de los SUPERVISORES de la RM para fiscalizar en terreno (11-12-2026).
-   "Cerca de mí": altas y migraciones de 2 y 3 play iniciadas hace 15 min o menos y en ruta, ordenadas por distancia
+   "Cerca de mí": altas y migraciones de 2 y 3 play iniciadas (sin límite de minutos desde el 14-12) y en ruta, ordenadas por distancia
    a la ubicación del supervisor (la posición del técnico = la casa de la orden, lat/lng de rutas_rm.json).
    "Buscar orden": historia de visitas de la dirección. Datos: rm_hist.json + rutas_rm.json (rama data, CIFRADOS).
    La llave de los datos va guardada con la clave de cada supervisor (SUP_CLAVES), que pone armar_claves_cerca.bat
@@ -157,13 +157,7 @@ dialog#dFisc::backdrop{background:rgba(11,17,29,.65)}
     <section id="tabCerca">
       <div class="card">
         <h2>Técnicos cerca de mí</h2>
-        <p class="ayuda" style="margin-top:0">Solo altas y migraciones de 2 y 3 play: <b>iniciadas hace 15 minutos o menos</b> y <b>en ruta</b>. Solo técnicos que están en la distribución de la semana (sin verticales). La distancia es hasta la casa de la orden (no es el GPS del técnico).</p>
-        <div class="fila" style="margin-top:8px">
-          <span class="ayuda" style="margin:0">Iniciadas hace hasta</span>
-          <div class="seg" role="group" aria-label="Minutos">
-            <button type="button" data-min="5">5 min</button><button type="button" data-min="10">10 min</button><button type="button" data-min="15" aria-pressed="true">15 min</button>
-          </div>
-        </div>
+        <p class="ayuda" style="margin-top:0">Solo altas y migraciones de 2 y 3 play: <b>iniciadas</b> (sin importar hace cuánto) y <b>en ruta</b>. Solo técnicos que están en la distribución de la semana (sin verticales). La distancia es hasta la casa de la orden (no es el GPS del técnico).</p>
         <button class="prim" id="bUbic" type="button" style="margin-top:12px">📍 Usar mi ubicación</button>
         <div class="ayuda" id="ubicTxt"></div>
       </div>
@@ -442,7 +436,7 @@ function mostrarBusqueda() {
 $('fBusca').addEventListener('submit', (e) => { e.preventDefault(); mostrarBusqueda(); });
 
 /* ======================= CERCA DE MÍ ======================= */
-/* Solo Alta / Migración de 2 y 3 play, "Iniciado" hace MAX_MIN minutos o menos, y "en ruta".
+/* Solo Alta / Migración de 2 y 3 play, "Iniciado" (14-12-2026: SIN límite de minutos; antes 5/10/15) y "en ruta".
    La posición del técnico = la casa de esa orden (lat/lng del export en rutas_rm.json). */
 let MAX_MIN = 15, MI_POS = null;
 const minHora = (h) => { const m = /^(\d{1,2}):(\d{2})/.exec(h || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
@@ -461,7 +455,7 @@ function candidatas() {
     if (DIST.length && !supDe(r.tec)) continue;   // no esta en la distribucion (ej. verticales)
     if (r.est === 'Iniciado') {
       const m = minHora(r.hi); if (m == null) continue;
-      const hace = Math.max(0, ahora - m); if (hace > MAX_MIN) continue;
+      const hace = Math.max(0, ahora - m);   // 14-12: ya no se corta por minutos (Alfredo iba en camino y la orden desapareció)
       out.push({ ...r, hace });
     } else if (r.est === 'en ruta') out.push({ ...r, hace: null });
   }
@@ -477,7 +471,7 @@ function pintarCerca() {
   if (MI_POS) L.sort((a, b) => (a.km ?? 1e9) - (b.km ?? 1e9)); else L.sort((a, b) => (a.hace ?? -1) - (b.hace ?? -1));
   const ini = L.filter((r) => r.est === 'Iniciado').length;
   const cab = `<p class="estadoDatos" style="margin:12px 2px 0">Técnicos de la distribución · ${L.length} ${L.length === 1 ? 'orden' : 'órdenes'} (${ini} ${ini === 1 ? 'iniciada' : 'iniciadas'}, ${L.length - ini} en ruta) · datos de las ${esc(D.act || '—')}${MI_POS ? '' : ' · sin tu ubicación: ordenadas por tiempo'}</p>`;
-  if (!L.length) { box.innerHTML = cab + `<div class="card vacio">Ahora no hay altas ni migraciones de 2 y 3 play de los técnicos de la distribución iniciadas hace ${MAX_MIN} minutos o menos, ni en ruta.</div>`; return; }
+  if (!L.length) { box.innerHTML = cab + `<div class="card vacio">Ahora no hay altas ni migraciones de 2 y 3 play de los técnicos de la distribución iniciadas ni en ruta.</div>`; return; }
   box.innerHTML = cab + L.map((r) => {
     const mh = minHora(r.hi), tarde = mh != null && mh < minAhora();
     const est = r.est === 'Iniciado' ? `<span class="badge b-cur">Iniciada hace ${r.hace} min</span>`
@@ -497,8 +491,6 @@ function pintarCerca() {
   box.querySelectorAll('[data-ver]').forEach((b) => b.addEventListener('click', () => {
     $('qOrden').value = b.dataset.ver; document.querySelector('[data-tab=buscar]').click(); mostrarBusqueda(); window.scrollTo(0, 0); }));
 }
-document.querySelectorAll('[data-min]').forEach((b) => b.addEventListener('click', () => {
-  MAX_MIN = +b.dataset.min; document.querySelectorAll('[data-min]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); pintarCerca(); }));
 $('bUbic').addEventListener('click', () => {
   if (!navigator.geolocation) { $('ubicTxt').textContent = 'Este navegador no entrega la ubicación.'; return; }
   $('ubicTxt').textContent = 'Buscando tu ubicación…';
