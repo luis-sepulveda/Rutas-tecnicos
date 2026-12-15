@@ -27316,7 +27316,9 @@ var RM_VENTANAS = true;
     + '#rmVen .rv-tab.on { background:#facc15; color:#0f172a; border-color:#facc15; font-weight:700; }'
     + '#rmVen .rv-dias button { margin:0 6px 6px 0; } #rmVen .rv-dia { background:#f1f5f9; border:1px solid #cbd5e1; color:#0f172a; border-radius:8px; padding:5px 10px; cursor:pointer; font-size:13px; line-height:1.25; text-align:center; }'
     + '#rmVen .rv-dia i { display:block; font-style:normal; font-size:11.5px; font-weight:700; } #rmVen .rv-dia i.ok { color:#15803d; } #rmVen .rv-dia i.am { color:#b45309; } #rmVen .rv-dia i.ma { color:#b91c1c; }'
-    + '#rmVen .rv-dia.hoy { border:2px solid #2563eb; } #rmVen .rv-dia.on { background:#facc15; border-color:#facc15; font-weight:700; } #rmVen .rv-dia.on i { color:#0f172a; }';
+    + '#rmVen .rv-dia.hoy { border:2px solid #2563eb; } #rmVen tr.rv-cl { cursor:pointer; } #rmVen tr.rv-cl:hover td { background:#f8fafc; } #rmVen tr.rv-cl.on td { background:#fef9c3; font-weight:600; }'
+    + '#rmVen td.rv-cau { text-align:left; white-space:normal; min-width:260px; font-size:12.5px; color:#334155; } #rmVen tr.rv-det > td { background:#fffbeb; padding:8px 10px 12px; text-align:left; }'
+    + '#rmVen .rv-detbox table { margin-top:6px; background:#fff; } #rmVen .rv-detbox b { font-size:14px; } #rmVen .rv-dia.on { background:#facc15; border-color:#facc15; font-weight:700; } #rmVen .rv-dia.on i { color:#0f172a; }';
   document.head.appendChild(st);
 
   function ventana(titulo, sub, cuerpo, extra){
@@ -27406,13 +27408,13 @@ var RM_VENTANAS = true;
   function filasMes(k){
     const H = RMD.hist, out = []; if(!H) return out;
     H.filas.forEach(function(r){ const iso = String(r[0]); if(iso.slice(0, 6) !== k) return;
-      const f = H.fams[r[1]]; out.push({ iso:iso, f:f, k:cierre(f, H.ests[r[2]], !!r[4]), cod:String(H.cods[r[3]] || '') || 'Sin código', tec:tecNom(H.tecs[r[6]]), com:String(H.coms[r[7]] || 'Sin comuna') }); });
+      const f = H.fams[r[1]]; out.push({ iso:iso, f:f, g:!!r[4], k:cierre(f, H.ests[r[2]], !!r[4]), cod:String(H.cods[r[3]] || '') || 'Sin código', tec:tecNom(H.tecs[r[6]]), com:String(H.coms[r[7]] || 'Sin comuna') }); });
     /* (15-12-2026) Luis: "agregar hoy". Lo de hoy en vivo (rutas_rm.json, el mismo de Carga del dia), solo lo ya cerrado cuenta en el %. */
     const hi = rmMesHoyIso();
     if(RM_MES_HOY && hi && hi.slice(0, 6) === k && RMD.db && !out.some(function(x){ return x.iso === hi; })){   /* rm_hist.json trae hoy en 'dias' (copia del monitor en RM\\Nacional) pero sin filas: se mira si hay filas de hoy */
       const T = RMD.db.tecnicos || {};
       Object.keys(T).forEach(function(t){ (T[t] || []).forEach(function(o){ const f = fam(o.cat || o.t); if(!f) return;
-        out.push({ iso:hi, hoy:1, f:f, k:cierre(f, String(o.e || 'Pendiente'), !!o.gsa), cod:String(o.cie || '') || 'Sin código', tec:tecNom(t), com:String(o.com || 'Sin comuna') }); }); });
+        out.push({ iso:hi, hoy:1, f:f, g:!!o.gsa, k:cierre(f, String(o.e || 'Pendiente'), !!o.gsa), cod:String(o.cie || '') || 'Sin código', tec:tecNom(t), com:String(o.com || 'Sin comuna') }); }); });
     }
     return out;
   }
@@ -27421,7 +27423,9 @@ var RM_VENTANAS = true;
   const lunes = function(iso){ const d = new Date(+iso.slice(0, 4), +iso.slice(4, 6) - 1, +iso.slice(6, 8)); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
     return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); };
   const sum = function(L){ let co = 0, nr = 0, ca = 0; L.forEach(function(x){ if(x.k === 'co') co++; else if(x.k === 'nr') nr++; else if(x.k === 'ca') ca++; }); return { co:co, nr:nr, ca:ca, vis:co + nr, p:pct(co, nr) }; };
-  var RM_MES_DIAS = {};
+  var RM_MES_DIAS = {}, RM_MES_CACT = '', RM_MES_CSEL = '';
+  window.rmMesCom = function(k, que, v){ if(que === 'act') RM_MES_CACT = v; else RM_MES_CSEL = (RM_MES_CSEL === v ? '' : v);
+    const m = document.getElementById('rmVen'), y = m ? m.scrollTop : 0; rmMesAbrir(k); if(m) m.scrollTop = y; };
   window.rmMesDia = function(k, iso){ const S = RM_MES_DIAS[k] = RM_MES_DIAS[k] || {};
     if(!iso){ RM_MES_DIAS[k] = {}; } else if(S[iso]) delete S[iso]; else S[iso] = 1;
     const m = document.getElementById('rmVen'), y = m ? m.scrollTop : 0; rmMesAbrir(k); if(m) m.scrollTop = y; };
@@ -27468,12 +27472,48 @@ var RM_VENTANAS = true;
         TL.map(function(r){ return { cls:!nSel && r.s.vis < 20 ? 'poca' : '', c:[r.tec, n0(r.s.vis), [p2(r.s.p), col(r.s.p)],
           [r.Migraciones.vis ? p2(r.Migraciones.p) + ' (' + r.Migraciones.vis + ')' : '–', col(r.Migraciones.p)], [r.Altas.vis ? p2(r.Altas.p) : '–', col(r.Altas.p)], [r.Reparaciones.vis ? p2(r.Reparaciones.p) : '–', col(r.Reparaciones.p)]] }; }))
       + '<p class="rv-nota">Con menos de 20 visitas en el mes el % se mueve mucho.</p></div>';
-    const C = {}; F.forEach(function(x){ (C[x.com] = C[x.com] || []).push(x); });
-    const CL = Object.keys(C).map(function(c){ const r = { com:c, s:sum(C[c]) }; FAMS.forEach(function(f){ r[f] = sum(C[c].filter(function(x){ return x.f === f; })); }); return r; })
-      .filter(function(r){ return r.s.vis; }).sort(function(a, b){ return b.s.vis - a.s.vis; });
-    h += '<div class="rv-card"><h3>Comunas<small>de la que tiene más visitas a la que tiene menos</small></h3>'
-      + tabla(['Comuna', 'Visitadas', 'Completitud', 'Migraciones', 'Altas', 'Reparaciones'],
-        CL.map(function(r){ return { c:[r.com, n0(r.s.vis), [p2(r.s.p), col(r.s.p)], [r.Migraciones.vis ? p2(r.Migraciones.p) : '–', col(r.Migraciones.p)], [r.Altas.vis ? p2(r.Altas.p) : '–', col(r.Altas.p)], [r.Reparaciones.vis ? p2(r.Reparaciones.p) : '–', col(r.Reparaciones.p)]] }; })) + '</div>';
+    /* (15-12-2026) Luis: "lo que me falta es el detalle por comuna asignadas, completadas, no realizadas etc etc".
+       Tabla por comuna con todo el estado (hoy suma lo en curso), filtro por actividad y, al tocar una comuna, su detalle
+       por actividad con las causas de las no realizadas. Sigue el filtro de dias. */
+    const est = function(L){ const o = { asig:L.length, co:0, nr:0, ca:0, pe:0, gsa:0, cau:{} };
+      L.forEach(function(x){ o[x.k]++; if(x.g) o.gsa++; if(x.k === 'nr') o.cau[x.cod] = (o.cau[x.cod] || 0) + 1; });
+      o.vis = o.co + o.nr; o.p = pct(o.co, o.nr); return o; };
+    const cauTop = function(o, n){ return Object.keys(o.cau).sort(function(a, b){ return o.cau[b] - o.cau[a]; }).slice(0, n)
+      .map(function(c){ return esc(c) + ' <b>' + o.cau[c] + '</b>'; }).join(' · ') || '–'; };
+    const CA = RM_MES_CACT, FC = CA ? F.filter(function(x){ return x.f === CA; }) : F;
+    const C = {}; FC.forEach(function(x){ (C[x.com] = C[x.com] || []).push(x); });
+    const TT = est(FC), hayPe = TT.pe > 0, hayG = TT.gsa > 0;
+    const CL = Object.keys(C).map(function(c){ return { com:c, s:est(C[c]) }; }).filter(function(r){ return r.s.asig; })
+      .sort(function(a, b){ return b.s.asig - a.s.asig || a.com.localeCompare(b.com); });
+    const cab = ['Comuna', 'Asignadas', 'Completadas'].concat(hayG ? ['GSA'] : []).concat(['No realizadas', 'Canc./susp.']).concat(hayPe ? ['En curso'] : [])
+      .concat(['Visitadas', 'Completitud', '% de las NR', 'Causas de las no realizadas']);
+    const celdas = function(nom, o, tot){ return [nom, n0(o.asig), n0(o.co)].concat(hayG ? [n0(o.gsa)] : []).concat([n0(o.nr), n0(o.ca)]).concat(hayPe ? [n0(o.pe)] : [])
+      .map(function(v, i){ return '<td' + (i === 0 ? '' : '') + '>' + (i === 0 ? v : v) + '</td>'; }).join('')
+      + '<td>' + n0(o.vis) + '</td><td class="' + col(o.p) + '">' + p2(o.p) + '</td><td>' + (TT.nr ? p2(100 * o.nr / TT.nr) : '–') + '</td>'
+      + '<td class="rv-cau">' + (tot ? '' : cauTop(o, 3)) + '</td>'; };
+    const chipsA = [['', 'Todas las actividades']].concat(FAMS.map(function(f){ return [f, f]; })).map(function(c){
+      return '<button class="rv-dia' + (CA === c[0] ? ' on' : '') + '" onclick="rmMesCom(\'' + k + '\', \'act\', \'' + c[0] + '\')">' + c[1] + '</button>'; }).join('');
+    h += '<div class="rv-card rv-dias"><h3>Comunas<small>' + esc(selTxt) + ' · ' + (CA || 'todas las actividades') + ' · de la que tiene más asignadas a la que tiene menos · toca una comuna para ver su detalle</small></h3>'
+      + '<div style="margin-bottom:6px">' + chipsA + '</div>'
+      + '<div class="rv-tw"><table class="rv-com"><thead><tr>' + cab.map(function(c){ return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>'
+      + CL.map(function(r){ const on = RM_MES_CSEL === r.com;
+          return '<tr class="rv-cl' + (on ? ' on' : '') + '" onclick="rmMesCom(\'' + k + '\', \'com\', ' + esc(JSON.stringify(r.com)).replace(/"/g, '&quot;') + ')">' + celdas((on ? '▾ ' : '▸ ') + esc(r.com), r.s) + '</tr>'
+            + (on ? '<tr class="rv-det"><td colspan="' + cab.length + '">' + detCom(r.com) + '</td></tr>' : ''); }).join('')
+      + '<tr class="tot">' + celdas('Total', TT, true) + '</tr></tbody></table></div>'
+      + '<p class="rv-nota">Asignadas = completadas + no realizadas + canceladas/suspendidas' + (hayPe ? ' + en curso (hoy)' : '') + '. Completitud = completadas ÷ visitadas (GSA quiebre solo en migraciones, como VTR). "% de las NR" = la parte de todas las no realizadas que pone esa comuna.</p></div>';
+    function detCom(c){
+      const L = F.filter(function(x){ return x.com === c; });
+      const filas = FAMS.map(function(f){ return [f, est(L.filter(function(x){ return x.f === f; }))]; }).filter(function(z){ return z[1].asig; });
+      const T = est(L), pe = T.pe > 0;
+      const th = ['Actividad', 'Asignadas', 'Completadas', 'No realizadas', 'Canc./susp.'].concat(pe ? ['En curso'] : []).concat(['Completitud', 'Causas de las no realizadas']);
+      const fila = function(n, o, tot){ return '<tr' + (tot ? ' class="tot"' : '') + '><td>' + n + '</td><td>' + n0(o.asig) + '</td><td>' + n0(o.co) + '</td><td>' + n0(o.nr) + '</td><td>' + n0(o.ca) + '</td>'
+        + (pe ? '<td>' + n0(o.pe) + '</td>' : '') + '<td class="' + col(o.p) + '">' + p2(o.p) + '</td><td class="rv-cau">' + (tot ? '' : cauTop(o, 5)) + '</td></tr>'; };
+      const tec = {}; L.forEach(function(x){ if(x.k === 'nr'){ tec[x.tec] = (tec[x.tec] || 0) + 1; } });
+      const tk = Object.keys(tec).sort(function(a, b){ return tec[b] - tec[a]; }).slice(0, 6);
+      return '<div class="rv-detbox"><b>' + esc(c) + ' por actividad</b><table><thead><tr>' + th.map(function(x){ return '<th>' + x + '</th>'; }).join('') + '</tr></thead><tbody>'
+        + filas.map(function(z){ return fila(z[0], z[1]); }).join('') + fila('Total', T, true) + '</tbody></table>'
+        + (tk.length ? '<p class="rv-nota">Técnicos con más no realizadas aquí: ' + tk.map(function(t){ return esc(t) + ' <b>' + tec[t] + '</b>'; }).join(' · ') + '</p>' : '') + '</div>';
+    }
     const tabs = '<span class="rv-tabs">' + ms.map(function(m){ return '<button class="rv-tab' + (m === k ? ' on' : '') + '" onclick="rmMesAbrir(\'' + m + '\')">' + MESES[+m.slice(4, 6) - 1] + '</button>'; }).join('') + '</span>';
     ventana('El mes · ' + MESES[+k.slice(4, 6) - 1] + ' ' + k.slice(0, 4), 'RM', h, tabs);
     const m = document.getElementById('rmVen'); if(m) m.scrollTop = 0;
