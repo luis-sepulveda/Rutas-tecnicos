@@ -27316,7 +27316,8 @@ var RM_VENTANAS = true;
     + '#rmVen .rv-tab.on { background:#facc15; color:#0f172a; border-color:#facc15; font-weight:700; }'
     + '#rmVen .rv-dias button { margin:0 6px 6px 0; } #rmVen .rv-dia { background:#f1f5f9; border:1px solid #cbd5e1; color:#0f172a; border-radius:8px; padding:5px 10px; cursor:pointer; font-size:13px; line-height:1.25; text-align:center; }'
     + '#rmVen .rv-dia i { display:block; font-style:normal; font-size:11.5px; font-weight:700; } #rmVen .rv-dia i.ok { color:#15803d; } #rmVen .rv-dia i.am { color:#b45309; } #rmVen .rv-dia i.ma { color:#b91c1c; }'
-    + '#rmVen .rv-dia.hoy { border:2px solid #2563eb; } #rmVen tr.rv-cl { cursor:pointer; } #rmVen tr.rv-cl:hover td { background:#f8fafc; } #rmVen tr.rv-cl.on td { background:#fef9c3; font-weight:600; }'
+    + '#rmVen .rv-dia.hoy { border:2px solid #2563eb; } #rmVen tr.rv-cl { cursor:pointer; } #rmVen tr.rv-cl:hover td { background:#f8fafc; } #rmVen tr.rv-cl.on td { background:#fef9c3; font-weight:600; } #rmVen tr.rv-q td { background:#fef2f2; } #rmVen tr.rv-q td:first-child { box-shadow:inset 4px 0 0 #dc2626; } #rmVen tr.rv-q.on td { background:#fef9c3; }'
+    + '#rmVen .rv-top { display:inline-block; background:#dc2626; color:#fff; border-radius:999px; padding:1px 8px; font-size:11.5px; font-weight:700; margin-left:6px; }'
     + '#rmVen td.rv-cau { text-align:left; white-space:normal; min-width:260px; font-size:12.5px; color:#334155; } #rmVen tr.rv-det > td { background:#fffbeb; padding:8px 10px 12px; text-align:left; }'
     + '#rmVen .rv-detbox table { margin-top:6px; background:#fff; } #rmVen .rv-detbox b { font-size:14px; } #rmVen .rv-dia.on { background:#facc15; border-color:#facc15; font-weight:700; } #rmVen .rv-dia.on i { color:#0f172a; }';
   document.head.appendChild(st);
@@ -27423,7 +27424,9 @@ var RM_VENTANAS = true;
   const lunes = function(iso){ const d = new Date(+iso.slice(0, 4), +iso.slice(4, 6) - 1, +iso.slice(6, 8)); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
     return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); };
   const sum = function(L){ let co = 0, nr = 0, ca = 0; L.forEach(function(x){ if(x.k === 'co') co++; else if(x.k === 'nr') nr++; else if(x.k === 'ca') ca++; }); return { co:co, nr:nr, ca:ca, vis:co + nr, p:pct(co, nr) }; };
-  var RM_MES_DIAS = {}, RM_MES_CACT = '', RM_MES_CSEL = '';
+  var RM_MES_DIAS = {}, RM_MES_CACT = '', RM_MES_CSEL = '', RM_MES_TACT = '', RM_MES_TSEL = '', RM_MES_TOP = 5;
+  window.rmMesTec = function(k, que, v){ if(que === 'act') RM_MES_TACT = v; else RM_MES_TSEL = (RM_MES_TSEL === v ? '' : v);
+    const m = document.getElementById('rmVen'), y = m ? m.scrollTop : 0; rmMesAbrir(k); if(m) m.scrollTop = y; };
   window.rmMesCom = function(k, que, v){ if(que === 'act') RM_MES_CACT = v; else RM_MES_CSEL = (RM_MES_CSEL === v ? '' : v);
     const m = document.getElementById('rmVen'), y = m ? m.scrollTop : 0; rmMesAbrir(k); if(m) m.scrollTop = y; };
   window.rmMesDia = function(k, iso){ const S = RM_MES_DIAS[k] = RM_MES_DIAS[k] || {};
@@ -27464,14 +27467,7 @@ var RM_VENTANAS = true;
         nr.forEach(function(x){ c[x.cod] = (c[x.cod] || 0) + 1; }); const ks = Object.keys(c).sort(function(a, b){ return c[b] - c[a]; }).slice(0, 7);
         return '<div class="rv-card"><h3>' + f + ': por qué no se realizan<small>' + n0(nr.length) + ' no realizadas</small></h3>'
           + tabla(['Causa', 'NR', '% de las NR'], ks.map(function(x){ return { c:[x, n0(c[x]), p2(100 * c[x] / nr.length)] }; })) + '</div>'; }).join('') + '</div>';
-    const T = {}; F.forEach(function(x){ (T[x.tec] = T[x.tec] || []).push(x); });
-    const TL = Object.keys(T).map(function(t){ const s = sum(T[t]); const r = { tec:t, s:s }; FAMS.forEach(function(f){ r[f] = sum(T[t].filter(function(x){ return x.f === f; })); }); return r; })
-      .filter(function(r){ return r.s.vis; }).sort(function(a, b){ return (a.s.p - b.s.p) || (b.s.vis - a.s.vis); });
-    h += '<div class="rv-card"><h3>Técnicos<small>del % más bajo al más alto · las tres actividades juntas · ' + TL.length + ' técnicos</small></h3>'
-      + tabla(['Técnico', 'Visitadas', 'Completitud', 'Migr. (visit.)', 'Altas', 'Repar.'],
-        TL.map(function(r){ return { cls:!nSel && r.s.vis < 20 ? 'poca' : '', c:[r.tec, n0(r.s.vis), [p2(r.s.p), col(r.s.p)],
-          [r.Migraciones.vis ? p2(r.Migraciones.p) + ' (' + r.Migraciones.vis + ')' : '–', col(r.Migraciones.p)], [r.Altas.vis ? p2(r.Altas.p) : '–', col(r.Altas.p)], [r.Reparaciones.vis ? p2(r.Reparaciones.p) : '–', col(r.Reparaciones.p)]] }; }))
-      + '<p class="rv-nota">Con menos de 20 visitas en el mes el % se mueve mucho.</p></div>';
+    h += '<!--RV_TEC-->';   /* la tabla de tecnicos se arma despues de Comunas (usa est y cauTop) */
     /* (15-12-2026) Luis: "lo que me falta es el detalle por comuna asignadas, completadas, no realizadas etc etc".
        Tabla por comuna con todo el estado (hoy suma lo en curso), filtro por actividad y, al tocar una comuna, su detalle
        por actividad con las causas de las no realizadas. Sigue el filtro de dias. */
@@ -27514,6 +27510,52 @@ var RM_VENTANAS = true;
         + filas.map(function(z){ return fila(z[0], z[1]); }).join('') + fila('Total', T, true) + '</tbody></table>'
         + (tk.length ? '<p class="rv-nota">Técnicos con más no realizadas aquí: ' + tk.map(function(t){ return esc(t) + ' <b>' + tec[t] + '</b>'; }).join(' · ') + '</p>' : '') + '</div>';
     }
+    /* (15-12-2026, 17:05) Luis (captura de Tecnicos): "esta pantalla cambiala para que me muestren un detalle como por comuna
+       y marca los que mas quiebran". Misma tabla que Comunas, ordenada por no realizadas (las que mas quiebran arriba);
+       marca a los 5 con mas no realizadas (empates incluidos). Tocar un tecnico abre su detalle por actividad y comunas. */
+    const TA = RM_MES_TACT, FT = TA ? F.filter(function(x){ return x.f === TA; }) : F;
+    const TQ = {}; FT.forEach(function(x){ (TQ[x.tec] = TQ[x.tec] || []).push(x); });
+    const TTt = est(FT), tPe = TTt.pe > 0, tG = TTt.gsa > 0;
+    const TLs = Object.keys(TQ).map(function(t){ return { tec:t, s:est(TQ[t]) }; }).filter(function(r){ return r.s.asig; })
+      .sort(function(a, b){ return b.s.nr - a.s.nr || ((a.s.p == null ? 101 : a.s.p) - (b.s.p == null ? 101 : b.s.p)) || b.s.asig - a.s.asig || a.tec.localeCompare(b.tec); });
+    const nrs = TLs.map(function(r){ return r.s.nr; }).filter(function(v){ return v > 0; });
+    const corte = nrs.length ? nrs[Math.min(RM_MES_TOP, nrs.length) - 1] : Infinity;
+    const tcab = ['Técnico', 'Asignadas', 'Completadas'].concat(tG ? ['GSA'] : []).concat(['No realizadas', 'Canc./susp.']).concat(tPe ? ['En curso'] : [])
+      .concat(['Visitadas', 'Completitud', '% de las NR', 'Causas de las no realizadas']);
+    const tceld = function(nom, o, tot){ return '<td>' + nom + '</td><td>' + n0(o.asig) + '</td><td>' + n0(o.co) + '</td>' + (tG ? '<td>' + n0(o.gsa) + '</td>' : '')
+      + '<td' + (!tot && o.nr >= corte ? ' class="ma"' : '') + '>' + n0(o.nr) + '</td><td>' + n0(o.ca) + '</td>' + (tPe ? '<td>' + n0(o.pe) + '</td>' : '')
+      + '<td>' + n0(o.vis) + '</td><td class="' + col(o.p) + '">' + p2(o.p) + '</td><td>' + (TTt.nr ? p2(100 * o.nr / TTt.nr) : '–') + '</td>'
+      + '<td class="rv-cau">' + (tot ? '' : cauTop(o, 3)) + '</td>'; };
+    function detTec(t){
+      const L = F.filter(function(x){ return x.tec === t; }), T0 = est(L), pe = T0.pe > 0;
+      const th = ['', 'Asignadas', 'Completadas', 'No realizadas', 'Canc./susp.'].concat(pe ? ['En curso'] : []).concat(['Completitud', 'Causas de las no realizadas']);
+      const fila = function(n, o, tot){ return '<tr' + (tot ? ' class="tot"' : '') + '><td>' + n + '</td><td>' + n0(o.asig) + '</td><td>' + n0(o.co) + '</td><td>' + n0(o.nr) + '</td><td>' + n0(o.ca) + '</td>'
+        + (pe ? '<td>' + n0(o.pe) + '</td>' : '') + '<td class="' + col(o.p) + '">' + p2(o.p) + '</td><td class="rv-cau">' + (tot ? '' : cauTop(o, 5)) + '</td></tr>'; };
+      const porF = FAMS.map(function(f){ return [f, est(L.filter(function(x){ return x.f === f; }))]; }).filter(function(z){ return z[1].asig; });
+      const CC = {}; L.forEach(function(x){ (CC[x.com] = CC[x.com] || []).push(x); });
+      const porC = Object.keys(CC).map(function(c){ return [esc(c), est(CC[c])]; }).sort(function(a, b){ return b[1].nr - a[1].nr || b[1].asig - a[1].asig; });
+      const dd = {}; L.forEach(function(x){ if(x.k === 'nr') dd[x.iso] = (dd[x.iso] || 0) + 1; });
+      const dk = Object.keys(dd).sort();
+      return '<div class="rv-detbox"><b>' + esc(t) + ' · por actividad</b><table><thead><tr>' + th.map(function(x, i){ return '<th>' + (i ? x : 'Actividad') + '</th>'; }).join('') + '</tr></thead><tbody>'
+        + porF.map(function(z){ return fila(z[0], z[1]); }).join('') + fila('Total', T0, true) + '</tbody></table>'
+        + '<b style="display:block;margin-top:10px">' + esc(t) + ' · por comuna</b><table><thead><tr>' + th.map(function(x, i){ return '<th>' + (i ? x : 'Comuna') + '</th>'; }).join('') + '</tr></thead><tbody>'
+        + porC.map(function(z){ return fila(z[0], z[1]); }).join('') + '</tbody></table>'
+        + (dk.length ? '<p class="rv-nota">Días con no realizadas: ' + dk.map(function(d){ return d.slice(6) + '-' + d.slice(4, 6) + ' <b>' + dd[d] + '</b>'; }).join(' · ') + '</p>' : '') + '</div>';
+    }
+    const chipsT = [['', 'Todas las actividades']].concat(FAMS.map(function(f){ return [f, f]; })).map(function(c){
+      return '<button class="rv-dia' + (TA === c[0] ? ' on' : '') + '" onclick="rmMesTec(\'' + k + '\', \'act\', \'' + c[0] + '\')">' + c[1] + '</button>'; }).join('');
+    const nTop = TLs.filter(function(r){ return r.s.nr >= corte; }).length;
+    const tecHtml = '<div class="rv-card rv-dias"><h3>Técnicos<small>' + esc(selTxt) + ' · ' + (TA || 'todas las actividades') + ' · ' + TLs.length + ' técnicos · del que más no realiza al que menos · toca un técnico para ver su detalle</small></h3>'
+      + '<div style="margin-bottom:6px">' + chipsT + '</div>'
+      + (nTop ? '<p class="rv-nota" style="margin:0 0 8px"><span class="rv-top">⚠ más quiebra</span> = los ' + nTop + ' técnicos con más no realizadas (' + corte + ' o más)' + (TTt.nr ? ', juntos ponen el ' + p2(100 * TLs.filter(function(r){ return r.s.nr >= corte; }).reduce(function(a, r){ return a + r.s.nr; }, 0) / TTt.nr) + ' de las no realizadas' : '') + '.</p>' : '')
+      + '<div class="rv-tw"><table class="rv-com"><thead><tr>' + tcab.map(function(c){ return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>'
+      + TLs.map(function(r){ const on = RM_MES_TSEL === r.tec, top = r.s.nr >= corte;
+          return '<tr class="rv-cl' + (on ? ' on' : '') + (top ? ' rv-q' : '') + '" onclick="rmMesTec(\'' + k + '\', \'tec\', ' + esc(JSON.stringify(r.tec)).replace(/"/g, '&quot;') + ')">'
+            + tceld((on ? '▾ ' : '▸ ') + esc(r.tec) + (top ? ' <span class="rv-top">⚠ más quiebra</span>' : ''), r.s) + '</tr>'
+            + (on ? '<tr class="rv-det"><td colspan="' + tcab.length + '">' + detTec(r.tec) + '</td></tr>' : ''); }).join('')
+      + '<tr class="tot">' + tceld('Total', TTt, true) + '</tr></tbody></table></div>'
+      + '<p class="rv-nota">Mismas reglas que Comunas. "% de las NR" = la parte de todas las no realizadas que pone ese técnico.' + (nSel ? '' : ' Con pocas visitas el % se mueve mucho.') + '</p></div>';
+    h = h.replace('<!--RV_TEC-->', function(){ return tecHtml; });
     const tabs = '<span class="rv-tabs">' + ms.map(function(m){ return '<button class="rv-tab' + (m === k ? ' on' : '') + '" onclick="rmMesAbrir(\'' + m + '\')">' + MESES[+m.slice(4, 6) - 1] + '</button>'; }).join('') + '</span>';
     ventana('El mes · ' + MESES[+k.slice(4, 6) - 1] + ' ' + k.slice(0, 4), 'RM', h, tabs);
     const m = document.getElementById('rmVen'); if(m) m.scrollTop = 0;
