@@ -27313,7 +27313,10 @@ var RM_VENTANAS = true;
     + '#rmVen .rv-kpi span { color:#475569; font-size:13px; } #rmVen .rv-nota { color:#64748b; font-size:12.5px; margin:6px 0 0; }'
     + '#rmVen textarea { width:100%; min-height:300px; font:14px/1.5 Consolas,monospace; border:1px solid #cbd5e1; border-radius:8px; padding:10px; box-sizing:border-box; }'
     + '#rmVen .rv-tabs { display:flex; gap:6px; flex-wrap:wrap; } #rmVen .rv-tab { background:#1e293b; border:1px solid #334155; color:#cbd5e1; border-radius:999px; padding:5px 13px; cursor:pointer; font-size:13px; }'
-    + '#rmVen .rv-tab.on { background:#facc15; color:#0f172a; border-color:#facc15; font-weight:700; }';
+    + '#rmVen .rv-tab.on { background:#facc15; color:#0f172a; border-color:#facc15; font-weight:700; }'
+    + '#rmVen .rv-dias button { margin:0 6px 6px 0; } #rmVen .rv-dia { background:#f1f5f9; border:1px solid #cbd5e1; color:#0f172a; border-radius:8px; padding:5px 10px; cursor:pointer; font-size:13px; line-height:1.25; text-align:center; }'
+    + '#rmVen .rv-dia i { display:block; font-style:normal; font-size:11.5px; font-weight:700; } #rmVen .rv-dia i.ok { color:#15803d; } #rmVen .rv-dia i.am { color:#b45309; } #rmVen .rv-dia i.ma { color:#b91c1c; }'
+    + '#rmVen .rv-dia.hoy { border:2px solid #2563eb; } #rmVen .rv-dia.on { background:#facc15; border-color:#facc15; font-weight:700; } #rmVen .rv-dia.on i { color:#0f172a; }';
   document.head.appendChild(st);
 
   function ventana(titulo, sub, cuerpo, extra){
@@ -27404,18 +27407,47 @@ var RM_VENTANAS = true;
     const H = RMD.hist, out = []; if(!H) return out;
     H.filas.forEach(function(r){ const iso = String(r[0]); if(iso.slice(0, 6) !== k) return;
       const f = H.fams[r[1]]; out.push({ iso:iso, f:f, k:cierre(f, H.ests[r[2]], !!r[4]), cod:String(H.cods[r[3]] || '') || 'Sin código', tec:tecNom(H.tecs[r[6]]), com:String(H.coms[r[7]] || 'Sin comuna') }); });
+    /* (15-12-2026) Luis: "agregar hoy". Lo de hoy en vivo (rutas_rm.json, el mismo de Carga del dia), solo lo ya cerrado cuenta en el %. */
+    const hi = rmMesHoyIso();
+    if(RM_MES_HOY && hi && hi.slice(0, 6) === k && RMD.db && (H.dias || []).indexOf(hi) < 0){
+      const T = RMD.db.tecnicos || {};
+      Object.keys(T).forEach(function(t){ (T[t] || []).forEach(function(o){ const f = fam(o.cat || o.t); if(!f) return;
+        out.push({ iso:hi, hoy:1, f:f, k:cierre(f, String(o.e || 'Pendiente'), !!o.gsa), cod:String(o.cie || '') || 'Sin código', tec:tecNom(t), com:String(o.com || 'Sin comuna') }); }); });
+    }
     return out;
   }
+  var RM_MES_HOY = true;
+  function rmMesHoyIso(){ const m = /^(\d{2})-(\d{2})-(\d{4})/.exec(String((RMD.db || {}).fecha_datos || '')); return m ? m[3] + m[2] + m[1] : ''; }
   const lunes = function(iso){ const d = new Date(+iso.slice(0, 4), +iso.slice(4, 6) - 1, +iso.slice(6, 8)); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
     return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); };
   const sum = function(L){ let co = 0, nr = 0, ca = 0; L.forEach(function(x){ if(x.k === 'co') co++; else if(x.k === 'nr') nr++; else if(x.k === 'ca') ca++; }); return { co:co, nr:nr, ca:ca, vis:co + nr, p:pct(co, nr) }; };
+  var RM_MES_DIAS = {};
+  window.rmMesDia = function(k, iso){ const S = RM_MES_DIAS[k] = RM_MES_DIAS[k] || {};
+    if(!iso){ RM_MES_DIAS[k] = {}; } else if(S[iso]) delete S[iso]; else S[iso] = 1;
+    const m = document.getElementById('rmVen'), y = m ? m.scrollTop : 0; rmMesAbrir(k); if(m) m.scrollTop = y; };
   window.rmMesAbrir = function(k){
     if(!RMD.hist){ rmCargar(true); ventana('El mes', 'RM', '<div class="rv-card">Cargando la historia de la RM…</div>'); setTimeout(function(){ if(RMD.hist) rmMesAbrir(k); }, 2500); return; }
     const ms = mesesRM(); k = k || ms[0];
-    const F = filasMes(k), ant = filasMes(String(+k.slice(4, 6) === 1 ? (+k.slice(0, 4) - 1) + '12' : k.slice(0, 4) + String(+k.slice(4, 6) - 1).padStart(2, '0')));
+    /* (15-12-2026) Luis: "necesito filtros por dia". Chips por dia (se pueden marcar varios); sin marcar = todo el mes. */
+    const F0 = filasMes(k), SEL = RM_MES_DIAS[k] || {}, nSel = Object.keys(SEL).length;
+    const F = nSel ? F0.filter(function(x){ return SEL[x.iso]; }) : F0, ant = filasMes(String(+k.slice(4, 6) === 1 ? (+k.slice(0, 4) - 1) + '12' : k.slice(0, 4) + String(+k.slice(4, 6) - 1).padStart(2, '0')));
     const dias = {}; F.forEach(function(x){ dias[x.iso] = 1; }); const nd = Object.keys(dias).length;
     const ult = Object.keys(dias).sort().pop() || '';
-    let h = '<div class="rv-card"><h3>Resumen por actividad<small>' + nd + ' días con export' + (ult ? ' · hasta el ' + ult.slice(6) + '-' + ult.slice(4, 6) : '') + ' · Dominion RM</small></h3>'
+    const DM = {}; F0.forEach(function(x){ DM[x.iso] = 1; }); const DL = Object.keys(DM).sort();
+    const DSEM = ['dom','lun','mar','mié','jue','vie','sáb'];
+    const diaTxt = function(iso){ const d = new Date(+iso.slice(0, 4), +iso.slice(4, 6) - 1, +iso.slice(6, 8)); return DSEM[d.getDay()] + ' ' + iso.slice(6) + '-' + iso.slice(4, 6); };
+    const selTxt = nSel ? (nSel === 1 ? (Object.keys(SEL)[0] === rmMesHoyIso() ? 'hoy ' + diaTxt(Object.keys(SEL)[0]) + ', en curso' : 'día ' + diaTxt(Object.keys(SEL)[0])) : nSel + ' días marcados') : 'todo el mes';
+    let h = '<div class="rv-card rv-dias"><h3>Días<small>toca uno o varios días · ' + esc(selTxt) + '</small></h3>'
+      + '<button class="rv-dia' + (nSel ? '' : ' on') + '" onclick="rmMesDia(\'' + k + '\', \'\')">Todo el mes</button>'
+      + DL.map(function(iso){ const s = sum(F0.filter(function(x){ return x.iso === iso; }));
+          const pe = iso === rmMesHoyIso() ? F0.filter(function(x){ return x.hoy && x.k === 'pe'; }).length : 0;
+          return '<button class="rv-dia' + (SEL[iso] ? ' on' : '') + (pe || iso === rmMesHoyIso() ? ' hoy' : '') + '" onclick="rmMesDia(\'' + k + '\', \'' + iso + '\')" title="' + n0(s.vis) + ' visitadas' + (pe ? ' · ' + pe + ' por cerrar' : '') + '">'
+            + (iso === rmMesHoyIso() ? 'Hoy ' + iso.slice(6) + '-' + iso.slice(4, 6) : diaTxt(iso))
+            + '<i class="' + col(s.p) + '">' + (s.p == null ? '–' : s.p.toFixed(2).replace('.', ',') + ' %') + '</i></button>'; }).join('')
+      + (DM[rmMesHoyIso()] ? '<p class="rv-nota">Hoy: en vivo, datos de las ' + esc(String((RMD.db || {}).actualizado || '').slice(-5)) + '; solo cuenta lo ya cerrado ('
+          + n0(F0.filter(function(x){ return x.hoy && x.k === 'pe'; }).length) + ' órdenes por cerrar).</p>' : '')
+      + '<p class="rv-nota">El % de cada día es la completitud de las tres actividades juntas. Mes anterior y Diferencia comparan siempre con el mes anterior completo.</p></div>';
+    h += '<div class="rv-card"><h3>Resumen por actividad<small>' + (nSel ? esc(selTxt) + ' · ' : '') + nd + (nd === 1 ? ' día con export' : ' días con export') + (ult ? ' · hasta el ' + ult.slice(6) + '-' + ult.slice(4, 6) : '') + ' · Dominion RM</small></h3>'
       + tabla(['Actividad', 'Visitadas', 'Completadas', 'No realizadas', 'Completitud', 'Mes anterior', 'Diferencia', 'Canceladas/susp.'],
         FAMS.map(function(f){ const s = sum(F.filter(function(x){ return x.f === f; })), a = sum(ant.filter(function(x){ return x.f === f; }));
           const dif = s.p != null && a.p != null ? s.p - a.p : null;
@@ -27433,7 +27465,7 @@ var RM_VENTANAS = true;
       .filter(function(r){ return r.s.vis; }).sort(function(a, b){ return (a.s.p - b.s.p) || (b.s.vis - a.s.vis); });
     h += '<div class="rv-card"><h3>Técnicos<small>del % más bajo al más alto · las tres actividades juntas · ' + TL.length + ' técnicos</small></h3>'
       + tabla(['Técnico', 'Visitadas', 'Completitud', 'Migr. (visit.)', 'Altas', 'Repar.'],
-        TL.map(function(r){ return { cls:r.s.vis < 20 ? 'poca' : '', c:[r.tec, n0(r.s.vis), [p2(r.s.p), col(r.s.p)],
+        TL.map(function(r){ return { cls:!nSel && r.s.vis < 20 ? 'poca' : '', c:[r.tec, n0(r.s.vis), [p2(r.s.p), col(r.s.p)],
           [r.Migraciones.vis ? p2(r.Migraciones.p) + ' (' + r.Migraciones.vis + ')' : '–', col(r.Migraciones.p)], [r.Altas.vis ? p2(r.Altas.p) : '–', col(r.Altas.p)], [r.Reparaciones.vis ? p2(r.Reparaciones.p) : '–', col(r.Reparaciones.p)]] }; }))
       + '<p class="rv-nota">Con menos de 20 visitas en el mes el % se mueve mucho.</p></div>';
     const C = {}; F.forEach(function(x){ (C[x.com] = C[x.com] || []).push(x); });
@@ -27459,11 +27491,43 @@ var RM_VENTANAS = true;
          ['hoy', 'Resumen WhatsApp', 'El resumen de la carga del día de la RM para mandar por WhatsApp', 'rmWspAbrir()']];
     const ms = mesesRM(), hoy = (typeof anHoyIso === 'function' ? anHoyIso() : '').slice(0, 6);
     (ms.length ? ms : [hoy]).slice(0, 3).forEach(function(m){ L.push(['mes', MESES[+m.slice(4, 6) - 1].replace(/^./, function(c){ return c.toUpperCase(); }) + ' ' + m.slice(0, 4),
-      (m === hoy ? 'En curso, hasta ayer' : 'Mes completo') + ' · resumen del mes de la RM', "rmMesAbrir('" + m + "')"]); });
+      (m === hoy ? 'En curso, con hoy en vivo' : 'Mes completo') + ' · resumen del mes de la RM', "rmMesAbrir('" + m + "')"]); });
     return L;
   };
 })();
 
+
+
+/* (15-12-2026) RM · COMUNA REAL EN LA DIRECCION. Luis: "repara todas las tarjetas donde solo indica una sola comuna, ejemplo
+   tarjeta detalle altas hoy solo aparece santiago". En la RM la columna Ciudad del export dice SANTIAGO para todas y la
+   direccion de cada orden de hoy (rutas_rm.json -> d) termina en ", SANTIAGO"; las tarjetas de hoy (Dia en curso y su
+   detalle, Quiebre por RGU, por comuna...) sacan la comuna de lo que va despues de la ultima coma. Aqui, al bajar
+   rutas_rm.json, se cambia ese ", SANTIAGO" por la comuna real (campo com = Zona de trabajo) en cada orden; la original
+   queda en o.d0. claveDir sigue dando la MISMA clave de antes (vuelve a poner SANTIAGO), asi casas repetidas, historial
+   y rm_hist.json calzan igual. La V Region no cambia. RM_DIR_COMUNA = false lo apaga. */
+var RM_DIR_COMUNA = true;
+(function(){
+  if(!RM_DIR_COMUNA || typeof bajarRutasJson !== 'function' || typeof claveDir !== 'function' || window.__rmDirCom) return; window.__rmDirCom = 1;
+  const nrm = function(s){ return String(s || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); };
+  window.RM_COMS = window.RM_COMS || {};
+  window.rmDirComuna = function(js){
+    if(!js || !js.tecnicos) return js;
+    Object.keys(js.tecnicos).forEach(function(t){ (js.tecnicos[t] || []).forEach(function(o){
+      const C = nrm(o.com); if(!C || C === 'SANTIAGO' || !o.d || o.d0) return;
+      if(/,\s*SANTIAGO\s*$/i.test(o.d)){ RM_COMS[C] = 1; o.d0 = o.d; o.d = String(o.d).replace(/,\s*SANTIAGO\s*$/i, ', ' + C); }
+    }); });
+    return js;
+  };
+  const _b = bajarRutasJson;
+  bajarRutasJson = async function(){
+    const js = await _b.apply(this, arguments);
+    try { if(window.AN_AREA === 'RM') rmDirComuna(js); } catch(e){ console.warn('RM_DIR_COMUNA:', e); }
+    return js;
+  };
+  const _cd = claveDir;
+  claveDir = function(d){ let k = _cd(d); const m = /,\s*([^,]+)$/.exec(k); if(m && RM_COMS[m[1].trim()]) k = k.slice(0, m.index) + ', SANTIAGO'; return k; };
+  try { if(window.AN_AREA === 'RM' && RMD && RMD.db) rmDirComuna(RMD.db); } catch(_){}
+})();
 
 /* (08-12-2026, 09:45) CABECERA IGUAL EN V REGION Y RM. Luis (capturas de las dos cabeceras): "dejamelas igual que la rm, y con
    el indicador de la automatizacion al final a la derecha porfa". Las dos quedan en una linea:
