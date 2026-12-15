@@ -27409,7 +27409,7 @@ var RM_VENTANAS = true;
       const f = H.fams[r[1]]; out.push({ iso:iso, f:f, k:cierre(f, H.ests[r[2]], !!r[4]), cod:String(H.cods[r[3]] || '') || 'Sin código', tec:tecNom(H.tecs[r[6]]), com:String(H.coms[r[7]] || 'Sin comuna') }); });
     /* (15-12-2026) Luis: "agregar hoy". Lo de hoy en vivo (rutas_rm.json, el mismo de Carga del dia), solo lo ya cerrado cuenta en el %. */
     const hi = rmMesHoyIso();
-    if(RM_MES_HOY && hi && hi.slice(0, 6) === k && RMD.db && (H.dias || []).indexOf(hi) < 0){
+    if(RM_MES_HOY && hi && hi.slice(0, 6) === k && RMD.db && !out.some(function(x){ return x.iso === hi; })){   /* rm_hist.json trae hoy en 'dias' (copia del monitor en RM\\Nacional) pero sin filas: se mira si hay filas de hoy */
       const T = RMD.db.tecnicos || {};
       Object.keys(T).forEach(function(t){ (T[t] || []).forEach(function(o){ const f = fam(o.cat || o.t); if(!f) return;
         out.push({ iso:hi, hoy:1, f:f, k:cierre(f, String(o.e || 'Pendiente'), !!o.gsa), cod:String(o.cie || '') || 'Sin código', tec:tecNom(t), com:String(o.com || 'Sin comuna') }); }); });
