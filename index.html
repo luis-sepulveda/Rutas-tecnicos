@@ -28106,7 +28106,10 @@ window.RM_SUP4 = window.RM_SUP4 || false;
     return r;
   };
   const st = document.createElement('style');
-  st.textContent = '#anPage .rm-sw4 { margin-left:8px; }'
+  /* (16-12-2026, 16:11) Luis: "borra porfa las letras chicas que dicen historia": en RM se oculta el texto chico
+     "RM · datos de las … · historia hasta el …" (.rm-est). En V Region no se toca. */
+  st.textContent = '#anPage.rm-on .an-head .rm-est { display:none !important; }'
+    + '#anPage .rm-sw4 { margin-left:8px; }'
     + '#anPage .rm-sw4 button.on { background:#38bdf8; color:#0f172a; }';
   document.head.appendChild(st);
   function sw(){
