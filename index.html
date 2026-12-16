@@ -28080,6 +28080,55 @@ var SIGUEN_SALIENDO = true;
   anPintar = function(){ const r = _ap.apply(this, arguments); try { boton(); } catch(x){ console.warn('siguen saliendo:', x); } return r; };
   setTimeout(function(){ try { const p = document.getElementById('anPage'); if(p && p.classList.contains('abierto')) anPintar(); } catch(x){} }, 0);
 })();
+
+/* (16-12-2026, 15:13) Luis: "necesito que me los separes, dejame un boton que me muestre la completitud de los 4
+   supervisores" / "los mismos relojes pero ya filtrados con los super". En RM aparece un segundo switch
+   "Todo Dominion | 4 supervisores" al lado de V Region / RM. Con "4 supervisores" TODA la pantalla RM que sale de
+   anFilas (relojes, Hoy en vivo, semaforo, Como cierra el mes y sus detalles) cuenta solo a los tecnicos de Pablo
+   Mallea, Gevelin Villarreal, Ruben Murillo y Alfredo Cumberbatch (la dotacion VTR). Quedan fuera EOA, los verticales
+   de Leonardo Portillo y los que no estan en la planilla madre. El supervisor sale de rm_hist.json 'sup_tec'
+   (armar_rm_hist.py cruza el nombre de TOA con el "Nombre completo" de la planilla madre). Un tecnico que aparece por
+   primera vez hoy no tiene supervisor hasta el proximo armar_rm_hist.bat. El mes RM (boton aparte) no se filtra.
+   RM_SUP4_BOTON = false lo apaga. */
+var RM_SUP4_BOTON = true;
+window.RM_SUP4 = window.RM_SUP4 || false;
+(function(){
+  if(!RM_SUP4_BOTON || typeof anFilas !== 'function' || window.__rmSup4) return; window.__rmSup4 = 1;
+  const SUP4 = ['PABLO MALLEA', 'GEVELIN VILLARREAL', 'RUBEN DARIO MURILLO AGUIRRE', 'ALFREDO RODOLFO CUMBERBATCH INFANTE'];
+  const nrm = function(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(Boolean).join(' '); };
+  function supDe(tec){ const m = (window.RMD && RMD.hist && RMD.hist.sup_tec) || {}; return m[nrm(tec)] || ''; }
+  window.rmSupDe = supDe;
+  function es4(tec){ return SUP4.indexOf(nrm(supDe(tec))) >= 0; }
+  const _f = anFilas;
+  anFilas = function(){
+    const r = _f.apply(this, arguments);
+    if(window.AN_AREA === 'RM' && window.RM_SUP4 && r && r.R) r.R = r.R.filter(function(x){ return es4(x.tec); });
+    return r;
+  };
+  const st = document.createElement('style');
+  st.textContent = '#anPage .rm-sw4 { margin-left:8px; }'
+    + '#anPage .rm-sw4 button.on { background:#38bdf8; color:#0f172a; }';
+  document.head.appendChild(st);
+  function sw(){
+    const p = document.getElementById('anPage'); if(!p) return;
+    const head = p.querySelector('.an-head'); if(!head) return;
+    let b = head.querySelector('.rm-sw4');
+    if(window.AN_AREA !== 'RM'){ if(b) b.remove(); return; }
+    const ref = head.querySelector('.rm-est') || head.querySelector('.rm-sw'); if(!ref) return;
+    if(!b){ b = document.createElement('div'); b.className = 'rm-sw rm-sw4';
+      b.innerHTML = '<button type="button" data-s="0">Todo Dominion</button><button type="button" data-s="1">4 supervisores</button>';
+      b.addEventListener('click', function(ev){ const x = ev.target.closest('button'); if(!x) return; ev.stopPropagation();
+        window.RM_SUP4 = x.dataset.s === '1'; try { if(typeof anOrdCerrar === 'function') anOrdCerrar(); } catch(e){} anPintar(); }); }
+    if(ref.nextElementSibling !== b) ref.after(b);
+    const sinLista = !!(RMD.hist && !RMD.hist.sup_tec);
+    b.title = sinLista ? 'Falta correr armar_rm_hist.bat con la version nueva: rm_hist.json todavia no trae los supervisores'
+      : 'Pablo Mallea, Gevelin Villarreal, Ruben Murillo y Alfredo Cumberbatch (dotacion VTR, segun la planilla madre)';
+    b.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', (x.dataset.s === '1') === !!window.RM_SUP4); });
+  }
+  const _ap = anPintar;
+  anPintar = function(){ const r = _ap.apply(this, arguments); try { sw(); } catch(e){ console.warn('4 supervisores:', e); } return r; };
+  setTimeout(function(){ try { const p = document.getElementById('anPage'); if(p && p.classList.contains('abierto')) anPintar(); } catch(e){} }, 0);
+})();
 </script>
 </body>
 </html>
