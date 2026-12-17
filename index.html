@@ -28132,6 +28132,19 @@ window.RM_SUP4 = window.RM_SUP4 || false;
   anPintar = function(){ const r = _ap.apply(this, arguments); try { sw(); } catch(e){ console.warn('4 supervisores:', e); } return r; };
   setTimeout(function(){ try { const p = document.getElementById('anPage'); if(p && p.classList.contains('abierto')) anPintar(); } catch(e){} }, 0);
 })();
+
+/* (17-12-2026, 07:48) Luis: "elimina boton 5ta porfa". Desde el 17-12 todo es RM (la V quedo archivada): el Modulo
+   abre directo en la RM y se oculta el switch "V Region | RM". El codigo de la V queda; SOLO_RM = false lo devuelve. */
+var SOLO_RM = true;
+(function(){
+  if(!SOLO_RM || typeof rmCargar !== 'function' || window.__soloRm) return; window.__soloRm = 1;
+  window.AN_AREA = 'RM';
+  try { AN_COM = 'Todo'; AN_SUP = 'Todo'; AN_RC = {}; } catch(e){}
+  try { rmCargar(); } catch(e){ console.warn('solo RM:', e); }
+  const st = document.createElement('style');
+  st.textContent = '#anPage .an-head .rm-sw:not(.rm-sw4) { display:none !important; }';
+  document.head.appendChild(st);
+})();
 </script>
 </body>
 </html>
