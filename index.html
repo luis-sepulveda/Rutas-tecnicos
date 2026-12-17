@@ -28202,7 +28202,18 @@ var RM_DIR_COMUNA2 = true;
     const _b = bajarRutasJson;
     bajarRutasJson = async function(){ const js = await _b.apply(this, arguments); try { if(window.AN_AREA === 'RM') dbComuna(js); } catch(_){} return js; };
   }
+  /* (17-12-2026, 14:06) "no cambio": la primera carga la hace el bloque SOLO_RM con el rmCargar de antes (sin este
+     arreglo) y la RM se ve sin pasar por aqui hasta el refresco de 5 min. Por eso ahora se cambia AL GUARDAR los datos:
+     cualquier camino que deje rutas_rm.json o rm_hist.json en RMD.db / RMD.hist pasa por la comuna. */
+  try {
+    let _db = RMD.db, _h = RMD.hist;
+    Object.defineProperty(RMD, 'db', { configurable:true, enumerable:true, get:function(){ return _db; },
+      set:function(v){ _db = v; try { dbComuna(v); } catch(e){ console.warn('RM_DIR_COMUNA2 db:', e); } } });
+    Object.defineProperty(RMD, 'hist', { configurable:true, enumerable:true, get:function(){ return _h; },
+      set:function(v){ _h = v; try { histComuna(v); } catch(e){ console.warn('RM_DIR_COMUNA2 hist:', e); } } });
+  } catch(e){ console.warn('RM_DIR_COMUNA2 setter:', e); }
   rmComunas();
+  setTimeout(function(){ rmComunas(); try { if(window.AN_AREA === 'RM') anPintar(); } catch(_){} }, 3000);
 })();
 </script>
 </body>
