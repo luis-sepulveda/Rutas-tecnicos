@@ -28145,6 +28145,65 @@ var SOLO_RM = true;
   st.textContent = '#anPage .an-head .rm-sw:not(.rm-sw4) { display:none !important; }';
   document.head.appendChild(st);
 })();
+
+/* (17-12-2026, 13:53) Luis (captura "Altas · No realizadas de hoy" con todas las direcciones en ", SANTIAGO"): "repara todas
+   las tarjetas donde tengamos esta informacion para ver las comunas". El arreglo del 15-12 (RM_DIR_COMUNA) solo cambiaba
+   SANTIAGO por la comuna cuando rutas_rm.json bajaba por bajarRutasJson con la RM ya elegida; desde que el Modulo abre
+   directo en la RM los datos llegan por rmCargar y no pasaban por ahi, y la historia (rm_hist.json: El mes, Siguen saliendo,
+   visitas anteriores) nunca se cambiaba. Ahora, cada vez que se cargan: (1) rutas_rm.json: cada orden con su comuna (com) y
+   tambien las listas de alertas/nuevas, buscando la comuna por numero de orden; (2) rm_hist.json: cada fila toma la comuna
+   de su 'Zona de trabajo' (coms) y su direccion pasa a "…, COMUNA" (si una misma direccion salio en dos comunas, cada una
+   queda con la suya). claveDir sigue devolviendo la clave con SANTIAGO (RM_COMS), asi casas repetidas, visitas e historial
+   calzan igual que antes. RM_DIR_COMUNA2 = false lo apaga. */
+var RM_DIR_COMUNA2 = true;
+(function(){
+  if(!RM_DIR_COMUNA2 || typeof rmDirComuna !== 'function' || typeof rmCargar !== 'function' || window.__rmDirCom2) return; window.__rmDirCom2 = 1;
+  const nrm = function(s){ return String(s || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); };
+  const SANT = /,\s*SANTIAGO\s*$/i;
+  window.RM_COMS = window.RM_COMS || {};
+  function dbComuna(js){
+    if(!js || !js.tecnicos) return;
+    rmDirComuna(js);
+    const porOT = {};
+    Object.keys(js.tecnicos).forEach(function(t){ (js.tecnicos[t] || []).forEach(function(o){ const C = nrm(o.com); if(o.o && C && C !== 'SANTIAGO') porOT[String(o.o)] = C; }); });
+    const visto = new Set();
+    (function rec(x){
+      if(!x || typeof x !== 'object' || visto.has(x)) return; visto.add(x);
+      if(Array.isArray(x)){ x.forEach(rec); return; }
+      if(typeof x.d === 'string' && SANT.test(x.d) && !x.d0){
+        const C = nrm(x.com) && nrm(x.com) !== 'SANTIAGO' ? nrm(x.com) : porOT[String(x.o || x.ot || x.num || '')];
+        if(C){ RM_COMS[C] = 1; x.d0 = x.d; x.d = x.d.replace(SANT, ', ' + C); }
+      }
+      Object.keys(x).forEach(function(k){ if(k !== 'tecnicos') rec(x[k]); });
+    })(js);
+  }
+  function histComuna(H){
+    if(!H || !Array.isArray(H.dirs) || !Array.isArray(H.filas) || !Array.isArray(H.coms) || H.__com) return;
+    const nd = H.dirs.slice(), map = {};
+    H.filas.forEach(function(f){
+      const di = f[9]; if(di == null) return;
+      const d = H.dirs[di]; if(typeof d !== 'string' || !SANT.test(d)) return;
+      const C = nrm(H.coms[f[7]]); if(!C || C === 'SANTIAGO') return;
+      const k = di + '|' + C;
+      if(map[k] == null){ map[k] = nd.length; nd.push(d.replace(SANT, ', ' + C)); RM_COMS[C] = 1; }
+      f[9] = map[k];
+    });
+    H.dirs = nd; H.__com = 1;
+  }
+  window.rmComunas = function(){ try { if(window.RMD){ dbComuna(RMD.db); histComuna(RMD.hist); } } catch(e){ console.warn('RM_DIR_COMUNA2:', e); } };
+  const _rc = window.rmCargar;
+  window.rmCargar = async function(){
+    const r = await _rc.apply(this, arguments);
+    rmComunas();
+    try { if(window.AN_AREA === 'RM') anPintar(); } catch(_){}
+    return r;
+  };
+  if(typeof bajarRutasJson === 'function'){
+    const _b = bajarRutasJson;
+    bajarRutasJson = async function(){ const js = await _b.apply(this, arguments); try { if(window.AN_AREA === 'RM') dbComuna(js); } catch(_){} return js; };
+  }
+  rmComunas();
+})();
 </script>
 </body>
 </html>
