@@ -28221,7 +28221,9 @@ var RM_DIR_COMUNA2 = true;
    WhatsApp (y su texto) cuenta solo los tecnicos de Pablo Mallea, Gevelin Villarreal, Ruben Murillo y Alfredo
    Cumberbatch (supervisor segun rm_hist.json 'sup_tec', de la planilla madre) y va por COMUNA (tecnicos con carga y
    actividades por tipo) en vez de por sector. Las franjas muestran el tipo de actividad. La tabla por tipo y Play
-   queda igual, con esos tecnicos. La V Region no cambia. RM_IJ_COMUNAS = false vuelve a la tarjeta por sector. */
+   queda igual, con esos tecnicos. (19-12, 10:37) Luis: "deja la cantidad de tecnicos y el total y acomoda las comunas
+   de manera horizontal": cada comuna es un cuadro (4 por fila) con total y tecnicos; las franjas van en una tabla corta
+   (franja x tipo). La V Region no cambia. RM_IJ_COMUNAS = false vuelve a la tarjeta por sector. */
 var RM_IJ_COMUNAS = true;
 (function(){
   if(!RM_IJ_COMUNAS || window.__rmIjCom || typeof tarjetaInicio !== 'function') return; window.__rmIjCom = 1;
@@ -28281,13 +28283,24 @@ var RM_IJ_COMUNAS = true;
       ctx.font = F(19, 700); cen('Total', W / 2, y + 28); ctx.font = F(52, 800); cen(D.n, W / 2, y + 82);
       ctx.font = F(17, 600); cen(D.ntec + ' técnicos · ' + D.coms.length + ' comunas', W / 2, y + 110);
       y += 150;
-      /* comunas */
-      sec('Por comuna', '(técnicos con carga y actividades por tipo)');
+      /* comunas: cuadros en grilla (3 por fila), cada uno con total y tecnicos */
+      const MODO = 'compacto';
+      sec('Por comuna', '(actividades y técnicos con carga)');
+      { const nc = 4, gap = 10, cw = (W - 2 * P - gap * (nc - 1)) / nc, ch = 92;
+        D.coms.forEach(function(c, i){
+          const x = P + (i % nc) * (cw + gap), yy = y + Math.floor(i / nc) * (ch + gap);
+          tjRect(ctx, x, yy, cw, ch, 12, i === 0 ? '#E1F5EE' : '#F6F8FA');
+          let fs = 16; ctx.font = F(fs, 700); while(ctx.measureText(c.c).width > cw - 22 && fs > 11){ fs -= 0.5; ctx.font = F(fs, 700); }
+          ctx.fillStyle = TJ.texto; ctx.fillText(c.c, x + 11, yy + 26);
+          ctx.font = F(38, 800); ctx.fillStyle = i === 0 ? '#085041' : TJ.texto; ctx.fillText(String(c.n), x + 12, yy + 74);
+          const wn = ctx.measureText(String(c.n)).width;
+          ctx.font = F(15, 600); ctx.fillStyle = TE; ctx.fillText(c.tec + ' téc.', x + 12 + wn + 10, yy + 72);
+        });
+        y += Math.ceil(D.coms.length / nc) * (ch + gap) + 4; }
+      ctx.font = F(14); ctx.fillStyle = TJ.suave;
+      ctx.fillText('Un técnico con órdenes en dos comunas cuenta en ambas.', P, y + 14);
+      y += 36;
       const X = { tec: W - P - 362, a: W - P - 306, m: W - P - 254, r: W - P - 202, o: W - P - 150, tot: W - P - 80, pct: W - P - 10 };
-      ctx.font = F(14, 700); ctx.fillStyle = TJ.suave;
-      der('Téc.', X.tec, y + 12); der('Altas', X.a, y + 12); der('Migr.', X.m, y + 12); der('Rep.', X.r, y + 12); der('Otras', X.o, y + 12);
-      der('Total', X.tot, y + 12); der('%', X.pct, y + 12);
-      y += 20;
       const fila = function(nom, tec, t, n, pct, tot, par){
         const h = 40;
         if(tot){ ctx.fillStyle = '#CBD5E1'; ctx.fillRect(P, y + 3, W - 2 * P, 1.5); y += 6; }
@@ -28302,13 +28315,18 @@ var RM_IJ_COMUNAS = true;
         ctx.fillStyle = TJ.suave; ctx.font = F(15, 600); der(pct, X.pct, y + 27);
         y += h;
       };
-      D.coms.forEach(function(c, i){ fila(c.c, c.tec, c.t, c.n, D.pc(c.n, D.n), false, i % 2 === 0); });
-      const tt = {}; D.l.forEach(function(x){ const k = TIPO(x); tt[k] = (tt[k] || 0) + 1; });
-      fila('Total', D.ntec, tt, D.n, '100,00%', true, false);
-      ctx.font = F(14); ctx.fillStyle = TJ.suave;
-      ctx.fillText('Altas incluye traslados. Un técnico con órdenes en dos comunas cuenta en ambas.', P, y + 18);
-      y += 44;
       /* franjas por tipo */
+      if(MODO === 'compacto'){
+        sec('Por franja horaria');
+        const frs2 = Object.keys(D.fr).sort();
+        ctx.font = F(14, 700); ctx.fillStyle = TJ.suave;
+        der('Altas', X.a, y + 12); der('Migr.', X.m, y + 12); der('Rep.', X.r, y + 12); der('Otras', X.o, y + 12); der('Total', X.tot, y + 12); der('%', X.pct, y + 12);
+        y += 20;
+        frs2.forEach(function(f, i){ const t = {}; D.fr[f].forEach(function(z){ const k = TIPO(z); t[k] = (t[k] || 0) + 1; });
+          fila(f + (/^\d/.test(f) ? ' hrs' : ''), '', t, D.fr[f].length, D.pc(D.fr[f].length, D.n), false, i % 2 === 0); });
+        y += 18;
+      }
+      if(MODO === 'completo'){
       sec('Por franja horaria', '(horario de atención al cliente)');
       const frs = Object.keys(D.fr).sort(), nf = frs.length, gap = 12, w = (W - 2 * P - gap * (nf - 1)) / nf, h = 150 + 4 * 32;
       frs.forEach(function(f, i){
@@ -28325,6 +28343,7 @@ var RM_IJ_COMUNAS = true;
           ctx.font = F(22, 800); der(t[z[0]] || 0, x + w - 14, yy + 1); });
       });
       y += h + 22;
+      }
       /* tipo y play (la misma tabla de la V Region, con estos tecnicos) */
       sec('Por tipo de actividad y Play');
       const M = ijMatriz({ l: D.l, n: D.n, pc: D.pc });
