@@ -28386,6 +28386,28 @@ var RM_IJ_COMUNAS = true;
     try { return texto(datos()); } catch(e){ console.warn('RM_IJ_COMUNAS texto:', e); return _txt.apply(this, arguments); }
   };
 })();
+
+/* (19-12-2026, 09:45) Luis (captura "Día en curso" con 132 actividades y 31 técnicos): "me está mezclando la información
+   de la 5ta". Causa: la primera carga de la página (cargarDatosVivos(false) del script principal) corre antes que el bloque
+   SOLO_RM y baja rutas.json (la V, que el monitor sigue armando para la app de los ITOs de la 5ta). Después SOLO_RM deja
+   AN_AREA = 'RM', pero no recargaba: el refresco de cada minuto ya baja rutas_rm.json, pero como la V y la RM salen del
+   mismo ciclo del monitor traen el MISMO sello "actualizado" y la pantalla no se repinta ("no cambió"). Arreglo: estando en
+   la RM, si lo que se ve en pantalla (DB) no es lo que bajó de rutas_rm.json (RMD.db), se borra el sello y se repinta;
+   se recarga apenas abre y otra vez a los 8 segundos (por si la bajada de la V terminaba después). RM_VIVO_FIX = false lo apaga. */
+var RM_VIVO_FIX = true;
+(function(){
+  if(!RM_VIVO_FIX || window.__rmVivoFix || typeof cargarDatosVivos !== 'function') return; window.__rmVivoFix = 1;
+  const enRM = function(){ return window.AN_AREA === 'RM'; };
+  const veoRM = function(){ try { return !!(window.RMD && RMD.db && RMD.db.tecnicos && DB === RMD.db.tecnicos); } catch(e){ return false; } };
+  const _c = cargarDatosVivos;
+  cargarDatosVivos = async function(auto){
+    if(enRM() && !veoRM()) SELLO_ULTIMO = null;
+    return await _c.apply(this, arguments);
+  };
+  const revisar = function(){ try { if(enRM() && !veoRM()){ SELLO_ULTIMO = null; cargarDatosVivos(false); } } catch(e){ console.warn('RM_VIVO_FIX:', e); } };
+  revisar();
+  setTimeout(revisar, 8000);
+})();
 </script>
 </body>
 </html>
