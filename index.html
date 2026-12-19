@@ -28260,116 +28260,118 @@ var RM_IJ_COMUNAS = true;
   }
 
   function dibujar(D){
-    const W = TJ.ancho, P = TJ.pad, E = TJ.esc, TE = '#0F766E';
+    /* (19-12-2026, 11:00) Luis: "ahora mejoralo visualmente": cabecera con degradado, 3 indicadores, cuadros de comuna con
+       barra de carga, franjas como barras apiladas por tipo y la tabla por Play mas limpia. */
+    const W = TJ.ancho, P = TJ.pad, E = TJ.esc;
+    const TE = '#0F766E', TD = '#0B4F4A', INK = '#0F172A', SU = '#64748B', LN = '#E2E8F0', BG = '#F1F5F9';
+    const COL = { 'Altas':'#16A34A', 'Migraciones':'#2563EB', 'Reparación':'#D97706', 'Otras':'#94A3B8', 'Altas traslado':'#86EFAC' };
+    const NOMC = { 'Altas':'Altas', 'Migraciones':'Migr.', 'Reparación':'Rep.', 'Otras':'Otras' };
     const cv = document.createElement('canvas'); cv.width = W * E; cv.height = 2600 * E;
     const ctx = cv.getContext('2d'); ctx.scale(E, E); ctx.textBaseline = 'alphabetic';
     const F = function(px, peso){ return (peso || 400) + ' ' + px + 'px ' + TJ.font; };
     const der = function(t, x, yy){ ctx.textAlign = 'right'; ctx.fillText(String(t), x, yy); ctx.textAlign = 'left'; };
     const cen = function(t, x, yy){ ctx.textAlign = 'center'; ctx.fillText(String(t), x, yy); ctx.textAlign = 'left'; };
-    const sec = function(t, nota){ ctx.font = F(17, 700); ctx.fillStyle = TE; const T = t.toUpperCase(); ctx.fillText(T, P, y + 14);
-      if(nota){ const w = ctx.measureText(T + '  ').width; ctx.font = F(16); ctx.fillText(nota, P + w, y + 14); } y += 30; };
-    /* cabecera */
-    ctx.fillStyle = TE; ctx.fillRect(0, 0, W, 98); ctx.fillStyle = '#fff';
-    ctx.font = F(30, 700); ctx.fillText('Inicio de jornada', P, 46);
-    ctx.globalAlpha = .9; ctx.font = F(18);
-    ctx.fillText((D.conLista ? 'Técnicos Dominion · 4 supervisores' : 'Región Metropolitana') + ' · ' + ijFecha() + (D.hora ? ' · Foto de las ' + D.hora : ''), P, 78);
-    ctx.globalAlpha = 1;
-    let y = 124;
-    if(!D.n){ ctx.font = F(18); ctx.fillStyle = TJ.suave; ctx.fillText('Todavía no llega la foto de la mañana.', P, y + 20); y += 50; }
+    const sec = function(t, nota){
+      tjRect(ctx, P, y + 2, 4, 18, 2, TE);
+      ctx.font = F(16, 800); ctx.fillStyle = INK; const T = t.toUpperCase(); ctx.fillText(T, P + 14, y + 17);
+      if(nota){ const w = ctx.measureText(T + '   ').width; ctx.font = F(14); ctx.fillStyle = SU; ctx.fillText(nota, P + 14 + w, y + 17); }
+      y += 34; };
+    /* fondo y cabecera */
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, 2600);
+    const g = ctx.createLinearGradient(0, 0, W, 150); g.addColorStop(0, TD); g.addColorStop(1, '#14B8A6');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, 150);
+    ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = F(13, 700); ctx.fillText('RESUMEN PARA WHATSAPP · RM', P, 34);
+    ctx.fillStyle = '#fff'; ctx.font = F(32, 800); ctx.fillText('Inicio de jornada', P, 72);
+    ctx.globalAlpha = .9; ctx.font = F(16); ctx.fillText(D.conLista ? 'Técnicos Dominion · Alfredo, Rubén, Gevelin y Mallea' : 'Región Metropolitana · todos los técnicos', P, 98); ctx.globalAlpha = 1;
+    const chip = ijFecha() + (D.hora ? ' · foto ' + D.hora : '');
+    ctx.font = F(14, 700); const cw0 = ctx.measureText(chip).width + 24;
+    tjRect(ctx, P, 112, cw0, 26, 13, 'rgba(255,255,255,.18)'); ctx.fillStyle = '#fff'; ctx.fillText(chip, P + 12, 130);
+    let y = 150;
+    if(!D.n){ ctx.font = F(18); ctx.fillStyle = SU; ctx.fillText('Todavía no llega la foto de la mañana.', P, y + 50); y += 80; }
     else {
-      /* total */
-      sec('Actividades del día');
-      tjRect(ctx, P, y, W - 2 * P, 128, 12, '#E1F5EE'); ctx.fillStyle = '#085041';
-      ctx.font = F(19, 700); cen('Total', W / 2, y + 28); ctx.font = F(52, 800); cen(D.n, W / 2, y + 82);
-      ctx.font = F(17, 600); cen(D.ntec + ' técnicos · ' + D.coms.length + ' comunas', W / 2, y + 110);
-      y += 150;
-      /* comunas: cuadros en grilla (3 por fila), cada uno con total y tecnicos */
-      const MODO = 'compacto';
-      sec('Por comuna', '(actividades y técnicos con carga)');
-      { const nc = 4, gap = 10, cw = (W - 2 * P - gap * (nc - 1)) / nc, ch = 92;
+      /* indicadores */
+      y += 18;
+      const K = [[D.n, 'actividades', TE], [D.ntec, 'técnicos', INK], [D.coms.length, 'comunas', INK]];
+      const kw = (W - 2 * P - 20) / 3;
+      K.forEach(function(k, i){ const x = P + i * (kw + 10);
+        tjRect(ctx, x, y, kw, 92, 14, i === 0 ? '#E6F6F2' : BG);
+        ctx.fillStyle = k[2]; ctx.font = F(42, 800); cen(k[0], x + kw / 2, y + 52);
+        ctx.fillStyle = SU; ctx.font = F(15, 600); cen(k[1], x + kw / 2, y + 76); });
+      y += 92 + 18;
+      const tt = {}; D.l.forEach(function(x){ const k = TIPO(x); tt[k] = (tt[k] || 0) + 1; });
+      /* barra del dia por tipo */
+      { let x = P; const bw = W - 2 * P;
+        tjRect(ctx, P, y, bw, 14, 7, BG);
+        ctx.save(); tjRect(ctx, P, y, bw, 14, 7, BG); ctx.clip();
+        COLS.forEach(function(z){ const v = tt[z[0]] || 0; if(!v) return; const w = bw * v / D.n; ctx.fillStyle = COL[z[0]]; ctx.fillRect(x, y, w, 14); x += w; });
+        ctx.restore(); y += 30;
+        let lx = P; COLS.forEach(function(z){ const v = tt[z[0]] || 0; const t = NOMC[z[0]] + ' ' + v;
+          tjRect(ctx, lx, y - 11, 11, 11, 3, COL[z[0]]); ctx.fillStyle = INK; ctx.font = F(14, 600); ctx.fillText(t, lx + 16, y); lx += 16 + ctx.measureText(t).width + 18; });
+        y += 28; }
+      /* comunas */
+      sec('Por comuna', 'actividades · técnicos con carga');
+      { const nc = 4, gap = 10, cw = (W - 2 * P - gap * (nc - 1)) / nc, ch = 88, mx = D.coms.length ? D.coms[0].n : 1;
         D.coms.forEach(function(c, i){
-          const x = P + (i % nc) * (cw + gap), yy = y + Math.floor(i / nc) * (ch + gap);
-          tjRect(ctx, x, yy, cw, ch, 12, i === 0 ? '#E1F5EE' : '#F6F8FA');
-          let fs = 16; ctx.font = F(fs, 700); while(ctx.measureText(c.c).width > cw - 22 && fs > 11){ fs -= 0.5; ctx.font = F(fs, 700); }
-          ctx.fillStyle = TJ.texto; ctx.fillText(c.c, x + 11, yy + 26);
-          ctx.font = F(38, 800); ctx.fillStyle = i === 0 ? '#085041' : TJ.texto; ctx.fillText(String(c.n), x + 12, yy + 74);
-          const wn = ctx.measureText(String(c.n)).width;
-          ctx.font = F(15, 600); ctx.fillStyle = TE; ctx.fillText(c.tec + ' téc.', x + 12 + wn + 10, yy + 72);
+          const x = P + (i % nc) * (cw + gap), yy = y + Math.floor(i / nc) * (ch + gap), top = i === 0;
+          tjRect(ctx, x, yy, cw, ch, 12, top ? TE : BG);
+          let fs = 15; ctx.font = F(fs, 700); while(ctx.measureText(c.c).width > cw - 22 && fs > 11){ fs -= 0.5; ctx.font = F(fs, 700); }
+          ctx.fillStyle = top ? '#CCFBF1' : SU; ctx.fillText(c.c, x + 11, yy + 22);
+          ctx.fillStyle = top ? '#FFFFFF' : INK; ctx.font = F(34, 800); ctx.fillText(String(c.n), x + 11, yy + 60);
+          const wn = ctx.measureText(String(c.n)).width, tx = c.tec + ' téc.';
+          ctx.font = F(12.5, 700); const pw = ctx.measureText(tx).width + 14;
+          tjRect(ctx, x + 11 + wn + 8, yy + 42, pw, 20, 10, top ? 'rgba(255,255,255,.2)' : '#CCFBF1');
+          ctx.fillStyle = top ? '#FFFFFF' : TD; ctx.fillText(tx, x + 11 + wn + 15, yy + 56);
+          tjRect(ctx, x + 11, yy + ch - 14, cw - 22, 5, 2.5, top ? 'rgba(255,255,255,.25)' : LN);
+          tjRect(ctx, x + 11, yy + ch - 14, Math.max(5, (cw - 22) * c.n / mx), 5, 2.5, top ? '#FFFFFF' : '#14B8A6');
         });
-        y += Math.ceil(D.coms.length / nc) * (ch + gap) + 4; }
-      ctx.font = F(14); ctx.fillStyle = TJ.suave;
-      ctx.fillText('Un técnico con órdenes en dos comunas cuenta en ambas.', P, y + 14);
-      y += 36;
-      const X = { tec: W - P - 362, a: W - P - 306, m: W - P - 254, r: W - P - 202, o: W - P - 150, tot: W - P - 80, pct: W - P - 10 };
-      const fila = function(nom, tec, t, n, pct, tot, par){
-        const h = 40;
-        if(tot){ ctx.fillStyle = '#CBD5E1'; ctx.fillRect(P, y + 3, W - 2 * P, 1.5); y += 6; }
-        else if(par) tjRect(ctx, P, y, W - 2 * P, h, 8, '#F6F8FA');
-        ctx.fillStyle = TJ.texto; ctx.font = F(tot ? 19 : 18, tot ? 700 : 600); ctx.fillText(nom, P + 12, y + 27);
-        ctx.fillStyle = TE; ctx.font = F(19, 700); der(tec, X.tec, y + 27);
-        [['Altas', X.a], ['Migraciones', X.m], ['Reparación', X.r], ['Otras', X.o]].forEach(function(z){
-          const v = t[z[0]] || 0;
-          if(v){ ctx.fillStyle = TJ.texto; ctx.font = F(19, tot ? 700 : 600); der(v, z[1], y + 27); }
-          else { ctx.fillStyle = '#CBD5E1'; ctx.font = F(18, 600); der('–', z[1], y + 26); } });
-        ctx.fillStyle = TJ.texto; ctx.font = F(23, 800); der(n, X.tot, y + 29);
-        ctx.fillStyle = TJ.suave; ctx.font = F(15, 600); der(pct, X.pct, y + 27);
-        y += h;
-      };
-      /* franjas por tipo */
-      if(MODO === 'compacto'){
-        sec('Por franja horaria');
-        const frs2 = Object.keys(D.fr).sort();
-        ctx.font = F(14, 700); ctx.fillStyle = TJ.suave;
-        der('Altas', X.a, y + 12); der('Migr.', X.m, y + 12); der('Rep.', X.r, y + 12); der('Otras', X.o, y + 12); der('Total', X.tot, y + 12); der('%', X.pct, y + 12);
-        y += 20;
-        frs2.forEach(function(f, i){ const t = {}; D.fr[f].forEach(function(z){ const k = TIPO(z); t[k] = (t[k] || 0) + 1; });
-          fila(f + (/^\d/.test(f) ? ' hrs' : ''), '', t, D.fr[f].length, D.pc(D.fr[f].length, D.n), false, i % 2 === 0); });
-        y += 18;
-      }
-      if(MODO === 'completo'){
-      sec('Por franja horaria', '(horario de atención al cliente)');
-      const frs = Object.keys(D.fr).sort(), nf = frs.length, gap = 12, w = (W - 2 * P - gap * (nf - 1)) / nf, h = 150 + 4 * 32;
-      frs.forEach(function(f, i){
-        const x = P + i * (w + gap), lf = D.fr[f], t = {};
-        lf.forEach(function(z){ const k = TIPO(z); t[k] = (t[k] || 0) + 1; });
-        tjRect(ctx, x, y, w, h, 12, '#F6F8FA'); ctx.fillStyle = TJ.texto;
-        ctx.font = F(20, 700); cen(f + (/^\d/.test(f) ? ' hrs' : ''), x + w / 2, y + 30);
-        ctx.font = F(52, 800); cen(lf.length, x + w / 2, y + 86);
-        ctx.fillStyle = TJ.suave; ctx.font = F(15, 600); cen(D.pc(lf.length, D.n) + ' del día', x + w / 2, y + 114);
-        ctx.fillStyle = '#E2E8F0'; ctx.fillRect(x + 14, y + 130, w - 28, 1.5);
-        COLS.forEach(function(z, j){ const yy = y + 160 + j * 32;
-          tjRect(ctx, x + 14, yy - 13, 12, 12, 3, IJ_TCOL[z[0]]);
-          ctx.fillStyle = TJ.texto; ctx.font = F(15.5, 600); ctx.fillText(z[1], x + 31, yy);
-          ctx.font = F(22, 800); der(t[z[0]] || 0, x + w - 14, yy + 1); });
-      });
-      y += h + 22;
-      }
-      /* tipo y play (la misma tabla de la V Region, con estos tecnicos) */
+        y += Math.ceil(D.coms.length / nc) * (ch + gap) + 2; }
+      ctx.font = F(13); ctx.fillStyle = SU; ctx.fillText('Un técnico con órdenes en dos comunas cuenta en ambas. Altas incluye traslados.', P, y + 12);
+      y += 34;
+      /* franjas: barra apilada por tipo */
+      sec('Por franja horaria', 'horario de atención al cliente');
+      { const frs = Object.keys(D.fr).sort(), mxf = Math.max.apply(null, frs.map(function(f){ return D.fr[f].length; }).concat([1]));
+        const bx = P + 92, bwMax = W - P - 110 - bx;
+        frs.forEach(function(f){
+          const lf = D.fr[f], t = {}; lf.forEach(function(z){ const k = TIPO(z); t[k] = (t[k] || 0) + 1; });
+          ctx.fillStyle = INK; ctx.font = F(17, 700); ctx.fillText(f, P, y + 22);
+          ctx.fillStyle = SU; ctx.font = F(12, 600); ctx.fillText('hrs', P + 48, y + 22);
+          const bw = Math.max(40, bwMax * lf.length / mxf); let x = bx;
+          ctx.save(); tjRect(ctx, bx, y + 4, bw, 26, 8, BG); ctx.clip();
+          COLS.forEach(function(z){ const v = t[z[0]] || 0; if(!v) return; const w = bw * v / lf.length;
+            ctx.fillStyle = COL[z[0]]; ctx.fillRect(x, y + 4, w, 26);
+            if(w > 22){ ctx.fillStyle = z[0] === 'Otras' ? INK : '#FFFFFF'; ctx.font = F(13, 700); cen(v, x + w / 2, y + 22); }
+            x += w; });
+          ctx.restore();
+          ctx.fillStyle = INK; ctx.font = F(24, 800); der(lf.length, W - P - 52, y + 26);
+          ctx.fillStyle = SU; ctx.font = F(13, 600); der(Math.round(100 * lf.length / D.n) + '%', W - P, y + 25);
+          y += 40; });
+        y += 14; }
+      /* tipo y play */
       sec('Por tipo de actividad y Play');
       const M = ijMatriz({ l: D.l, n: D.n, pc: D.pc });
-      const cx = { p1: W - P - 300, p2: W - P - 236, p3: W - P - 172, tot: W - P - 96, pct: W - P - 14 };
-      ctx.font = F(14, 700); ctx.fillStyle = TJ.suave;
-      der('1 Play', cx.p1, y + 12); der('2 Play', cx.p2, y + 12); der('3 Play', cx.p3, y + 12); der('Total', cx.tot, y + 12); der('%', cx.pct, y + 12);
-      y += 22;
+      const cx = { p1: W - P - 290, p2: W - P - 226, p3: W - P - 162, tot: W - P - 70, pct: W - P - 4 };
+      ctx.font = F(13, 700); ctx.fillStyle = SU;
+      der('1 Play', cx.p1, y + 10); der('2 Play', cx.p2, y + 10); der('3 Play', cx.p3, y + 10); der('Total', cx.tot, y + 10); der('%', cx.pct, y + 10);
+      y += 18;
       const celda = function(v, x){ if(v === null || v === undefined) return;
-        if(!v){ ctx.fillStyle = '#CBD5E1'; ctx.font = F(22, 600); der('–', x, y + 31); } else { ctx.fillStyle = TJ.texto; ctx.font = F(22, 700); der(v, x, y + 32); } };
-      M.filas.forEach(function(it, i){
-        const hh = 46;
-        if(it.total){ ctx.fillStyle = '#CBD5E1'; ctx.fillRect(P, y + 3, W - 2 * P, 1.5); y += 6; }
-        else if(i % 2 === 0) tjRect(ctx, P, y, W - 2 * P, hh, 8, '#F6F8FA');
-        if(it.color) tjRect(ctx, P + 12, y + 14, 18, 18, 5, it.color);
-        ctx.fillStyle = TJ.texto; ctx.font = F(it.total ? 19 : 20, it.total ? 700 : 600); ctx.fillText(it.txt, P + (it.color ? 42 : 12), y + 31);
+        if(!v){ ctx.fillStyle = '#CBD5E1'; ctx.font = F(18, 600); der('–', x, y + 27); } else { ctx.fillStyle = INK; ctx.font = F(19, 700); der(v, x, y + 28); } };
+      M.filas.forEach(function(it){
+        const hh = 42;
+        if(it.total){ tjRect(ctx, P, y + 4, W - 2 * P, hh, 10, '#E6F6F2'); y += 4; }
+        else { ctx.fillStyle = LN; ctx.fillRect(P, y + hh, W - 2 * P, 1); }
+        if(it.color){ const cc = it.txt === 'Reparación' ? COL['Reparación'] : (COL[it.txt] || it.color); tjRect(ctx, P + 10, y + 14, 14, 14, 7, cc); }
+        ctx.fillStyle = it.total ? TD : INK; ctx.font = F(18, it.total ? 800 : 600); ctx.fillText(it.txt, P + (it.color ? 34 : 14), y + 27);
         const pl = it.pl || [null, null, null]; celda(pl[0], cx.p1); celda(pl[1], cx.p2); celda(pl[2], cx.p3);
-        ctx.fillStyle = TJ.texto; ctx.font = F(26, 800); der(it.n, cx.tot, y + 33);
-        ctx.fillStyle = TJ.suave; ctx.font = F(16, 600); der(it.pct, cx.pct, y + 31);
+        ctx.fillStyle = it.total ? TD : INK; ctx.font = F(23, 800); der(it.n, cx.tot, y + 29);
+        ctx.fillStyle = SU; ctx.font = F(13, 600); der(it.pct.replace(',00%', '%'), cx.pct, y + 27);
         y += hh;
       });
-      y += 10;
-      ctx.font = F(15); ctx.fillStyle = TJ.suave;
-      if(M.trasSinPlay){ ctx.fillText('Altas traslado: el Excel no trae el Play (' + M.trasSinPlay + ' sin Play).', P, y + 16); y += 26; }
-      ctx.fillText(D.conLista ? 'Solo técnicos de Alfredo, Rubén, Gevelin y Mallea · fuera: ' + D.fuera + ' de otros.'
-                              : 'Falta rm_hist.json con los supervisores: se muestran todos los técnicos.', P, y + 16);
-      y += 30;
+      y += 16;
+      ctx.font = F(13); ctx.fillStyle = SU;
+      if(M.trasSinPlay){ ctx.fillText('Altas traslado: el Excel no trae el Play (' + M.trasSinPlay + ' sin Play).', P, y + 12); y += 22; }
+      ctx.fillText(D.conLista ? 'Solo técnicos de los 4 supervisores · fuera: ' + D.fuera + ' actividades de otros técnicos.'
+                              : 'Falta rm_hist.json con los supervisores: se muestran todos los técnicos.', P, y + 12);
+      y += 28;
     }
     const H = Math.ceil(y + 6), out = document.createElement('canvas');
     out.width = W * E; out.height = H * E;
